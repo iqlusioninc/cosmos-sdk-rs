@@ -2,10 +2,10 @@ cosmos-sdk-rs
 Copyright 2026 iqlusion
 
 The Celestia SDK version table, store keys, coin rules, bitset reader, numeric
-algorithms, proof operations and Go proof fixtures adapt code from
+algorithms, snapshot file readers, proof operations and Go proof fixtures adapt code from
 celestiaorg/celestia-rs
 (Copyright 2026 Rootul Patel, Apache-2.0 OR MIT).
-The vote tracking and tests adapt iqlusioninc/gaia-rs and
+The snapshot importer, vote tracking and tests adapt iqlusioninc/gaia-rs and
 iqlusioninc/osmosis-rs (Copyright 2026 iqlusion, Apache-2.0 OR MIT).
 
 Behavior follows the Go Cosmos SDK and the Celestia and Osmosis forks.

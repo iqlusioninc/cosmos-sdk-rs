@@ -18,6 +18,10 @@ fn exact_replacements_and_compatibility_are_different_questions() {
         let version = SdkVersion::from(release);
         assert_eq!(version.tag(), tag);
         assert_eq!(version.module(), "github.com/celestiaorg/cosmos-sdk");
+        assert_eq!(
+            version.snapshot_format(),
+            if release == C::V0_46 { 2 } else { 3 }
+        );
         assert_eq!(version.commits_memory_stores(), release == C::V0_46);
         assert_eq!(
             version.store_layout() == StoreLayout::Legacy,
@@ -33,6 +37,7 @@ fn exact_replacements_and_compatibility_are_different_questions() {
     );
     for version in [gaia, osmosis] {
         assert_eq!(version.store_layout(), StoreLayout::Collections);
+        assert_eq!(version.snapshot_format(), 3);
         assert!(!version.commits_memory_stores());
     }
 }

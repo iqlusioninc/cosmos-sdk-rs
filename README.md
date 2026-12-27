@@ -3,7 +3,7 @@
 Shared Rust libraries for [Celestia](https://github.com/celestiaorg/celestia-rs),
 [Gaia](https://github.com/iqlusioninc/gaia-rs) and
 [Osmosis](https://github.com/iqlusioninc/osmosis-rs). The crates cover release identity, coin validation,
-fixed-point arithmetic, missed votes, bank writes, store keys and commitment proofs.
+fixed-point arithmetic, missed votes, bank writes, store keys, commitment proofs and snapshot imports.
 
 Each application selects the effective SDK module from the executing Go
 binary, including any replacement in its `go.mod`. Chain upgrades, the app
@@ -101,6 +101,24 @@ The library rounds signed or unsigned fixed-point products at 18 decimal
 places for `LegacyDec` and 36 places for Osmosis `BigDec`. Halfway values
 round to an even integer. The round-up variant uses the ceiling for both
 signs.
+
+## Snapshot imports
+
+`cosmos-sdk-snapshots` accepts the store list, destination and trusted
+height and app hash from the importing chain. The legacy Celestia SDK
+emits snapshot format 2. The remaining releases emit format 3. The
+transport owns descriptor and chunk verification, decompression limits
+and the choice of supported formats.
+
+The adapter passes the decoded store boundaries, node counts and Wasm
+extension payloads to `Stage` while importing the IAVL nodes. It checks
+the computed commit with `finish`, reopens the database, and streams the
+`wasm` and `08-wasm` code references through `Verified::check_code`.
+Publication requires the exact set of code hashes and matching working
+and persisted roots. The staged directory is private and is discarded
+on failure. Atomic publication without replacement is supported on
+Linux, Android and Apple platforms. Other targets return an error when
+asked to publish. Local code reads recheck the digest and byte limits.
 
 ## Verification
 
