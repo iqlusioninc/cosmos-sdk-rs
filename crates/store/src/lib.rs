@@ -10,6 +10,7 @@ extern crate alloc;
 use alloc::vec::Vec;
 use core::num::TryFromIntError;
 
+pub mod auth;
 pub mod bank;
 pub mod distribution;
 pub mod staking;
