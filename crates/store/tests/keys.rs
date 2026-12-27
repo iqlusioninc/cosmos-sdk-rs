@@ -1,7 +1,7 @@
 //! Golden keys and metered call order across SDK releases.
 
 use cosmos_sdk_store::bank::Write;
-use cosmos_sdk_store::{bank, distribution, length_prefixed, staking};
+use cosmos_sdk_store::{auth, bank, distribution, length_prefixed, staking};
 use cosmos_sdk_version::{CelestiaSdk as C, SdkVersion};
 
 const LEGACY: SdkVersion = SdkVersion::Celestia(C::V0_46);
@@ -84,4 +84,42 @@ fn delegation_order_and_period_endianness_are_key_specific() {
         distribution::slash_event(operator, 9, period),
         [8, 1, 5, 0, 0, 0, 0, 0, 0, 0, 9, 1, 2, 3, 4, 5, 6, 7, 8]
     );
+}
+
+#[test]
+fn account_addresses_are_terminal_and_the_index_survives_sequence_updates() {
+    let address = [7; 20];
+    let primary = auth::account_key(&address);
+    assert_eq!(primary, [&[1][..], &address].concat());
+    assert_eq!(auth::account_key(&[5; 32]).len(), 33);
+    assert_eq!(
+        auth::number_key(0x0102_0304_0506_0708),
+        b"accountNumber\x01\x02\x03\x04\x05\x06\x07\x08"
+    );
+    assert_eq!(
+        auth::next_number_key(SdkVersion::Celestia(C::V0_46)),
+        b"globalAccountNumber"
+    );
+    for sdk in [
+        SdkVersion::OsmosisV0_50_14V30,
+        SdkVersion::UpstreamV0_53_9,
+        SdkVersion::Celestia(C::V0_52_12),
+    ] {
+        assert_eq!(auth::next_number_key(sdk), &[2]);
+    }
+}
+
+#[test]
+fn historical_keys_keep_their_migration_boundary() {
+    let legacy = SdkVersion::Celestia(C::V0_46);
+    let modern = SdkVersion::OsmosisV0_50_14V30;
+    assert_eq!(
+        staking::historical_info(legacy.store_layout(), 256),
+        b"\x50256"
+    );
+    assert_eq!(
+        staking::historical_info(modern.store_layout(), 256),
+        b"\x50\x00\x00\x00\x00\x00\x00\x01\x00"
+    );
+    assert_eq!(staking::VALIDATOR_UPDATES, &[0x61]);
 }

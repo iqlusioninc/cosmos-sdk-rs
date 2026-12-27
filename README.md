@@ -3,7 +3,7 @@
 Shared Rust libraries for [Celestia](https://github.com/celestiaorg/celestia-rs),
 [Gaia](https://github.com/iqlusioninc/gaia-rs) and
 [Osmosis](https://github.com/iqlusioninc/osmosis-rs). The crates cover SDK release identity, missed votes,
-bank writes and keys shared by staking and reward processing.
+bank writes and keys shared by account, staking and reward processing.
 
 Each application selects the effective SDK module from the executing Go
 binary, including any replacement in its `go.mod`. Chain upgrades, the app
@@ -52,6 +52,11 @@ SDK v0.46 writes the primary first, checks the reverse index and inserts a
 single zero byte if needed. Collections versions write an empty index
 value before the primary even on updates. The caller applies the operations
 through its metered store or replay overlay and handles any rollback.
+
+Account keys use the raw address as the terminal field. Updating the
+account also rewrites its `accountNumber` index. Staking stores the list of
+validator updates even when that list is empty. Rewriting a value affects
+its IAVL version and the app hash.
 
 The validator comes first in a distribution starting-info key and last in
 a staking delegation key. Reward history orders the period little-endian,
