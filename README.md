@@ -70,6 +70,17 @@ a candidate root. `StoreProof::verify` checks the IAVL leaf or gap and its
 store commitment against the app hash from the next trusted header.
 `store_root` checks the outer commitment alone, including for empty stores.
 
+The `commit` module builds the app hash from the complete set of store
+roots. A client can verify one root at a time and then check that it
+included every mounted store, without linking a database. A v0.46
+memory store contributes an empty byte string. A persistent store
+with no data contributes the 32-byte hash of empty input. The app
+selects the participating stores for the height.
+
+Tests include the [Go multistore vectors](https://github.com/celestiaorg/celestia-rs/blob/0391ebb7/conformance/fixtures/multistore/commit.json)
+and the 39 roots from an Osmosis v33 snapshot at height 79,255,001.
+The latter must rebuild the app hash from header 79,255,002.
+
 For IBC, `verify_ibc_membership` accepts the standard pair of canonical
 SDK proof specs. The application must still check the client, height,
 channel, counterparty, proof delay and expected commitment. Applications
