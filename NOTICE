@@ -1,0 +1,10 @@
+cosmos-sdk-rs
+Copyright 2026 iqlusion
+
+The Celestia SDK version table and bitset reader adapt code from
+celestiaorg/celestia-rs (Copyright 2026 Rootul Patel, Apache-2.0 OR MIT).
+The vote tracking and tests adapt iqlusioninc/gaia-rs and
+iqlusioninc/osmosis-rs (Copyright 2026 iqlusion, Apache-2.0 OR MIT).
+
+Behavior follows the Go Cosmos SDK and the Celestia and Osmosis forks.
+The supported module versions are listed in README.md.

@@ -1,2 +1,52 @@
 # cosmos-sdk-rs
-Shared Rust libraries for versioned Cosmos SDK behavior across Celestia, Gaia and Osmosis
+
+Shared Rust libraries for [Celestia](https://github.com/celestiaorg/celestia-rs),
+[Gaia](https://github.com/iqlusioninc/gaia-rs) and
+[Osmosis](https://github.com/iqlusioninc/osmosis-rs). The first crates cover
+SDK release identity and the missed-vote records in x/slashing.
+
+Each application selects the effective SDK module from the executing Go
+binary, including any replacement in its `go.mod`. Chain upgrades, the app
+version in a header, IBC versions, store names and module wiring stay in
+the application. Two applications can select different SDKs in one process.
+
+## Supported releases
+
+| SDK module | Tag | Missed votes | Window position |
+| --- | --- | --- | --- |
+| [celestiaorg/cosmos-sdk](https://github.com/celestiaorg/cosmos-sdk/tree/v1.31.2-sdk-v0.46.16/x/slashing) | v1.31.2-sdk-v0.46.16 | 0x02, one boolean per key | offset |
+| [celestiaorg/cosmos-sdk](https://github.com/celestiaorg/cosmos-sdk/tree/v0.52.12/x/slashing) | v1.29.4-sdk-v0.50.14, v1.31.0-sdk-v0.50.14, v0.51.8, v0.52.1, v0.52.6, v0.52.8, v0.52.12 | 0x12, bitmap | offset |
+| [osmosis-labs/cosmos-sdk](https://github.com/osmosis-labs/cosmos-sdk/tree/v0.50.14-v30-osmo/x/slashing) | v0.50.14-v30-osmo | 0x10, bitmap | height since validator start |
+| [cosmos/cosmos-sdk](https://github.com/cosmos/cosmos-sdk/tree/v0.53.9/x/slashing) | v0.53.9 | 0x02, bitmap | offset |
+
+These are revisions supported by the listed components. The crates do
+not implement a complete ABCI application.
+
+## Using the crates
+
+```rust
+use cosmos_sdk_slashing::MissedBlocks;
+use cosmos_sdk_version::SdkVersion;
+
+let sdk = SdkVersion::OsmosisV0_50_14V30;
+let votes = MissedBlocks::for_sdk(sdk);
+let position = votes.position(10_000, 12_042, 10_000, 0).unwrap();
+let key = votes.key(&[7; 20], position.index).unwrap();
+assert_eq!(key[0], 0x10);
+assert_eq!(position.index, 2042);
+```
+
+The 1,024-bit chunks store their length and words in big-endian order.
+The chunk number in the key is little-endian. Callers select how to read
+existing data. Celestia consumes declared words up to the chunk capacity,
+Gaia preserves fixed-size headers and Osmosis requires canonical bytes.
+The caller decides when to read or write so each chain retains its gas
+accounting and event order.
+
+## Verification
+
+Run `cargo test --locked --workspace` to check the wire vectors and release
+matrix. CI also checks formatting, Clippy, docs and the minimum Rust version.
+The libraries do not need RPC access or a node to run their tests.
+
+Licensed under Apache-2.0 or MIT. See [NOTICE](NOTICE) for attribution.
