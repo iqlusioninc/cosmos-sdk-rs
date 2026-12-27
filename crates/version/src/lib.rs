@@ -98,6 +98,16 @@ impl SdkVersion {
         }
     }
 
+    /// Snapshot format emitted by this SDK release. The application still
+    /// decides which historical formats its state-sync transport can read.
+    #[must_use]
+    pub const fn snapshot_format(self) -> u32 {
+        match self {
+            Self::Celestia(CelestiaSdk::V0_46) => 2,
+            Self::Celestia(_) | Self::OsmosisV0_50_14V30 | Self::UpstreamV0_53_9 => 3,
+        }
+    }
+
     /// Whether commit info includes mounted memory stores with an empty hash.
     #[must_use]
     pub const fn commits_memory_stores(self) -> bool {
