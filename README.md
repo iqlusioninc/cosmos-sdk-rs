@@ -2,8 +2,8 @@
 
 Shared Rust libraries for [Celestia](https://github.com/celestiaorg/celestia-rs),
 [Gaia](https://github.com/iqlusioninc/gaia-rs) and
-[Osmosis](https://github.com/iqlusioninc/osmosis-rs). The crates cover SDK release identity, missed votes,
-bank writes and keys shared by account, staking and reward processing.
+[Osmosis](https://github.com/iqlusioninc/osmosis-rs). The crates cover release identity, coin validation,
+fixed-point arithmetic, missed votes, bank writes and store keys.
 
 Each application selects the effective SDK module from the executing Go
 binary, including any replacement in its `go.mod`. Chain upgrades, the app
@@ -61,6 +61,15 @@ its IAVL version and the app hash.
 The validator comes first in a distribution starting-info key and last in
 a staking delegation key. Reward history orders the period little-endian,
 whereas slash events use big-endian height and period.
+
+## Coin denominations
+
+`cosmos-sdk-types` checks each denomination and its position in a sorted
+coin list before the caller checks the amount. Celestia and Gaia use the
+ASCII pattern from the SDK. The [Osmosis fork](https://github.com/osmosis-labs/cosmos-sdk/blob/v0.50.14-v30-osmo/types/coin.go)
+also admits Unicode letters and decimal digits after the first ASCII
+letter. Its reference Go 1.26 toolchain uses Unicode 15.0. Both policies
+count 3 to 128 bytes and compare unmodified UTF-8 bytes.
 
 ## Numeric operations
 
