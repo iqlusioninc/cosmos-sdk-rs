@@ -1,0 +1,20 @@
+[package]
+name = "cosmos-sdk-proofs"
+description = "Cosmos SDK proof operations and authenticated store reads."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ics23 = "0.12"
+prost = "0.13"
+
+[dev-dependencies]
+hex = "0.4"
+serde_json = "1"
