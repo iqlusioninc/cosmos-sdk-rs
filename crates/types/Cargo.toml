@@ -1,0 +1,17 @@
+[package]
+name = "cosmos-sdk-types"
+description = "Versioned Cosmos SDK coin and denomination rules."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+cosmos-sdk-version.workspace = true
+# Match the Unicode tables of the Go 1.26 toolchain used by Osmosis v33.
+unicode-general-category = "=0.6.0"
