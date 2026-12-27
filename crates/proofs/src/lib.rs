@@ -9,6 +9,7 @@
 mod store;
 pub use store::{StoreProof, verify_ibc_membership};
 
+pub mod commit;
 pub mod error;
 
 use prost::Message;
