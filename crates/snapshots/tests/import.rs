@@ -193,3 +193,26 @@ fn files_and_gzip_members_are_bounded_and_nonempty() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn occupied_destination_takes_precedence_over_bad_inputs() -> Result<()> {
+    let parent = tempfile::tempdir()?;
+    let occupied = |path: &Path| -> Result<()> {
+        // Gaia's restore command checks its destination even when the
+        // trusted root is empty. Preserve the user-facing error.
+        let error = Stage::new(GAIA, 3, 4, &[], &["bank"], path)
+            .err()
+            .ok_or_else(|| anyhow!("occupied output accepted"))?;
+        assert!(error.to_string().contains("already exists"));
+        Ok(())
+    };
+    occupied(parent.path())?;
+    #[cfg(unix)]
+    {
+        let link = parent.path().join("dangling");
+        std::os::unix::fs::symlink(parent.path().join("absent"), &link)?;
+        occupied(&link)?;
+        assert!(link.is_symlink());
+    }
+    Ok(())
+}
