@@ -62,6 +62,11 @@ The validator comes first in a distribution starting-info key and last in
 a staking delegation key. Reward history orders the period little-endian,
 whereas slash events use big-endian height and period.
 
+In the authz store, the granter precedes the grantee and the message type
+URL. The feegrant store starts each allowance with the grantee. The two
+queues use different prefixes and the same timestamp boundary for expiry
+scans. Each application supplies the SDK time bytes and checks permissions.
+
 ## Commitment proofs
 
 `cosmos-sdk-proofs` decodes the SDK's CometBFT proof operations and uses
