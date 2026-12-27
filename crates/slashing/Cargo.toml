@@ -1,0 +1,15 @@
+[package]
+name = "cosmos-sdk-slashing"
+description = "Versioned Cosmos SDK missed-vote positions, storage keys and bitset encoding."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+cosmos-sdk-version.workspace = true

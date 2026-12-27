@@ -1,0 +1,118 @@
+//! Exact Cosmos SDK module identities, independent of consensus app versions.
+//!
+//! Each application owns the mapping from a block to its executing binary.
+//! Resolve the replacement in that binary's Go module file before choosing
+//! a version. A fork's tag alone is not a cross-fork ordering.
+#![no_std]
+
+/// SDK versions used by the Celestia release table. These names preserve
+/// the existing Rust API. Ordering is meaningful within this fork only.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum CelestiaSdk {
+    /// v1.31.2-sdk-v0.46.16
+    V0_46,
+    /// v1.29.4-sdk-v0.50.14
+    V0_50Celestia1_29,
+    /// v1.31.0-sdk-v0.50.14
+    V0_50Celestia1_31,
+    /// v0.51.8
+    V0_51_8,
+    /// v0.52.1
+    V0_52_1,
+    /// v0.52.6
+    V0_52_6,
+    /// v0.52.8
+    V0_52_8,
+    /// v0.52.12
+    V0_52_12,
+}
+
+impl CelestiaSdk {
+    /// Exact Go replacement tag.
+    #[must_use]
+    pub const fn tag(self) -> &'static str {
+        match self {
+            Self::V0_46 => "v1.31.2-sdk-v0.46.16",
+            Self::V0_50Celestia1_29 => "v1.29.4-sdk-v0.50.14",
+            Self::V0_50Celestia1_31 => "v1.31.0-sdk-v0.50.14",
+            Self::V0_51_8 => "v0.51.8",
+            Self::V0_52_1 => "v0.52.1",
+            Self::V0_52_6 => "v0.52.6",
+            Self::V0_52_8 => "v0.52.8",
+            Self::V0_52_12 => "v0.52.12",
+        }
+    }
+}
+
+/// One supported module and revision. Values can coexist in a single process.
+/// Applications select a value explicitly and pass it to shared components.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SdkVersion {
+    /// github.com/celestiaorg/cosmos-sdk
+    Celestia(CelestiaSdk),
+    /// github.com/osmosis-labs/cosmos-sdk v0.50.14-v30-osmo
+    OsmosisV0_50_14V30,
+    /// github.com/cosmos/cosmos-sdk v0.53.9
+    UpstreamV0_53_9,
+}
+
+/// Generation of the bank and parameter stores. SDK fork version numbers
+/// can change without changing this layout.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StoreLayout {
+    /// SDK v0.46, legacy parameter subspaces and conditional bank indices.
+    Legacy,
+    /// SDK collections with reverse indices.
+    Collections,
+}
+
+impl SdkVersion {
+    /// Effective Go module path after replacement.
+    #[must_use]
+    pub const fn module(self) -> &'static str {
+        match self {
+            Self::Celestia(_) => "github.com/celestiaorg/cosmos-sdk",
+            Self::OsmosisV0_50_14V30 => "github.com/osmosis-labs/cosmos-sdk",
+            Self::UpstreamV0_53_9 => "github.com/cosmos/cosmos-sdk",
+        }
+    }
+
+    /// Exact Go module release.
+    #[must_use]
+    pub const fn tag(self) -> &'static str {
+        match self {
+            Self::Celestia(sdk) => sdk.tag(),
+            Self::OsmosisV0_50_14V30 => "v0.50.14-v30-osmo",
+            Self::UpstreamV0_53_9 => "v0.53.9",
+        }
+    }
+
+    /// Select the storage rules separately from chain-specific store lists.
+    #[must_use]
+    pub const fn store_layout(self) -> StoreLayout {
+        match self {
+            Self::Celestia(CelestiaSdk::V0_46) => StoreLayout::Legacy,
+            Self::Celestia(_) | Self::OsmosisV0_50_14V30 | Self::UpstreamV0_53_9 => {
+                StoreLayout::Collections
+            }
+        }
+    }
+
+    /// Whether commit info includes mounted memory stores with an empty hash.
+    #[must_use]
+    pub const fn commits_memory_stores(self) -> bool {
+        matches!(self, Self::Celestia(CelestiaSdk::V0_46))
+    }
+}
+
+impl From<CelestiaSdk> for SdkVersion {
+    fn from(value: CelestiaSdk) -> Self {
+        Self::Celestia(value)
+    }
+}
+
+impl core::fmt::Display for SdkVersion {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(f, "{}@{}", self.module(), self.tag())
+    }
+}
