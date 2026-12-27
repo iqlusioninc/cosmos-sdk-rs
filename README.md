@@ -90,6 +90,16 @@ also admits Unicode letters and decimal digits after the first ASCII
 letter. Its reference Go 1.26 toolchain uses Unicode 15.0. Both policies
 count 3 to 128 bytes and compare unmodified UTF-8 bytes.
 
+## Addresses
+
+`cosmos_sdk_types::address::module` derives the 20-byte traditional
+module account. `module_with_key` derives a 32-byte subaccount, even
+when the single key is empty. The common [SDK derivation](https://github.com/cosmos/cosmos-sdk/blob/v0.53.9/types/address/hash.go)
+is identical across the three forks. Each chain supplies the module and
+key bytes. Additional keys use the previous address as the type passed
+to `address::hash`. Several slices of one logical key can be hashed without
+allocating a concatenated buffer. Applications handle address presentation.
+
 ## Numeric operations
 
 `cosmos-sdk-math` scans signed Go integer literals and plain decimal digit

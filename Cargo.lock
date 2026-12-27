@@ -152,6 +152,8 @@ name = "cosmos-sdk-types"
 version = "0.1.0"
 dependencies = [
  "cosmos-sdk-version",
+ "hex",
+ "sha2",
  "unicode-general-category",
 ]
 

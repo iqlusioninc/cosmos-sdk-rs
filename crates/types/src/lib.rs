@@ -4,6 +4,8 @@
 //! callers must check each amount before looking at the next denomination.
 #![no_std]
 
+pub mod address;
+
 use core::cmp::Ordering;
 
 use cosmos_sdk_version::SdkVersion;
