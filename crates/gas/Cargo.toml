@@ -1,0 +1,12 @@
+[package]
+name = "cosmos-sdk-gas"
+description = "Cosmos SDK block gas accounting and persistent and transient store costs."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
