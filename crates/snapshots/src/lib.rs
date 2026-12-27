@@ -69,6 +69,13 @@ impl Stage {
         stores: &[&str],
         state: &Path,
     ) -> Result<Self> {
+        // Match the dump CLI's error order. Check the directory entry itself,
+        // including a dangling link. Publication still uses NOREPLACE.
+        match fs::symlink_metadata(state) {
+            Ok(_) => anyhow::bail!("{} already exists", state.display()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error.into()),
+        }
         ensure!(
             sdk.snapshot_format() == format,
             "unexpected snapshot format {format} for {sdk}"
@@ -83,7 +90,6 @@ impl Stage {
             );
         }
         ensure!(!remaining.is_empty(), "missing store list");
-        ensure!(!state.try_exists()?, "{} already exists", state.display());
         let parent = state.parent().context("state directory needs a parent")?;
         let mut temp = tempfile::Builder::new();
         temp.prefix(".sdk-restore-");
