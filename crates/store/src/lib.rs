@@ -14,6 +14,7 @@ pub mod auth;
 pub mod bank;
 pub mod distribution;
 pub mod staking;
+pub mod tokenfactory;
 
 /// Encode an SDK address field, including its length.
 ///

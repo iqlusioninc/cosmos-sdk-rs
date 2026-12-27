@@ -7,6 +7,8 @@ use cosmos_sdk_version::{SdkVersion, StoreLayout};
 
 /// Supply by denomination.
 pub const SUPPLY: u8 = 0;
+/// Bank denomination metadata.
+pub const DENOM_METADATA: u8 = 1;
 /// Balances by address and denomination.
 pub const BALANCES: u8 = 2;
 /// Reverse index by denomination and address.
