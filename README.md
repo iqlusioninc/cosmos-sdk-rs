@@ -90,6 +90,16 @@ also admits Unicode letters and decimal digits after the first ASCII
 letter. Its reference Go 1.26 toolchain uses Unicode 15.0. Both policies
 count 3 to 128 bytes and compare unmodified UTF-8 bytes.
 
+## Token factory
+
+The Hub and Osmosis share the `factory/{creator}/{subdenom}` format.
+`cosmos-sdk-types` applies byte limits at creation and the selected SDK's
+denomination rules to the complete string. Existing denominations split
+after the creator and retain any further slashes in the subdenomination.
+`cosmos-sdk-store` supplies the creator index and authority keys.
+The application still checks the creator address, current admin,
+permission to mint and any transfer hooks.
+
 ## Addresses
 
 `cosmos_sdk_types::address::module` derives the 20-byte traditional

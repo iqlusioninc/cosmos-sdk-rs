@@ -4,7 +4,10 @@
 //! callers must check each amount before looking at the next denomination.
 #![no_std]
 
+extern crate alloc;
+
 pub mod address;
+pub mod tokenfactory;
 
 use core::cmp::Ordering;
 
