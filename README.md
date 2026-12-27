@@ -3,7 +3,7 @@
 Shared Rust libraries for [Celestia](https://github.com/celestiaorg/celestia-rs),
 [Gaia](https://github.com/iqlusioninc/gaia-rs) and
 [Osmosis](https://github.com/iqlusioninc/osmosis-rs). The crates cover release identity, coin validation,
-fixed-point arithmetic, missed votes, bank writes and store keys.
+fixed-point arithmetic, missed votes, bank writes, store keys and commitment proofs.
 
 Each application selects the effective SDK module from the executing Go
 binary, including any replacement in its `go.mod`. Chain upgrades, the app
@@ -61,6 +61,25 @@ its IAVL version and the app hash.
 The validator comes first in a distribution starting-info key and last in
 a staking delegation key. Reward history orders the period little-endian,
 whereas slash events use big-endian height and period.
+
+## Commitment proofs
+
+`cosmos-sdk-proofs` decodes the SDK's CometBFT proof operations and uses
+the Rust `ics23` implementation to verify them. A single operation returns
+a candidate root. `StoreProof::verify` checks the IAVL leaf or gap and its
+store commitment against the app hash from the next trusted header.
+`store_root` checks the outer commitment alone, including for empty stores.
+
+For IBC, `verify_ibc_membership` accepts the standard pair of canonical
+SDK proof specs. The application must still check the client, height,
+channel, counterparty, proof delay and expected commitment. Applications
+that support other proof specs retain their own verification paths.
+
+The tests use [Go operation vectors](https://github.com/celestiaorg/celestia-rs/tree/0391ebb7/conformance/fixtures/ics23-proofs),
+Cosmos Hub state at 34,498,702 and Osmosis state at 79,255,001. Packet
+fixtures from Osmosis blocks 79,255,119, 79,255,124 and 79,255,125 use
+the Noble, Injective and Cosmos Hub client consensus roots at the stated
+proof heights.
 
 ## Coin denominations
 
