@@ -62,6 +62,18 @@ The validator comes first in a distribution starting-info key and last in
 a staking delegation key. Reward history orders the period little-endian,
 whereas slash events use big-endian height and period.
 
+## Numeric operations
+
+`cosmos-sdk-math` scans signed Go integer literals and plain decimal digit
+strings. It separates invalid syntax from excess digits, including when
+a valid prefix is followed by an invalid separator. The consuming type
+applies its own bound and maps errors to the chain's wire text.
+
+The library rounds signed or unsigned fixed-point products at 18 decimal
+places for `LegacyDec` and 36 places for Osmosis `BigDec`. Halfway values
+round to an even integer. The round-up variant uses the ceiling for both
+signs.
+
 ## Verification
 
 Run `cargo test --locked --workspace` to check the wire vectors and release

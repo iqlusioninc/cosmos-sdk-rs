@@ -1,0 +1,62 @@
+//! Expected values at SDK wire, sign and rounding boundaries.
+
+use cosmos_sdk_math::parse::{Base, ScanError, bounded};
+use cosmos_sdk_math::{DOUBLE_SCALE, LEGACY_SCALE, Precision};
+use num_bigint::{BigInt, BigUint};
+
+#[test]
+fn syntax_and_leading_zeroes_are_decided_before_conversion() {
+    let digits = "9".repeat(2048);
+    assert_eq!(
+        bounded(digits.as_bytes(), Base::Auto),
+        Err(ScanError::TooLong)
+    );
+    assert_eq!(
+        bounded(format!("{digits}_").as_bytes(), Base::Auto),
+        Err(ScanError::Syntax)
+    );
+    let padded = format!("-0x{}f", "0_".repeat(1024));
+    assert_eq!(
+        bounded(padded.as_bytes(), Base::Auto),
+        Ok(BigInt::from(-15))
+    );
+    assert_eq!(bounded(b"0_7", Base::Ten), Err(ScanError::Syntax));
+    assert_eq!(bounded(b"+0079", Base::Ten), Ok(BigInt::from(79)));
+    assert_eq!(bounded(b"+0079", Base::Auto), Err(ScanError::Syntax));
+}
+
+#[test]
+fn the_scanner_leaves_range_decisions_to_the_type() {
+    let v = BigInt::from(1) << 256usize;
+    let max_scaled = &v * BigInt::from(10u8).pow(18) - 1u8;
+    for n in [v, max_scaled] {
+        let text = format!("0b{n:b}");
+        assert_eq!(bounded(text.as_bytes(), Base::Auto), Ok(n));
+    }
+}
+
+#[test]
+fn rounding_matches_decimal_vectors_on_both_sides_of_zero() {
+    assert_eq!(*LEGACY_SCALE, BigUint::from(10u8).pow(18));
+    assert_eq!(*DOUBLE_SCALE, BigUint::from(10u8).pow(36));
+    for (p, places) in [(Precision::Legacy, 18), (Precision::Double, 36)] {
+        let tenth = BigInt::from(10u8).pow(places - 1);
+        for (input, nearest, ceiling) in [
+            (0, 0, 0),
+            (5, 0, 1),
+            (-5, 0, 0),
+            (14, 1, 2),
+            (15, 2, 2),
+            (-15, -2, -1),
+            (20, 2, 2),
+            (25, 2, 3),
+            (-25, -2, -2),
+            (26, 3, 3),
+            (-26, -3, -2),
+        ] {
+            let value = &tenth * BigInt::from(input);
+            assert_eq!(p.round(&value), BigInt::from(nearest));
+            assert_eq!(p.round_up(&value), BigInt::from(ceiling));
+        }
+    }
+}

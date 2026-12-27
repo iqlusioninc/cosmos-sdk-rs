@@ -1,8 +1,8 @@
 cosmos-sdk-rs
 Copyright 2026 iqlusion
 
-The Celestia SDK version table, store keys and bitset reader adapt code from
-celestiaorg/celestia-rs (Copyright 2026 Rootul Patel, Apache-2.0 OR MIT).
+The Celestia SDK version table, store keys, bitset reader and numeric code adapt
+code from celestiaorg/celestia-rs (Copyright 2026 Rootul Patel, Apache-2.0 OR MIT).
 The vote tracking and tests adapt iqlusioninc/gaia-rs and
 iqlusioninc/osmosis-rs (Copyright 2026 iqlusion, Apache-2.0 OR MIT).
 
