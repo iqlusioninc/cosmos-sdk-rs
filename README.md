@@ -67,6 +67,20 @@ URL. The feegrant store starts each allowance with the grantee. The two
 queues use different prefixes and the same timestamp boundary for expiry
 scans. Each application supplies the SDK time bytes and checks permissions.
 
+## Reading authenticated state
+
+`cosmos-sdk-query` accepts a CometBFT result source, a state height and
+the app hash the caller authenticated in the following header. It checks
+the ABCI response height, key and operation order before passing the
+candidate value to the proof library. Missing values require a proof of
+absence. An ordered reader can use `absence_proof` to access the same
+authenticated gap without a second RPC call.
+
+`store_root` authenticates a single store. For an application whose
+committed stores are all IAVL trees, `store_roots` also rebuilds the app
+hash to check the completeness of the given inventory. The RPC client,
+trusted headers and choice of stores stay in the application.
+
 ## Commitment proofs
 
 `cosmos-sdk-proofs` decodes the SDK's CometBFT proof operations and uses
