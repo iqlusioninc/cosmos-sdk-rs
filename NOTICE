@@ -1,7 +1,7 @@
 cosmos-sdk-rs
 Copyright 2026 iqlusion
 
-The Celestia SDK version table, store keys, coin rules, bitset reader, numeric
+The Celestia SDK version table, store keys, address derivation, coin rules, bitset reader, numeric
 algorithms, snapshot file readers, proof operations and Go proof fixtures adapt code from
 celestiaorg/celestia-rs
 (Copyright 2026 Rootul Patel, Apache-2.0 OR MIT).
