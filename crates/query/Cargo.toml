@@ -1,0 +1,22 @@
+[package]
+name = "cosmos-sdk-query"
+description = "Verified Cosmos SDK state queries over CometBFT JSON-RPC."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+cosmos-sdk-proofs.workspace = true
+hex = "0.4"
+serde_json = "1"
+
+[dev-dependencies]
+serde = { version = "1", features = ["derive"] }
