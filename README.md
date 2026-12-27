@@ -2,8 +2,8 @@
 
 Shared Rust libraries for [Celestia](https://github.com/celestiaorg/celestia-rs),
 [Gaia](https://github.com/iqlusioninc/gaia-rs) and
-[Osmosis](https://github.com/iqlusioninc/osmosis-rs). The first crates cover
-SDK release identity and the missed-vote records in x/slashing.
+[Osmosis](https://github.com/iqlusioninc/osmosis-rs). The crates cover SDK release identity, missed votes,
+bank writes and keys shared by staking and reward processing.
 
 Each application selects the effective SDK module from the executing Go
 binary, including any replacement in its `go.mod`. Chain upgrades, the app
@@ -42,6 +42,20 @@ existing data. Celestia consumes declared words up to the chunk capacity,
 Gaia preserves fixed-size headers and Osmosis requires canonical bytes.
 The caller decides when to read or write so each chain retains its gas
 accounting and event order.
+
+## Store operations
+
+`cosmos-sdk-store` builds keys from length-prefixed address fields and
+denomination bytes. The application owns Bech32 validation and Go string
+conversion. `bank::balance_writes` returns two operations in keeper order.
+SDK v0.46 writes the primary first, checks the reverse index and inserts a
+single zero byte if needed. Collections versions write an empty index
+value before the primary even on updates. The caller applies the operations
+through its metered store or replay overlay and handles any rollback.
+
+The validator comes first in a distribution starting-info key and last in
+a staking delegation key. Reward history orders the period little-endian,
+whereas slash events use big-endian height and period.
 
 ## Verification
 

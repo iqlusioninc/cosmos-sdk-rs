@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/version", "crates/slashing"]
+members = ["crates/version", "crates/store", "crates/slashing"]
 
 [workspace.package]
 version = "0.1.0"
@@ -26,3 +26,4 @@ allow_attributes_without_reason = "deny"
 
 [workspace.dependencies]
 cosmos-sdk-version = { path = "crates/version" }
+cosmos-sdk-store = { path = "crates/store" }
