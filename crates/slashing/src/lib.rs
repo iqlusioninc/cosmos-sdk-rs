@@ -99,8 +99,8 @@ impl MissedBlocks {
     ///
     /// A consensus address must fit into the SDK's one-byte length field.
     pub fn validator_prefix(self, consensus: &[u8]) -> Result<Vec<u8>, TryFromIntError> {
-        let len = u8::try_from(consensus.len())?;
-        Ok([&[self.prefix(), len][..], consensus].concat())
+        let address = cosmos_sdk_store::length_prefixed(consensus)?;
+        Ok(cosmos_sdk_store::address_key(self.prefix(), &address))
     }
 
     /// Key for the vote at a window index. SDK v0.46 appends the individual

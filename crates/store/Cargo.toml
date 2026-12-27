@@ -1,0 +1,15 @@
+[package]
+name = "cosmos-sdk-store"
+description = "Cosmos SDK store keys and version-specific bank write order."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+cosmos-sdk-version.workspace = true

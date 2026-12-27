@@ -6,6 +6,14 @@ version = 4
 name = "cosmos-sdk-slashing"
 version = "0.1.0"
 dependencies = [
+ "cosmos-sdk-store",
+ "cosmos-sdk-version",
+]
+
+[[package]]
+name = "cosmos-sdk-store"
+version = "0.1.0"
+dependencies = [
  "cosmos-sdk-version",
 ]
 
