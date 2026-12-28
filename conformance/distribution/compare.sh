@@ -14,12 +14,15 @@ for project in "${sdk_projects[@]}"; do
         go run -p 3 -mod=readonly main.go keeper.go payout.go >keeper.tsv
         head -n 25 keeper.tsv >periods.tsv
         sed -n '26,30p' keeper.tsv >references.tsv
-        tail -n +31 keeper.tsv >payouts.tsv
+        sed -n '31,42p' keeper.tsv >payouts.tsv
+        tail -n +43 keeper.tsv >commissions.tsv
+        test "$(wc -l <commissions.tsv)" -eq 10
         test "$(wc -l <payouts.tsv)" -eq 12
         test "$(wc -l <references.tsv)" -eq 5
     )
     test "$(wc -l <"$work/periods.tsv")" -eq 25
-    echo "$version produced 25 period changes, 5 reference changes and 12 withdrawals"
+    cmp "$root/crates/coins/tests/fixtures/commissions.tsv" "$work/commissions.tsv"
+    echo "$version produced 25 period changes, 5 reference changes, 12 withdrawals and 10 commission cases"
 done
 v=target/distribution-vectors
 for project in legacy v4 v5 v6 v7 v8 v9; do

@@ -28,6 +28,7 @@ func (accounts) AddressCodec() address.Codec                             { retur
 func (accounts) GetAccount(context.Context, sdk.AccAddress) sdk.AccountI { return nil }
 
 type payoutBank struct {
+	record *trace
 	distr.BankKeeper
 	paid sdk.Coins
 }
@@ -36,6 +37,9 @@ func (b *payoutBank) BlockedAddr(sdk.AccAddress) bool { return false }
 func (b *payoutBank) SendCoinsFromModuleToAccount(_ context.Context, sender string, to sdk.AccAddress, amount sdk.Coins) error {
 	if sender != "distribution" || !to.Equals(sdk.AccAddress(make([]byte, 20))) {
 		panic("unexpected payout")
+	}
+	if b.record != nil {
+		b.record.writes = append(b.record.writes, "send")
 	}
 	b.paid = b.paid.Add(amount...)
 	return nil
@@ -95,4 +99,24 @@ func withdraw(c payoutCase) payout {
 	left, err := k.GetValidatorOutstandingRewardsCoins(ctx, op)
 	check(err)
 	return payout{commission: comm.Commission.String(), shared: current.Rewards.String(), paid: paid.String(), sent: bank.paid.String(), remaining: left.String(), pool: pool.CommunityPool.String(), writes: t.writes}
+}
+
+func withdrawCommission(earned, outstanding sdk.DecCoins) commissionResult {
+	t := &trace{data: make(map[string][]byte)}
+	op := sdk.ValAddress(make([]byte, 20))
+	bank := &payoutBank{record: t}
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	ctx := sdk.Context{}.WithContext(context.Background()).WithBlockHeight(2).WithEventManager(sdk.NewEventManager()).WithLogger(log.NewNopLogger())
+	k := keeper.NewKeeper(cdc, recording{trace: t}, accounts{}, bank, stakingView{}, "fee_collector", "")
+	check(k.SetValidatorOutstandingRewards(ctx, op, distr.ValidatorOutstandingRewards{Rewards: outstanding}))
+	check(k.SetValidatorAccumulatedCommission(ctx, op, distr.ValidatorAccumulatedCommission{Commission: earned}))
+	t.writes = nil
+	paid, err := k.WithdrawValidatorCommission(ctx, op)
+	status := commissionStatus(err)
+	kept, err := k.GetValidatorAccumulatedCommission(ctx, op)
+	check(err)
+	left, err := k.GetValidatorOutstandingRewardsCoins(ctx, op)
+	check(err)
+
+	return commissionResult{status: status, paid: paid.String(), sent: bank.paid.String(), kept: kept.Commission.String(), left: left.String(), writes: t.writes}
 }
