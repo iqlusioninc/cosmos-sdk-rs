@@ -104,17 +104,36 @@ impl TransactionGas {
         self.limit().is_some_and(|limit| self.consumed >= limit)
     }
 
-    /// Descriptor and uncapped total at the first over-limit charge.
+    /// Descriptor and uncapped total at the first over-limit charge,
+    /// replaced only by an explicit [`Self::charge_on_unwind`].
     #[must_use]
     pub const fn first_out_of_gas(&self) -> Option<(&'static str, Gas)> {
         self.first_out_of_gas
     }
 
-    /// Discard later charges when recovering at the first gas failure.
+    /// Discard later charges when recovering at the recorded gas failure.
     pub fn rewind_to_first_out_of_gas(&mut self) {
         if let Some((_, consumed)) = self.first_out_of_gas {
             self.consumed = consumed;
         }
+    }
+
+    /// Apply a deferred charge while recovering an out-of-gas panic.
+    ///
+    /// A Go defer runs against the meter at the panic. A new panic replaces
+    /// that recovery point. Preserve any higher usage accumulated by callers
+    /// that handled the earlier error until the explicit rewind. This path
+    /// saturates like Celestia's deferred IBC verification charge.
+    ///
+    /// Returns the new recovery total, or `None` without changing the meter
+    /// when no out-of-gas failure is pending.
+    #[must_use]
+    pub fn charge_on_unwind(&mut self, amount: Gas, descriptor: &'static str) -> Option<Gas> {
+        let (_, at_panic) = self.first_out_of_gas?;
+        let consumed = at_panic.saturating_add(amount);
+        self.first_out_of_gas = Some((descriptor, consumed));
+        self.consumed = self.consumed.max(consumed);
+        Some(consumed)
     }
 
     /// Apply a charge and retain the first failure for recovery.
