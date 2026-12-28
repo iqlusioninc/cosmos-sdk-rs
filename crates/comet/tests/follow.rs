@@ -235,3 +235,69 @@ fn replay_still_verifies_every_commit_block_and_consensus_change() -> Result<()>
     assert_eq!(verified.height, HEIGHT + 1);
     Ok(())
 }
+
+#[test]
+fn sync_can_verify_a_commit_and_reuse_its_exact_block_parts() -> Result<()> {
+    let mut source = Recording::load()?;
+    let mut follower = start(&source)?;
+    let anchor = follower.trusted_block();
+    assert_eq!(anchor.header(), Some(follower.trusted_header()?));
+    let step = follower.advance(&source, NOW)?;
+    let next = follower.trusted_block();
+    let signed = cosmos_sdk_comet::source::signed_header(&source, step.height)?;
+    assert_eq!(next.signed_header.as_ref(), Some(&signed));
+    let id = &signed.commit.context("missing commit")?.block_id;
+    let (raw, parts) = cosmos_sdk_comet::chain::signed_block(&source, step.height, id)?;
+    assert_eq!(raw, step.block);
+    assert!(parts.is_complete());
+    assert_eq!(parts.header(), id.part_set_header);
+    let mut wrong = id.clone();
+    wrong.hash[0] ^= 1;
+    assert!(cosmos_sdk_comet::chain::signed_block(&source, step.height, &wrong).is_err());
+    let mut wrong = id.clone();
+    wrong.part_set_header.hash[0] ^= 1;
+    source.0["/block?height=79255002"]["block_id"]["parts"]["hash"] =
+        json!(hex::encode_upper(&wrong.part_set_header.hash));
+    assert!(cosmos_sdk_comet::chain::signed_block(&source, step.height, &wrong).is_err());
+    assert_eq!(follower.trusted_header()?.height, step.height);
+    assert_eq!(anchor.header().context("anchor")?.height, HEIGHT);
+    Ok(())
+}
+
+#[test]
+fn a_commit_read_checks_both_heights_without_requesting_validators() -> Result<()> {
+    use cosmos_sdk_comet::source::signed_header;
+    let recorded = Recording::load()?;
+    let path = "/commit?height=79255002";
+    let mut source = Recording(json!({(path):recorded.0[path]}));
+    signed_header(&source, HEIGHT + 1)?;
+    for key in ["commit", "header"] {
+        let height = &mut source.0[path]["signed_header"][key]["height"];
+        *height = json!(HEIGHT.to_string());
+        assert!(signed_header(&source, HEIGHT + 1).is_err());
+        source.0[path] = recorded.0[path].clone();
+    }
+    Ok(())
+}
+
+#[test]
+fn transaction_roots_match_cometbft_in_gaia_and_osmosis() -> Result<()> {
+    let mut cases = 0;
+    for line in include_str!("fixtures/roots.tsv").lines() {
+        let (input, expected) = line.split_once('\t').context("invalid Go vector")?;
+        let txs = input
+            .split(',')
+            .filter(|s| !s.is_empty())
+            .map(|s| {
+                Ok(hex::decode(
+                    s.strip_prefix("0x").context("bad transaction")?,
+                )?)
+            })
+            .collect::<Result<Vec<_>>>()?;
+        let root = cosmos_sdk_comet::chain::data_hash(txs.iter().map(Vec::as_slice));
+        assert_eq!(hex::encode(root), expected, "{input}");
+        cases += 1;
+    }
+    assert_eq!(cases, 7);
+    Ok(())
+}
