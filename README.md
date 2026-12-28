@@ -127,6 +127,12 @@ single zero byte if needed. Collections versions write an empty index
 value before the primary even on updates. The caller applies the operations
 through its metered store or replay overlay and handles any rollback.
 
+All three SDKs order raw store keys lexicographically. For a prefix scan,
+`prefix_end` carries past trailing `0xff` bytes and returns an unbounded
+end for an empty or all-`0xff` prefix. For an inclusive last key,
+`inclusive_end` appends one zero byte. Using the latter for an exact key
+keeps its longer extensions out of the range.
+
 Account keys use the raw address as the terminal field. Updating the
 account also rewrites its `accountNumber` index. Staking stores the list of
 validator updates even when that list is empty. Rewriting a value affects
