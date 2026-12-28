@@ -383,6 +383,12 @@ transaction data root used by Gaia and Osmosis. Celestia's data
 availability root and its block encoding stay with its own verifier.
 Only this adapter needs the pinned `ctypes` and `light` crates.
 
+For a rate-limited archive, wrap the RPC client in
+`cosmos_sdk_comet::source::Paced` and pass that same source to the
+follower and proof queries. It spaces the start of each logical request,
+including failed reads. A zero interval keeps requests immediate. The
+transport retains its existing timeouts and retries.
+
 For clients that only need state transitions, `Follower::for_replay`
 omits events and sets validator proposer priorities to zero. When the
 trusted header commits to the same validator set at the next height,

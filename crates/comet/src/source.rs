@@ -1,6 +1,7 @@
 //! Sources of `CometBFT` JSON-RPC results. Nothing a source returns is trusted.
 
-use std::time::Duration;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 use anyhow::{Context as _, Result, anyhow, bail, ensure};
 use base64::Engine as _;
@@ -26,6 +27,53 @@ pub use cosmos_sdk_query::Source;
 pub(crate) enum Reads {
     Full,
     Replay,
+}
+
+/// Space logical requests to a rate-limited archive. Use the same wrapper
+/// for the follower and the state queries so they share a single interval.
+/// This synchronous adapter preserves the source's results and retry policy.
+#[derive(Debug)]
+pub struct Paced<S> {
+    inner: S,
+    interval: Duration,
+    last_start: Mutex<Option<Instant>>,
+}
+
+impl<S> Paced<S> {
+    /// Allow the first request immediately. A zero interval disables pacing.
+    pub fn new(inner: S, interval: Duration) -> Self {
+        Self {
+            inner,
+            interval,
+            last_start: Mutex::new(None),
+        }
+    }
+
+    fn wait(&self) -> Result<()> {
+        if self.interval.is_zero() {
+            return Ok(());
+        }
+        // Serialize admission only. Release the lock before network I/O.
+        let mut last = self
+            .last_start
+            .lock()
+            .map_err(|_| anyhow!("RPC pacing lock poisoned"))?;
+        if let Some(previous) = *last {
+            let remaining = self.interval.saturating_sub(previous.elapsed());
+            if !remaining.is_zero() {
+                std::thread::sleep(remaining);
+            }
+        }
+        *last = Some(Instant::now());
+        Ok(())
+    }
+}
+
+impl<S: Source> Source for Paced<S> {
+    fn get(&self, path: &str) -> Result<Value> {
+        self.wait()?;
+        self.inner.get(path)
+    }
 }
 
 /// A `CometBFT` RPC server.
