@@ -107,6 +107,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "cosmos-sdk-gas"
+version = "0.1.0"
+
+[[package]]
 name = "cosmos-sdk-math"
 version = "0.1.0"
 dependencies = [

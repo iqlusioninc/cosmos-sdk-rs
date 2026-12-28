@@ -43,6 +43,15 @@ Gaia preserves fixed-size headers and Osmosis requires canonical bytes.
 The caller decides when to read or write so each chain retains its gas
 accounting and event order.
 
+## Gas accounting
+
+`cosmos-sdk-gas` provides the SDK's persistent and transient store costs
+and the block meter used by Gaia and Celestia. A transaction that exactly
+uses the remaining gas succeeds. A later transaction cannot start. Each
+caller chooses when to charge for a failed transaction, applies its own
+gas floor and decides which writes to keep. A nonpositive consensus
+maximum leaves the block unlimited.
+
 ## Store operations
 
 `cosmos-sdk-store` builds keys from length-prefixed address fields and
