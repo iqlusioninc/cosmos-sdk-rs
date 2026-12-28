@@ -526,6 +526,14 @@ time with adjacent consensus states, classify updates after pruning and
 produce ordered metadata writes. The application verifies the header,
 loads the neighbors and handles conflicts at occupied heights.
 
+The `acknowledgement` module encodes classic result and error bytes before
+`packet::commit_acknowledgement`. The application chooses whether its
+ABCI error acknowledgement carries just a code or both codespace and
+code. Both constructors exist in ibc-go v8 and v10. Application-defined
+error text follows the selected IBC release. The v8 JSON sort pass
+replaces invalid UTF-8 with the replacement character. The v10 encoder
+leaves the JSON escape in the committed bytes.
+
 Call `IbcGo::validate_identifier` before building host paths. It checks
 the original Go bytes in ICS-24 order. The client ID minimum is nine
 bytes in v8 and four in v10. Both accept port IDs of 2 to 128 bytes,
