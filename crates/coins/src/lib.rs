@@ -5,6 +5,7 @@
 //! can use its own collection type without copying the input.
 
 pub mod distribution;
+pub mod staking;
 
 use std::collections::BTreeMap;
 use std::fmt;

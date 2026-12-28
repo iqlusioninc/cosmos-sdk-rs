@@ -1,0 +1,61 @@
+//! Staking conversion, rounding and overflow cases.
+
+use cosmos_sdk_coins::staking::ExchangeRate;
+use cosmos_sdk_math::{Int, LegacyDec, MathError, Result};
+
+#[test]
+fn first_delegation_starts_at_par() -> Result<()> {
+    let rate = ExchangeRate {
+        tokens: &Int::zero(),
+        shares: &LegacyDec::zero(),
+    };
+    assert!(!rate.is_invalid());
+    assert_eq!(rate.issued(&Int::from_u64(7))?, LegacyDec::new(7));
+    let invalid = ExchangeRate {
+        shares: &LegacyDec::one(),
+        ..rate
+    };
+    assert!(invalid.is_invalid());
+    assert_eq!(invalid.issued(&Int::one()), Err(MathError::DivideByZero));
+    Ok(())
+}
+
+#[test]
+fn reward_stake_truncates_and_current_stake_rounds() -> Result<()> {
+    let rate = ExchangeRate {
+        tokens: &Int::from_u64(2),
+        shares: &LegacyDec::new(3),
+    };
+    let one = LegacyDec::one();
+    assert_eq!(
+        rate.tokens_from_shares(&one)?,
+        LegacyDec::from_str_go("0.666666666666666667")?
+    );
+    assert_eq!(
+        rate.tokens_from_shares_truncated(&one)?,
+        LegacyDec::from_str_go("0.666666666666666666")?
+    );
+    let amount = Int::from_u64(5);
+    let issued = rate.issued(&amount)?;
+    assert_eq!(issued, LegacyDec::from_str_go("7.5")?);
+    assert_eq!(rate.shares_from_tokens_truncated(&amount)?, issued);
+    Ok(())
+}
+
+#[test]
+fn retains_intermediate_overflow_and_empty_supply_errors() {
+    let rate = ExchangeRate {
+        tokens: &Int::from_u64(2),
+        shares: &LegacyDec::max_value(),
+    };
+    assert!(rate.issued(rate.tokens).is_err());
+    assert!(rate.tokens_from_shares(rate.shares).is_err());
+    let empty = ExchangeRate {
+        shares: &LegacyDec::zero(),
+        ..rate
+    };
+    assert_eq!(
+        empty.tokens_from_shares(&LegacyDec::one()),
+        Err(MathError::DivideByZero)
+    );
+}

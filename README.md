@@ -93,6 +93,12 @@ caller chooses when to charge for a failed transaction, applies its own
 gas floor and decides which writes to keep. A nonpositive consensus
 maximum leaves the block unlimited.
 
+The staking `ExchangeRate` converts between delegated tokens and shares.
+A new validator starts at one share per base unit. Updating a delegation
+uses the validator's rate before the transfer. Recording the next reward
+period truncates the stake. Reconciling a prior period uses the rounded
+value. The keeper controls the order of state reads and hooks.
+
 ## Timestamps
 
 `cosmos_sdk_types::time` accepts seconds and nanoseconds from a header
@@ -116,9 +122,13 @@ Account keys use the raw address as the terminal field. Updating the
 account also rewrites its `accountNumber` index. Staking stores the list of
 validator updates even when that list is empty. Rewriting a value affects
 its IAVL version and the app hash. The staking helpers encode unbonding
-and redelegation records, reverse indexes and time queues. A single pass
-removes entries due at block time while preserving positive holds and
-the processing order of every entry.
+and redelegation records, reverse indexes and time queues. Validator
+rank keys complement the operator address bytes after the length byte.
+Delegation indexes in collections-era SDKs have a raw terminal delegator
+address. SDK v0.46 writes only the primary delegation record.
+
+A single pass removes entries due at block time while preserving
+positive holds and the processing order of every entry.
 
 The validator comes first in a distribution starting-info key and last in
 a staking delegation key. Reward history orders the period little-endian,
