@@ -18,3 +18,19 @@ and late matches, missing tokens, partial and complete spends, and a
 stored limit with a repeated denomination. Recipient strings are labels
 because this keeper method compares them directly. The application
 validates account addresses and normalizes payment coins separately.
+
+## Expiration during BeginBlock
+
+Run the additional comparison from the workspace root with three local
+checkouts. The Celestia argument is its conformance directory.
+
+```sh
+bash conformance/authz/prune/compare.sh ../celestia-rs/conformance ../osmosis ../gaia
+```
+
+Each of the ten SDK revisions runs its real authz BeginBlock hook over
+an ordered in-memory queue. The adapter checks the iterator bounds and
+each deletion against the queue key and the expected primary keys.
+An entry with exactly the block timestamp and one in the future remain.
+The fixtures record expired rows, deleted rows and total deletes.
+The Rust test also checks the first-error behavior of the store callback.

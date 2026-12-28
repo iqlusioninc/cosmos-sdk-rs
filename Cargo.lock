@@ -389,6 +389,7 @@ dependencies = [
 name = "cosmos-sdk-store"
 version = "0.1.0"
 dependencies = [
+ "cosmos-sdk-types",
  "cosmos-sdk-version",
  "hex",
  "prost",
