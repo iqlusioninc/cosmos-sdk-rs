@@ -1,7 +1,9 @@
 //! ICS-20 wire identifiers, store keys and denomination traces.
 
 mod data;
+mod hash;
 pub use data::PacketData;
+pub use hash::{TraceHashError, VoucherError, parse_hex_hash, voucher_hash};
 
 use alloc::{format, string::String, vec::Vec};
 use sha2::{Digest as _, Sha256};

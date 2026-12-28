@@ -314,6 +314,13 @@ port and channel pairs, preserving slashes in the base denomination.
 Both return slices of the input. Applications keep their own protobuf
 types, identifier validation, proof checks and packet handling.
 
+For a local SDK denomination, `transfer::voucher_hash` distinguishes a
+native token from an IBC voucher. For a bare query hash, use
+`transfer::parse_hex_hash`, which permits an empty input and checks hex
+digits before length. `IbcGo::denom_key` adds the active store prefix
+to the decoded bytes. The v8 trace index uses 0x02 and v10 stores its
+structured denominations under 0x03.
+
 Use the selected release's `packet_bytes` for the JSON committed by ICS-20.
 v8 sorts decoded JSON keys. v10 uses the protobuf field order.
 `transfer::PacketData::marshal_json` also uses field order for middleware
