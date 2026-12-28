@@ -313,7 +313,10 @@ value. The keeper controls the order of state reads and hooks.
 
 `cosmos_sdk_types::time` accepts seconds and nanoseconds from a header
 or protobuf timestamp. Staking, authz and feegrant queue keys use
-`sortable` for UTC with exactly nine fractional digits. For events,
+`sortable` for UTC with exactly nine fractional digits. Like Go, `parse_time_bytes`
+also accepts a single hour digit or a comma before the fraction. Validator
+queue maturity compares parsed instants and checks height independently.
+For events,
 `format_rfc3339_nano` omits trailing fractional zeros. `unix_nanos`
 compares instants in the full signed seconds range, including times
 before 1970.

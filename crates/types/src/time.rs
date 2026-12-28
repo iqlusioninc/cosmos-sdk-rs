@@ -177,30 +177,33 @@ fn days_in_month(y: i64, m: u32) -> u32 {
 }
 
 /// Go `sdk.ParseTimeBytes` (`time.Parse(SortableTimeFormat, …).UTC()`) for
-/// four-digit years.
+/// four-digit years. Go accepts a single hour digit and a comma before
+/// nanoseconds. [`sortable`] always emits two digits and a period.
 #[must_use]
 #[expect(
     clippy::many_single_char_names,
     reason = "one-letter names for the date and time fields, as in Go's time package"
 )]
 pub fn parse_time_bytes(b: &[u8]) -> Option<(i64, i32)> {
-    if b.len() != SORTABLE_TIME_LEN
+    if !(SORTABLE_TIME_LEN - 1..=SORTABLE_TIME_LEN).contains(&b.len())
         || b[4] != b'-'
         || b[7] != b'-'
         || b[10] != b'T'
-        || b[13] != b':'
-        || b[16] != b':'
-        || b[19] != b'.'
     {
+        return None;
+    }
+    // After the hour, the remaining :mm:ss.nnnnnnnnn has a fixed width.
+    let (date_hour, tail) = b.split_at(b.len() - 16);
+    if tail[0] != b':' || tail[3] != b':' || !matches!(tail[6], b'.' | b',') {
         return None;
     }
     let y = i64::from(digits(&b[0..4])?);
     let mo = digits(&b[5..7])?;
     let d = digits(&b[8..10])?;
-    let h = digits(&b[11..13])?;
-    let mi = digits(&b[14..16])?;
-    let s = digits(&b[17..19])?;
-    let ns = digits(&b[20..29])?;
+    let h = digits(&date_hour[11..])?;
+    let mi = digits(&tail[1..3])?;
+    let s = digits(&tail[4..6])?;
+    let ns = digits(&tail[7..])?;
     if !(1..=12).contains(&mo) || d < 1 || d > days_in_month(y, mo) || h > 23 || mi > 59 || s > 59 {
         return None;
     }

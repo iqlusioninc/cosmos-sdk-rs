@@ -134,6 +134,10 @@ func validatorQueue() {
 	}
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "queue-times" {
+		timeRows()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "authorization" {
 		stakeGrants()
 		return
@@ -366,5 +370,42 @@ func stakeGrants() {
 				fmt.Printf("%s\t%s\t%s\t%s\t%s\t%d\n", policy, strings.Join(members, ","), denom, amount, result, ctx.GasMeter().GasConsumed())
 			}
 		}
+	}
+}
+
+// Check every accepted time spelling against the keeper's actual parser.
+// Maturity compares instants, even if the stored spelling differs.
+func timeRows() {
+	deadline := time.Date(2000, 2, 29, 9, 4, 5, 6, time.UTC)
+	check := func(input string) {
+		parsed, err := sdk.ParseTimeBytes([]byte(input))
+		if err != nil {
+			fmt.Printf("%s\t-\tfalse\n", input)
+			return
+		}
+		key := staking.GetValidatorQueueKey(deadline, 42)
+		key = append(key[:1], sdk.Uint64ToBigEndian(uint64(len(input)))...)
+		key = append(key, input...)
+		key = append(key, sdk.Uint64ToBigEndian(42)...)
+		queued, h, err := staking.ParseValidatorQueueKey(key)
+		if err != nil || h != 42 || !queued.Equal(parsed) {
+			panic("invalid validator queue timestamp")
+		}
+		fmt.Printf("%s\t%s\t%t\n", input, sdk.FormatTimeBytes(parsed), !queued.After(deadline))
+	}
+	for _, hour := range []string{"0", "00", "8", "08", "9", "09", "10", "23", "24", "009"} {
+		for _, sep := range []string{".", ","} {
+			for _, ns := range []string{"000000006", "000000007"} {
+				check("2000-02-29T" + hour + ":04:05" + sep + ns)
+			}
+		}
+	}
+	for _, input := range []string{
+		"1900-02-29T9:04:05.000000006", "2000-02-29T:04:05.000000006",
+		"2000-02-29T9:4:05.000000006", "2000-02-29T9:04:5,000000006",
+		"2000-02-29T9:04:05,00000006", "2000-02-29T9:04:05,0000000060",
+		"2000-02-29T9:04:05:000000006", "2000-02-29T9:04:05,000000006Z",
+	} {
+		check(input)
 	}
 }
