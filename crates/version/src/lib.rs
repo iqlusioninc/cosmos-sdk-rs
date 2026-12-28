@@ -98,6 +98,16 @@ impl SdkVersion {
         }
     }
 
+    /// Whether the registered direct-auxiliary handler signs the tip.
+    /// The original x/auth handler includes it. The x/tx handler drops it.
+    #[must_use]
+    pub const fn signs_aux_tip(self) -> bool {
+        match self {
+            Self::Celestia(CelestiaSdk::V0_46) => true,
+            Self::Celestia(_) | Self::OsmosisV0_50_14V30 | Self::UpstreamV0_53_9 => false,
+        }
+    }
+
     /// Snapshot format emitted by this SDK release. The application still
     /// decides which historical formats its state-sync transport can read.
     #[must_use]
