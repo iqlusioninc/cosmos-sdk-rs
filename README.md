@@ -423,6 +423,12 @@ time with adjacent consensus states, classify updates after pruning and
 produce ordered metadata writes. The application verifies the header,
 loads the neighbors and handles conflicts at occupied heights.
 
+Call `IbcGo::validate_identifier` before building host paths. It checks
+the original Go bytes in ICS-24 order. The client ID minimum is nine
+bytes in v8 and four in v10. Both accept port IDs of 2 to 128 bytes,
+including remote contract ports. The application must also match both
+counterparty identifiers against the channel and verify the proof.
+
 For ICS-20, `IbcGo::V8.parse_denom` splits off
 port and channel pairs, preserving slashes in the base denomination.
 `IbcGo::V10` also recognizes client IDs such as `08-wasm-1369`.

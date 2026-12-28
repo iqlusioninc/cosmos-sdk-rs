@@ -112,3 +112,9 @@ parts. The pinned consensus library accepts at most 2,049. The script
 copies the coordinator into the target directory and changes that test
 header to use one part. The keeper, bank, consensus checks and Go module
 cache stay unchanged.
+
+The host comparison covers 28 byte strings per release, the unrestricted
+identifier alphabet and all four host validators. Inputs and complete Go
+errors are hex encoded to preserve invalid UTF-8 and embedded whitespace.
+A dash marks success. The v8 results must agree across Celestia and Osmosis. The v10 vector
+records Gaia's four-byte minimum for client identifiers.

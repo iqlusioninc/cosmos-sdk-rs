@@ -1,6 +1,6 @@
 //! Classic IBC commitments, transfer denominations and store paths.
 //!
-//! Applications decode protobuf messages and validate identifiers. IBC
+//! Applications decode protobuf messages and select the host release. IBC
 //! version 2 uses a different packet format and key space.
 #![no_std]
 
