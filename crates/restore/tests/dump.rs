@@ -278,3 +278,71 @@ fn serve_only_canonical_directories() -> Result<()> {
     assert!(sync::chunk(root, 1, 3, 0).is_err());
     Ok(())
 }
+
+#[test]
+fn interrupted_install_rechecks_the_existing_dump_without_overwriting_it() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let root = temp.path();
+    let source = root.join("snapshots");
+    fs::create_dir(&source)?;
+    let commit = dump(&source.join("1"))?;
+    let offer = advertisement(&source)?;
+    let sdk = SdkVersion::UpstreamV0_53_9;
+    let resume = || offer.clone().validate(sdk)?.resume(&source);
+    let marker = source.join("1/marker");
+    fs::write(&marker, b"first")?;
+    resume()?.discard()?;
+    assert!(resume()?.publish().is_err());
+    let mut different = offer.clone();
+    different.hash[0] ^= 1;
+    assert!(different.validate(sdk)?.resume(&source).is_err());
+    let chunks = (0..offer.chunks)
+        .map(|i| sync::chunk(&source, 1, 3, i)?.context("missing chunk"))
+        .collect::<Result<Vec<_>>>()?;
+    let receive_again = || -> Result<sync::Incoming> {
+        let mut recovered = resume()?;
+        assert_eq!(recovered.add_at(0, b"wrong")?, Added::Wrong);
+        assert_eq!(recovered.next_index(), 0);
+        for (index, chunk) in (0..offer.chunks).zip(&chunks) {
+            let result = recovered.add_at(index, chunk)?;
+            assert_eq!(
+                result,
+                if index + 1 == offer.chunks {
+                    Added::Last
+                } else {
+                    Added::More
+                }
+            );
+        }
+        Ok(recovered)
+    };
+    let options = StoreOptions::default();
+    let destination = root.join("installed");
+    let mut recovered = receive_again()?;
+    assert!(
+        recovered
+            .restore(1, &[8; 32], STORES, &destination, options)
+            .is_err()
+    );
+    assert!(!destination.exists());
+    assert!(recovered.publish().is_err());
+    let mut recovered = receive_again()?;
+    recovered.restore(1, &commit.hash, STORES, &destination, options)?;
+    recovered.publish()?;
+    assert_eq!(fs::read(&marker)?, b"first");
+
+    let mut corrupt = resume()?;
+    fs::write(source.join("1/0"), b"damaged")?;
+    for (index, chunk) in (0..offer.chunks).zip(&chunks) {
+        corrupt.add_at(index, chunk)?;
+    }
+    assert!(
+        corrupt
+            .restore(1, &commit.hash, STORES, &root.join("invalid"), options)
+            .is_err()
+    );
+    corrupt.discard()?;
+    assert_eq!(fs::read(source.join("1/0"))?, b"damaged");
+    assert_eq!(fs::read(marker)?, b"first");
+    Ok(())
+}
