@@ -23,6 +23,7 @@ fn exact_replacements_and_compatibility_are_different_questions() {
             if release == C::V0_46 { 2 } else { 3 }
         );
         assert_eq!(version.commits_memory_stores(), release == C::V0_46);
+        assert_eq!(version.signs_aux_tip(), release == C::V0_46);
         assert_eq!(
             version.store_layout() == StoreLayout::Legacy,
             release == C::V0_46
@@ -38,6 +39,7 @@ fn exact_replacements_and_compatibility_are_different_questions() {
     for version in [gaia, osmosis] {
         assert_eq!(version.store_layout(), StoreLayout::Collections);
         assert_eq!(version.snapshot_format(), 3);
+        assert!(!version.signs_aux_tip());
         assert!(!version.commits_memory_stores());
     }
 }

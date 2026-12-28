@@ -4,7 +4,7 @@ Shared Rust libraries for [Celestia](https://github.com/celestiaorg/celestia-rs)
 [Gaia](https://github.com/iqlusioninc/gaia-rs) and
 [Osmosis](https://github.com/iqlusioninc/osmosis-rs). The crates cover release identity, coin validation,
 fixed-point arithmetic, validator rewards, missed votes, bank writes, store keys, gas accounting,
-Amino sign documents, adjacent block verification, commitment proofs and snapshot imports.
+direct and Amino sign documents, adjacent block verification, commitment proofs and snapshot imports.
 
 Each application selects the effective SDK module from the executing Go
 binary, including any replacement in its `go.mod`. Chain upgrades, the app
@@ -52,7 +52,16 @@ or slash operations.
 The caller decides when to read or write so each chain retains its gas
 accounting and event order.
 
-## Legacy Amino sign documents
+## Sign documents
+
+`cosmos_sdk_signing::Direct` borrows the original transaction body, chain ID
+and authentication data. It writes the direct sign bytes into a single buffer.
+For auxiliary signers the application supplies the public key, sequence
+and optional tip. The registered SDK v0.46 handler signs the tip when
+present, even if it is an empty message. Later handlers use `x/tx` and omit
+the tip. The application still checks who can sign in each mode.
+
+### Legacy Amino
 
 `cosmos-sdk-signing` writes the common sign document in SDK field order,
 including decimal strings for integer fields and the SDK's escaping rules.
