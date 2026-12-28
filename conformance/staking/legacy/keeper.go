@@ -22,9 +22,10 @@ type powers struct {
 	pos  int
 }
 type memory struct {
-	readTime *bool
-	trace    *[]string
-	keys     [][]byte
+	mutations *[]string
+	readTime  *bool
+	trace     *[]string
+	keys      [][]byte
 	store.KVStore
 	data   map[string][]byte
 	writes *[]string
@@ -147,4 +148,17 @@ func moveShares(src, dst staking.Validator, d staking.Delegation, to sdk.ValAddr
 		panic("missing redelegation entry")
 	}
 	return end, red.Entries[0].CreationHeight, nil
+}
+
+func (m memory) changeRecords(u staking.UnbondingDelegation, r staking.Redelegation) {
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+
+	ctx := sdk.Context{}.WithMultiStore(stores{kv: m}).WithGasMeter(store.NewInfiniteGasMeter())
+	key := store.NewKVStoreKey("staking")
+	ps := params.NewSubspace(cdc, codec.NewLegacyAmino(), key, nil, "staking")
+	k := keeper.NewKeeper(cdc, key, accounts{}, nil, ps)
+	k.SetUnbondingDelegation(ctx, u)
+	k.SetRedelegation(ctx, r)
+	k.RemoveUnbondingDelegation(ctx, u)
+	k.RemoveRedelegation(ctx, r)
 }

@@ -268,6 +268,14 @@ and breaks ties by consensus address. The staking comparison exercises
 nine retention cases per Go keeper, including a shorter window, gaps,
 equal powers, height zero and disabled history.
 
+### Staking indexes
+
+`staking::unbonding_keys` and `staking::redelegation_keys` group the
+primary record with its secondary keys. Use `into_writes` to store the
+serialized primary and each empty index in keeper order. Use `into_keys`
+to delete them in that same order. The caller handles the operation ID,
+completion queue and application hooks separately.
+
 ### Redelegation timing
 
 After redeeming the source shares, read the validator again and pass its

@@ -233,6 +233,52 @@ pub fn redelegation_by_destination(delegator: &[u8], source: &[u8], destination:
     .concat()
 }
 
+/// Keys changed by one staking record. The primary holds its encoded
+/// value and each secondary index stores a present, empty byte slice.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecordKeys<const N: usize> {
+    /// Key for reading the current record or indexing it by operation ID.
+    pub primary: Vec<u8>,
+    secondary: [Vec<u8>; N],
+}
+
+impl<const N: usize> RecordKeys<N> {
+    /// Remove keys in keeper order, starting with the primary.
+    pub fn into_keys(self) -> impl Iterator<Item = Vec<u8>> {
+        core::iter::once(self.primary).chain(self.secondary)
+    }
+
+    /// Set all records, including unchanged secondary indexes, in keeper
+    /// order. Skipping an unchanged index would affect gas and IAVL versions.
+    pub fn into_writes(self, value: Vec<u8>) -> impl Iterator<Item = (Vec<u8>, Vec<u8>)> {
+        core::iter::once((self.primary, value))
+            .chain(self.secondary.into_iter().map(|key| (key, Vec::new())))
+    }
+}
+
+/// The unbonding delegation and its validator index. Pass address fields
+/// including their SDK length byte.
+#[must_use]
+pub fn unbonding_keys(delegator: &[u8], validator: &[u8]) -> RecordKeys<1> {
+    RecordKeys {
+        primary: unbonding(delegator, validator),
+        secondary: [unbonding_by_validator(delegator, validator)],
+    }
+}
+
+/// The redelegation and its source and destination indexes. Pass address
+/// fields including their SDK length byte.
+#[must_use]
+pub fn redelegation_keys(delegator: &[u8], source: &[u8], destination: &[u8]) -> RecordKeys<2> {
+    RecordKeys {
+        primary: redelegation(delegator, source, destination),
+        secondary: [
+            redelegation_by_source(delegator, source, destination),
+            redelegation_by_destination(delegator, source, destination),
+        ],
+    }
+}
+
 /// The operation stored under an unbonding ID, in SDK wire order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u64)]

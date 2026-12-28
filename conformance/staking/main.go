@@ -50,6 +50,20 @@ var requests = []request{
 
 func (m memory) record(key, value []byte) {
 	m.note("set", key)
+	if m.mutations != nil {
+		switch key[0] {
+		case 0x32, 0x34:
+			if len(value) == 0 {
+				panic("empty primary")
+			}
+		case 0x33, 0x35, 0x36:
+			if len(value) != 0 {
+				panic("nonempty index")
+			}
+		default:
+			panic("unexpected staking write")
+		}
+	}
 	m.data[string(key)] = value
 	if m.writes == nil {
 		return
@@ -135,6 +149,10 @@ func validatorQueue() {
 	}
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "records" {
+		recordRows()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "redelegate" {
 		redelegations()
 		return
@@ -247,6 +265,9 @@ func deadline(nanos int64) time.Time { return time.Unix(1720000000, nanos).UTC()
 // Track only history accesses. Params and last validator powers use other
 // stores or prefixes, depending on the release.
 func (m memory) note(action string, key []byte) {
+	if m.mutations != nil && (action == "set" || action == "del") {
+		*m.mutations = append(*m.mutations, fmt.Sprintf("%s:%x", action, key))
+	}
 	// Observe the duration read following the final source lookup.
 	if m.readTime != nil && action == "get" {
 		if bytes.Equal(key, staking.GetValidatorKey(val)) {
@@ -452,5 +473,24 @@ func redelegations() {
 			}
 			fmt.Printf("%s\t%s\t%t\t%s\t%d\n", phase, shares, params, result, height)
 		}
+	}
+}
+
+// Set and remove records using independent account and operator addresses.
+// Mixed lengths make a swapped or missing length prefix visible.
+func recordRows() {
+	for _, lengths := range [][3]int{{20, 20, 20}, {32, 20, 20}, {20, 32, 20}, {32, 20, 32}} {
+		del := sdk.AccAddress(bytes.Repeat([]byte{1}, lengths[0])).String()
+		src := sdk.ValAddress(bytes.Repeat([]byte{2}, lengths[1])).String()
+		dst := sdk.ValAddress(bytes.Repeat([]byte{3}, lengths[2])).String()
+		ubd := staking.UnbondingDelegation{DelegatorAddress: del, ValidatorAddress: src}
+		red := staking.Redelegation{DelegatorAddress: del, ValidatorSrcAddress: src, ValidatorDstAddress: dst}
+		var trace []string
+		m := memory{data: make(map[string][]byte), mutations: &trace}
+		m.changeRecords(ubd, red)
+		if len(m.data) != 0 {
+			panic("orphaned staking record")
+		}
+		fmt.Printf("%d\t%d\t%d\t%s\n", lengths[0], lengths[1], lengths[2], strings.Join(trace, ","))
 	}
 }
