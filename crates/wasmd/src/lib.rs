@@ -1,10 +1,13 @@
-//! Wasmd address conversions and the gas returned to the VM.
+//! Wasmd host calls, gas charges and bounded compiled module reuse.
 //!
 //! Select the wasmd release independently of the SDK version, Bech32 prefix
 //! and application verifier. No chain configuration is stored globally.
 #![no_std]
 
 extern crate alloc;
+
+mod cache;
+pub use cache::ModuleCache;
 
 use alloc::format;
 use alloc::string::{String, ToString};

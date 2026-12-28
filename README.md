@@ -351,6 +351,15 @@ bytes and includes the rejected bytes in its length errors. The
 [Go fixtures](conformance/wasmd/address/README.md) exercise the actual
 keeper functions separately in the two checkouts.
 
+## Compiled Wasm modules
+
+`cosmos_sdk_wasmd::ModuleCache` keeps a fixed number of compiled modules
+per host. Retain each returned handle until the VM exits. A miss evicts
+the least recently used idle module before compilation. If all entries
+are in use, the caller gets `Ok(None)` without running the loader. The
+application chooses how to handle that condition and how much bytecode
+to compile per block. Cache hits have no effect on contract gas or state.
+
 ## Numeric operations
 
 `cosmos-sdk-math` supplies the SDK's `Int`, `Uint` and `LegacyDec` types.
