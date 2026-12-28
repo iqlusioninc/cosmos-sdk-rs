@@ -4,7 +4,7 @@ Shared Rust libraries for [Celestia](https://github.com/celestiaorg/celestia-rs)
 [Gaia](https://github.com/iqlusioninc/gaia-rs) and
 [Osmosis](https://github.com/iqlusioninc/osmosis-rs). The crates cover release identity, coin validation,
 fixed-point arithmetic, missed votes, bank writes, store keys, gas accounting,
-Amino sign documents, commitment proofs and snapshot imports.
+Amino sign documents, adjacent block verification, commitment proofs and snapshot imports.
 
 Each application selects the effective SDK module from the executing Go
 binary, including any replacement in its `go.mod`. Chain upgrades, the app
@@ -97,6 +97,16 @@ empty and overlong input behavior. Applications decide which IBC modules
 must own each capability and when to invalidate in-memory indexes.
 
 ## Reading authenticated state
+
+`cosmos-sdk-comet` follows consecutive signed headers from an independent
+checkpoint. The caller supplies its chain ID, unbonding period, clock
+drift and trusting period. The latter must be shorter than the unbonding
+period. The verifier checks the block's part set, deterministic transaction
+results and consensus parameters before changing its trusted height.
+Events remain diagnostic. The adapter uses the standard CometBFT
+transaction data root used by Gaia and Osmosis. Celestia's data
+availability root and its block encoding stay with its own verifier.
+Only this adapter needs the pinned `ctypes` and `light` crates.
 
 `cosmos-sdk-query` accepts a CometBFT result source, a state height and
 the app hash the caller authenticated in the following header. It checks
