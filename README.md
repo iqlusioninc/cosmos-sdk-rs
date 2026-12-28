@@ -3,7 +3,8 @@
 Shared Rust libraries for [Celestia](https://github.com/celestiaorg/celestia-rs),
 [Gaia](https://github.com/iqlusioninc/gaia-rs) and
 [Osmosis](https://github.com/iqlusioninc/osmosis-rs). The crates cover release identity, coin validation,
-fixed-point arithmetic, missed votes, bank writes, store keys, commitment proofs and snapshot imports.
+fixed-point arithmetic, missed votes, bank writes, store keys, gas accounting,
+Amino sign documents, commitment proofs and snapshot imports.
 
 Each application selects the effective SDK module from the executing Go
 binary, including any replacement in its `go.mod`. Chain upgrades, the app
@@ -42,6 +43,18 @@ existing data. Celestia consumes declared words up to the chunk capacity,
 Gaia preserves fixed-size headers and Osmosis requires canonical bytes.
 The caller decides when to read or write so each chain retains its gas
 accounting and event order.
+
+## Legacy Amino sign documents
+
+`cosmos-sdk-signing` writes the common sign document in SDK field order,
+including decimal strings for integer fields and the SDK's escaping rules.
+The application supplies the fee coin and message encoders, preserving the
+exact order of both lists. Its selected SDK decides whether to supply
+the additional v0.53 timeout and unordered fields. A caller handling Go
+strings can pass raw bytes so every invalid byte receives its own escape.
+
+The encoder produces JSON for signing. Transaction validation and
+signature verification stay in the application.
 
 ## Gas accounting
 
