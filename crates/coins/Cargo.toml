@@ -13,4 +13,5 @@ workspace = true
 
 [dependencies]
 cosmos-sdk-math.workspace = true
+cosmos-sdk-version.workspace = true
 prost = { version = "0.13", default-features = false, features = ["derive"] }
