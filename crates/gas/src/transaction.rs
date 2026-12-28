@@ -1,0 +1,148 @@
+//! Transaction-level charging. Store errors, panic recovery and optional
+//! tracing remain in the application.
+
+use super::Gas;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Limit {
+    Finite(Gas),
+    Infinite,
+    InfiniteSaturating,
+}
+
+/// Failure from one gas charge.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChargeError {
+    /// Addition overflowed before the limit check.
+    Overflow,
+    /// A representable sum exceeded the configured limit.
+    OutOfGas {
+        /// Transaction limit.
+        limit: Gas,
+        /// Uncapped consumption after this charge.
+        consumed: Gas,
+        /// True exactly once, at the charge where Go would start unwinding.
+        first: bool,
+    },
+}
+
+/// SDK transaction gas. A finite zero limit disallows every positive charge.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TransactionGas {
+    limit: Limit,
+    consumed: Gas,
+    first_out_of_gas: Option<(&'static str, Gas)>,
+}
+
+impl TransactionGas {
+    const fn empty(limit: Limit) -> Self {
+        Self {
+            limit,
+            consumed: 0,
+            first_out_of_gas: None,
+        }
+    }
+
+    /// Start a finite meter.
+    #[must_use]
+    pub const fn new(limit: Gas) -> Self {
+        Self::empty(Limit::Finite(limit))
+    }
+
+    /// Start a Go infinite meter. On arithmetic overflow Go stores zero
+    /// before raising its overflow error.
+    #[must_use]
+    pub const fn infinite() -> Self {
+        Self::empty(Limit::Infinite)
+    }
+
+    /// Preserve the Rust store adapter's historical saturation on overflow.
+    /// The charge still returns an error.
+    #[must_use]
+    pub const fn infinite_saturating() -> Self {
+        Self::empty(Limit::InfiniteSaturating)
+    }
+
+    /// Finite gas limit, if any.
+    #[must_use]
+    pub const fn limit(&self) -> Option<Gas> {
+        match self.limit {
+            Limit::Finite(value) => Some(value),
+            Limit::Infinite | Limit::InfiniteSaturating => None,
+        }
+    }
+
+    /// Total charged, including an over-limit charge.
+    #[must_use]
+    pub const fn consumed(&self) -> Gas {
+        self.consumed
+    }
+
+    /// Consumption capped at the transaction limit for block accounting.
+    #[must_use]
+    pub fn consumed_to_limit(&self) -> Gas {
+        self.limit()
+            .map_or(self.consumed, |limit| limit.min(self.consumed))
+    }
+
+    /// Unspent gas, or None for an unlimited transaction.
+    #[must_use]
+    pub fn remaining(&self) -> Option<Gas> {
+        self.limit()
+            .map(|limit| limit.saturating_sub(self.consumed))
+    }
+
+    /// Go's `IsPastLimit` is strict.
+    #[must_use]
+    pub fn is_past_limit(&self) -> bool {
+        self.limit().is_some_and(|limit| self.consumed > limit)
+    }
+
+    /// Go's `IsOutOfGas` includes the exact limit.
+    #[must_use]
+    pub fn is_out_of_gas(&self) -> bool {
+        self.limit().is_some_and(|limit| self.consumed >= limit)
+    }
+
+    /// Descriptor and uncapped total at the first over-limit charge.
+    #[must_use]
+    pub const fn first_out_of_gas(&self) -> Option<(&'static str, Gas)> {
+        self.first_out_of_gas
+    }
+
+    /// Discard later charges when recovering at the first gas failure.
+    pub fn rewind_to_first_out_of_gas(&mut self) {
+        if let Some((_, consumed)) = self.first_out_of_gas {
+            self.consumed = consumed;
+        }
+    }
+
+    /// Apply a charge and retain the first failure for recovery.
+    ///
+    /// # Errors
+    ///
+    /// Returns overflow before testing the limit. A charge that reaches
+    /// the limit exactly succeeds, even if it uses the last unit.
+    pub fn consume(&mut self, amount: Gas, descriptor: &'static str) -> Result<(), ChargeError> {
+        let Some(next) = self.consumed.checked_add(amount) else {
+            self.consumed = match self.limit {
+                Limit::Infinite => 0,
+                Limit::Finite(_) | Limit::InfiniteSaturating => Gas::MAX,
+            };
+            return Err(ChargeError::Overflow);
+        };
+        self.consumed = next;
+        if let Some(limit) = self.limit()
+            && next > limit
+        {
+            let first = self.first_out_of_gas.is_none();
+            self.first_out_of_gas.get_or_insert((descriptor, next));
+            return Err(ChargeError::OutOfGas {
+                limit,
+                consumed: next,
+                first,
+            });
+        }
+        Ok(())
+    }
+}

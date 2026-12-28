@@ -109,6 +109,14 @@ caller chooses when to charge for a failed transaction, applies its own
 gas floor and decides which writes to keep. A nonpositive consensus
 maximum leaves the block unlimited.
 
+`TransactionGas` separates a finite zero limit from an infinite meter.
+It remembers the descriptor and uncapped total of the first charge over
+the limit. Applications handle error conversion, unwinding and charge traces.
+On overflow `infinite` resets consumption to zero as in Go, while
+`infinite_saturating` preserves the Rust adapters' existing saturated
+value. Both signal overflow. [Go vectors](conformance/gas) compare the
+three application store packages.
+
 The staking `ExchangeRate` converts between delegated tokens and shares.
 A new validator starts at one share per base unit. Updating a delegation
 uses the validator's rate before the transfer. Recording the next reward
