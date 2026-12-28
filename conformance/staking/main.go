@@ -63,7 +63,25 @@ func emit(q request, writes []string, entries []string, queued int) {
 	fmt.Printf("%d\t%d\t%d\t%s\t%s\t%d\n", q.height, q.nanos, q.amount, strings.Join(writes, ","), strings.Join(entries, ","), queued)
 }
 
+// Compare the staking validator methods and SDK conversion in both directions.
+// Include a non-default reduction so an adapter cannot bake in micro units.
+func power() {
+	for _, scale := range []int64{1, 7, 1_000_000} {
+		r := number(scale)
+		for _, raw := range []int64{-9223372036854775808, -1000001, -999999, -1, 0, 1, 6, 7, 8, 999999, 1000000, 1000001, 3096794631776, 9223372036854775807} {
+			for _, status := range []staking.BondStatus{staking.Unbonded, staking.Unbonding, staking.Bonded} {
+				v := staking.Validator{Status: status, Tokens: number(raw)}
+				fmt.Printf("%d\t%d\t%d\t%d\t%d\t%s\n", scale, raw, int32(status), v.PotentialConsensusPower(r), v.ConsensusPower(r), sdk.TokensFromConsensusPower(raw, r))
+			}
+		}
+	}
+}
+
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "power" {
+		power()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "unbond" {
 		unbond()
 		return

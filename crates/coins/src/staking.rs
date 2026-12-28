@@ -4,11 +4,63 @@
 //! particular, multiplying before dividing can overflow even when the
 //! final result would fit.
 
-use cosmos_sdk_math::{Int, LegacyDec, Result};
+use cosmos_sdk_math::{Int, LegacyDec, MathError, Result};
 
 /// Default number of base token units per consensus power unit.
 /// Each application decides whether to use this default.
 pub const DEFAULT_POWER_REDUCTION: u64 = 1_000_000;
+
+/// Number of the chain's base token units per consensus voting power.
+/// A chain can replace the SDK default independently of its SDK release.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PowerReduction {
+    /// The reduction configured by the chain.
+    pub units: Int,
+}
+
+impl Default for PowerReduction {
+    fn default() -> Self {
+        Self {
+            units: Int::from_u64(DEFAULT_POWER_REDUCTION),
+        }
+    }
+}
+
+impl PowerReduction {
+    /// `TokensToConsensusPower` rounds toward zero before checking the
+    /// signed integer bound. The staking index uses this even for candidates
+    /// outside the active set.
+    ///
+    /// # Errors
+    /// Returns an arithmetic error for a zero reduction or an out-of-range
+    /// result.
+    pub fn potential(&self, tokens: &Int) -> Result<i64> {
+        tokens
+            .checked_quo(&self.units)?
+            .to_i64()
+            .ok_or(MathError::ConversionOutOfRange)
+    }
+
+    /// `Validator.ConsensusPower` skips the conversion for inactive validators.
+    ///
+    /// # Errors
+    /// Propagates the conversion error for a bonded validator.
+    pub fn consensus(&self, tokens: &Int, bonded: bool) -> Result<i64> {
+        if bonded {
+            self.potential(tokens)
+        } else {
+            Ok(0)
+        }
+    }
+
+    /// Convert voting power back into base token units.
+    ///
+    /// # Errors
+    /// Returns an arithmetic error when the product exceeds the SDK limit.
+    pub fn tokens(&self, power: i64) -> Result<Int> {
+        Int::from_i64(power).checked_mul(&self.units)
+    }
+}
 
 /// A validator's exchange rate before a delegation or redemption.
 #[derive(Clone, Copy, Debug)]
