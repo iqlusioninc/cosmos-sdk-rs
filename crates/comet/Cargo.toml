@@ -1,0 +1,23 @@
+[package]
+name = "cosmos-sdk-comet"
+description = "CometBFT block verification from a trusted checkpoint."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow = "1"
+base64 = "0.23"
+cosmos-sdk-query.workspace = true
+hex = "0.4"
+serde_json = "1"
+# Keep the protocol and light client at the same revision. Only this
+# adapter uses concrete CometBFT wire types from celestia-rs.
+ctypes = { git = "https://github.com/celestiaorg/celestia-rs", rev = "72a72f81466eddf1e15832c422040ae2e82bb297" }
+light = { git = "https://github.com/celestiaorg/celestia-rs", rev = "72a72f81466eddf1e15832c422040ae2e82bb297" }
