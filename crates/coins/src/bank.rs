@@ -5,8 +5,10 @@
 //! from the store key. Only stored balances allow a legacy Coin.
 
 mod multisend;
+mod send;
 
 pub use multisend::{MultiSendStep, RecipientText, multi_send};
+pub use send::{SendStep, send_coins};
 
 use core::fmt;
 use cosmos_sdk_math::{Int, MathError};

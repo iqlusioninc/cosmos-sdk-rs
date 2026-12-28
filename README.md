@@ -140,6 +140,13 @@ Osmosis replay checks the exact decimal and protobuf encodings before
 accepting a recorded value. Missing keys, proof errors and transaction
 amounts stay separate from that fallback.
 
+`cosmos_sdk_coins::bank::send_coins` sequences a single transfer. Gaia's
+SDK validates the amount and applies restrictions before debiting. Modern
+Celestia releases debit first. Osmosis runs its blocking and tracking
+hooks before the debit and applies restrictions afterwards. Celestia
+v0.46 has no restriction step. The keeper credits the final recipient
+before creating a missing account, then emits transfer and message events.
+
 `cosmos_sdk_coins::bank::multi_send` drives the single-input keeper in the
 order of the selected SDK. Osmosis runs every output's hooks before the
 debit. Celestia credits each output before looking up its account. Gaia's
