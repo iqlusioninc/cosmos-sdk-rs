@@ -336,7 +336,6 @@ dependencies = [
  "multistore",
  "prost",
  "sha2",
- "snapshots",
  "tar",
  "tempfile",
 ]
@@ -1448,20 +1447,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "28d567dcbaf0049cb8ac2608a76cd95ff9e4412e1899d389ee400918ca7537f5"
 dependencies = [
  "digest 0.11.3",
-]
-
-[[package]]
-name = "snapshots"
-version = "0.0.1"
-source = "git+https://github.com/celestiaorg/celestia-rs?rev=72a72f81466eddf1e15832c422040ae2e82bb297#72a72f81466eddf1e15832c422040ae2e82bb297"
-dependencies = [
- "flate2",
- "hash",
- "iavl",
- "multistore",
- "prost",
- "rustix",
- "tracing",
 ]
 
 [[package]]

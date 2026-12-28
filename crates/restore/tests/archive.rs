@@ -20,7 +20,7 @@ fn pack(
 ) -> Result<Vec<u8>> {
     let mut tar = Builder::new(Vec::new());
     let file = fs::read(dir.join(DESCRIPTOR_FILE))?;
-    let count = snapshots::proto::Snapshot::decode(file.as_slice())?.chunks;
+    let count = cosmos_sdk_snapshots::wire::proto::Snapshot::decode(file.as_slice())?.chunks;
     let paths =
         std::iter::once(DESCRIPTOR_FILE.to_owned()).chain((0..count).map(|n| n.to_string()));
     for name in paths {

@@ -13,14 +13,14 @@ use std::path::Path;
 use std::sync::Arc;
 
 use anyhow::{Context as _, Result, anyhow, bail};
+use cosmos_sdk_snapshots::wire::proto::snapshot_item::Item;
 use cosmos_sdk_snapshots::{CODE_EXTENSIONS, DECODED_BYTES_MAX, Stage, code_range};
 pub use cosmos_sdk_snapshots::{read_code, read_code_with_limit};
 use cosmos_sdk_version::SdkVersion;
 use kvdb::{DbOptions, KvBackend};
 use multistore::{CommitId, Store, StoreKind, StoreOptions};
-use snapshots::proto::snapshot_item::Item;
 
-pub use snapshots::DUMP_DESCRIPTOR_FILE as DESCRIPTOR_FILE;
+pub use cosmos_sdk_snapshots::wire::DUMP_DESCRIPTOR_FILE as DESCRIPTOR_FILE;
 
 /// Name of the state database.
 const DATABASE: &str = "application";
@@ -55,7 +55,7 @@ pub fn restore_for_sdk(
 ) -> Result<Restored> {
     let mut stage = Stage::new(
         sdk,
-        snapshots::CURRENT_FORMAT,
+        cosmos_sdk_snapshots::wire::CURRENT_FORMAT,
         height,
         app_hash,
         stores,
@@ -69,7 +69,8 @@ pub fn restore_for_sdk(
             None
         };
         let dir = incoming.as_ref().map_or(snapshot, sync::Incoming::path);
-        let mut items = snapshots::SnapshotItems::open_dump(dir, expected, DECODED_BYTES_MAX)?;
+        let mut items =
+            cosmos_sdk_snapshots::wire::SnapshotItems::open_dump(dir, expected, DECODED_BYTES_MAX)?;
         let mut store = mount(stage.path(), stores, options)?;
         let mut restorer = store.restore(height)?;
         while let Some(item) = items.next_item()? {

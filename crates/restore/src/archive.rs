@@ -6,11 +6,11 @@ use std::io::{BufRead as _, BufReader, Read as _};
 use std::path::Path;
 
 use anyhow::{Context as _, Result, ensure};
+use cosmos_sdk_snapshots::wire::proto;
 use cosmos_sdk_snapshots::{CHUNK_SIZE, open_snapshot_file};
 use cosmos_sdk_version::SdkVersion;
 use flate2::bufread::GzDecoder;
 use prost::Message as _;
-use snapshots::proto;
 use tar::Archive;
 
 use crate::DESCRIPTOR_FILE;
