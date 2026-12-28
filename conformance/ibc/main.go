@@ -92,6 +92,10 @@ func heightRows() {
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "blocks" {
+		blockRows()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "heights" {
 		heightRows()
 		return

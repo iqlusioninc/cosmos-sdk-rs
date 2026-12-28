@@ -81,7 +81,14 @@ Packet verification separately requires a nonzero proof height.
 
 ## Packet delay
 
-For each of 20 inputs, `delay.go` invokes both Tendermint packet
+The connection keeper rounds up a floating-point ratio. The 16 rows in
+`blocks-amd64.tsv` use that same Go expression. The last 1,024 unsigned
+64-bit inputs round to 2^64 when the expected duration is one nanosecond.
+Go on amd64 converts that out-of-range result to 2^63. Rust uses this
+reference on every target. On other architectures the native Go comparison
+omits the two out-of-range cases. The Rust test always checks all rows.
+
+For each of 21 inputs, `delay.go` invokes both Tendermint packet
 verification methods. The v8 adapters call the client state directly.
 Gaia's v10 adapter opens the client store through its light client module.
 
