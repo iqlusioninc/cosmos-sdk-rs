@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -72,4 +73,30 @@ func unbond() {
 		}
 		emit(q, writes, entries, len(queue))
 	}
+}
+
+func (m memory) Delete(key []byte) error { delete(m.data, string(key)); return nil }
+
+func cancel(q request, v staking.Validator, u staking.UnbondingDelegation, msg staking.MsgCancelUnbondingDelegation) ([]staking.UnbondingDelegationEntry, error) {
+	ctx := sdk.Context{}.WithBlockTime(deadline(q.nanos)).WithEventManager(sdk.NewEventManager())
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	k := keeper.NewKeeper(cdc, memory{data: make(map[string][]byte)}, accounts{}, nil, owner.String(),
+		addr.NewBech32Codec("cosmosvaloper"), addr.NewBech32Codec("cosmosvalcons"))
+	if err := k.SetParams(ctx, staking.DefaultParams()); err != nil {
+		panic(err)
+	}
+	if err := k.SetValidator(ctx, v); err != nil {
+		panic(err)
+	}
+	if err := k.SetUnbondingDelegation(ctx, u); err != nil {
+		panic(err)
+	}
+	if _, err := keeper.NewMsgServerImpl(k).CancelUnbondingDelegation(ctx, &msg); err != nil {
+		return nil, err
+	}
+	updated, err := k.GetUnbondingDelegation(ctx, owner, val)
+	if err != nil && !errors.Is(err, staking.ErrNoUnbondingDelegation) {
+		panic(err)
+	}
+	return updated.Entries, nil
 }

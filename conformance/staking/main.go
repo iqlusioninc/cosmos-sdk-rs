@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	staking "github.com/cosmos/cosmos-sdk/x/staking/types"
@@ -78,6 +79,10 @@ func power() {
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "cancel" {
+		cancellations()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "power" {
 		power()
 		return
@@ -106,3 +111,55 @@ func main() {
 		}
 	}
 }
+
+// The first two entries can have the same creation height but different
+// deadlines. The first entry has lost three tokens to a slash.
+func cancellations() {
+	for _, count := range []int{1, 3} {
+		for _, q := range []request{
+			{10, 4, 1}, {10, 5, 6}, {10, 5, 7}, {10, 5, 8},
+			{10, 6, 1}, {10, 6, 8}, {11, 4, 1}, {12, 0, 3}, {12, 1, 4},
+		} {
+			v := staking.Validator{
+				OperatorAddress: val.String(), Status: staking.Unbonded,
+				Tokens: number(23), DelegatorShares: decimal("27"), MinSelfDelegation: number(1),
+			}
+			u := staking.UnbondingDelegation{
+				DelegatorAddress: owner.String(), ValidatorAddress: val.String(),
+				Entries: []staking.UnbondingDelegationEntry{
+					{CreationHeight: 10, CompletionTime: deadline(5), InitialBalance: number(10), Balance: number(7)},
+					{CreationHeight: 10, CompletionTime: deadline(6), InitialBalance: number(9), Balance: number(9)},
+					{CreationHeight: 12, CompletionTime: deadline(0), InitialBalance: number(3), Balance: number(3)},
+				}[:count],
+			}
+			m := staking.MsgCancelUnbondingDelegation{
+				DelegatorAddress: owner.String(), ValidatorAddress: val.String(), CreationHeight: q.height,
+				Amount: sdk.NewCoin(staking.DefaultParams().BondDenom, number(q.amount)),
+			}
+			entries, err := cancel(q, v, u, m)
+			var result []string
+			if err != nil {
+				switch {
+				case strings.Contains(err.Error(), "entry is not found"):
+					result = []string{"missing"}
+				case strings.Contains(err.Error(), "amount is greater"):
+					result = []string{"insufficient"}
+				case strings.Contains(err.Error(), "already processed"):
+					result = []string{"completed"}
+				default:
+					panic(err)
+				}
+			} else {
+				for _, e := range entries {
+					result = append(result, fmt.Sprintf("%d:%d:%s:%s", e.CreationHeight, e.CompletionTime.Nanosecond(), e.InitialBalance, e.Balance))
+				}
+				if len(entries) == 0 {
+					result = []string{"removed"}
+				}
+			}
+			fmt.Printf("%d\t%d\t%d\t%d\t%s\n", count, q.height, q.nanos, q.amount, strings.Join(result, ","))
+		}
+	}
+}
+
+func deadline(nanos int64) time.Time { return time.Unix(1720000000, nanos).UTC() }
