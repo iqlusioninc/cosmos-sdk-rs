@@ -23,3 +23,18 @@ index. Each index zero starts a new meter. Subsequent fields give the
 charge, outcome, consumed, capped and remaining gas, exhaustion and
 whether the charge went past the limit. The extended matrix runs 2,903
 operations. All three stores produced identical rows.
+
+## Store charges
+
+Run the store comparison from the shared workspace.
+
+~~~sh
+bash conformance/gas/compare.sh /path/to/celestia-rs/conformance /path/to/osmosis /path/to/gaia
+~~~
+
+The generator wraps a one-row Go memory store with the linked SDK's
+gas store. It records each call to the meter and the point of the backing
+store lookup. The fixture covers hits, misses, writes including empty
+values, presence checks, deletion and forward, reverse and empty scans.
+All ten SDK releases produce the same 18 rows. The legacy SDK imports
+the store from its own module.
