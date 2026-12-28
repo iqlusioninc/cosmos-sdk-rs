@@ -165,6 +165,12 @@ atoms rounds down to the current stake. A larger discrepancy is an error.
 
 ## Unbonding and redeeming shares
 
+`cosmos_sdk_coins::staking::PowerReduction` converts stake to potential
+and active voting power. Inactive validators skip the conversion. The
+reduction defaults to one million base units and can be set independently
+of the SDK version. The Go comparison covers 126 conversions per SDK,
+including custom reductions, inactive validators and signed boundaries.
+
 `cosmos_sdk_coins::staking::ExchangeRate::unbond_shares` validates the
 request against a delegation. Use the returned share count with
 `remove_shares` to calculate the actual token payment and the validator's
