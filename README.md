@@ -93,6 +93,15 @@ caller chooses when to charge for a failed transaction, applies its own
 gas floor and decides which writes to keep. A nonpositive consensus
 maximum leaves the block unlimited.
 
+## Timestamps
+
+`cosmos_sdk_types::time` accepts seconds and nanoseconds from a header
+or protobuf timestamp. Staking, authz and feegrant queue keys use
+`sortable` for UTC with exactly nine fractional digits. For events,
+`format_rfc3339_nano` omits trailing fractional zeros. `unix_nanos`
+compares instants in the full signed seconds range, including times
+before 1970.
+
 ## Store operations
 
 `cosmos-sdk-store` builds keys from length-prefixed address fields and
