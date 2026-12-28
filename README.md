@@ -78,7 +78,10 @@ through its metered store or replay overlay and handles any rollback.
 Account keys use the raw address as the terminal field. Updating the
 account also rewrites its `accountNumber` index. Staking stores the list of
 validator updates even when that list is empty. Rewriting a value affects
-its IAVL version and the app hash.
+its IAVL version and the app hash. The staking helpers encode unbonding
+and redelegation records, reverse indexes and time queues. A single pass
+removes entries due at block time while preserving positive holds and
+the processing order of every entry.
 
 The validator comes first in a distribution starting-info key and last in
 a staking delegation key. Reward history orders the period little-endian,
