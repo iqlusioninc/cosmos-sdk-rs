@@ -17,7 +17,9 @@ use anyhow::{Context as _, Result, ensure};
 use cosmos_sdk_version::SdkVersion;
 use tempfile::TempDir;
 
-pub use code::{CODE_BYTES_MAX, CODE_EXTENSIONS, code_range, read_code, read_code_with_limit};
+pub use code::{
+    CODE_BYTES_MAX, CODE_EXTENSIONS, code_hash, code_range, read_code, read_code_with_limit,
+};
 pub use files::{decode_gzip_extension, read_snapshot_file};
 
 /// Maximum decoded bytes accepted by the offline SDK dump adapters.
@@ -30,6 +32,49 @@ pub struct Inventory {
     pub nodes: BTreeMap<String, u64>,
     /// File checksums by extension, including empty mounted code stores.
     pub codes: BTreeMap<String, BTreeSet<[u8; 32]>>,
+}
+
+fn require_absent(destination: &Path) -> Result<()> {
+    match fs::symlink_metadata(destination) {
+        Ok(_) => anyhow::bail!("{} already exists", destination.display()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error.into()),
+    }
+    Ok(())
+}
+
+fn private_directory(destination: &Path, prefix: &str) -> Result<TempDir> {
+    let parent = destination
+        .parent()
+        .context("output directory needs a parent")?;
+    let mut temp = tempfile::Builder::new();
+    temp.prefix(prefix);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt as _;
+        temp.permissions(fs::Permissions::from_mode(0o700));
+    }
+    let temp = temp.tempdir_in(if parent.as_os_str().is_empty() {
+        Path::new(".")
+    } else {
+        parent
+    })?;
+    Ok(temp)
+}
+
+/// Create an SDK dump privately beside its destination. Publish only after
+/// the writer finishes, without replacing a directory that appeared meanwhile.
+///
+/// # Errors
+/// Returns the writer's error or an error creating or publishing the dump.
+/// A failed attempt drops the private directory and leaves the destination alone.
+pub fn write_dump<T>(destination: &Path, write: impl FnOnce(&Path) -> Result<T>) -> Result<T> {
+    require_absent(destination)?;
+    let temp = private_directory(destination, ".sdk-dump-")?;
+    let result = write(temp.path())?;
+    publish(temp.path(), destination)?;
+    drop(temp.keep());
+    Ok(result)
 }
 
 struct Directory {
@@ -71,11 +116,7 @@ impl Stage {
     ) -> Result<Self> {
         // Match the dump CLI's error order. Check the directory entry itself,
         // including a dangling link. Publication still uses NOREPLACE.
-        match fs::symlink_metadata(state) {
-            Ok(_) => anyhow::bail!("{} already exists", state.display()),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            Err(error) => return Err(error.into()),
-        }
+        require_absent(state)?;
         ensure!(
             sdk.snapshot_format() == format,
             "unexpected snapshot format {format} for {sdk}"
@@ -90,19 +131,7 @@ impl Stage {
             );
         }
         ensure!(!remaining.is_empty(), "missing store list");
-        let parent = state.parent().context("state directory needs a parent")?;
-        let mut temp = tempfile::Builder::new();
-        temp.prefix(".sdk-restore-");
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt as _;
-            temp.permissions(fs::Permissions::from_mode(0o700));
-        }
-        let temp = temp.tempdir_in(if parent.as_os_str().is_empty() {
-            Path::new(".")
-        } else {
-            parent
-        })?;
+        let temp = private_directory(state, ".sdk-restore-")?;
         Ok(Self {
             dir: Directory {
                 temp,

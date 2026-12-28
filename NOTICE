@@ -7,7 +7,7 @@ documents, numeric algorithms, snapshot file readers, multistore commitments,
 proof operations and Go fixtures adapt code from celestiaorg/celestia-rs
 (Copyright 2026 Rootul Patel, Apache-2.0 OR MIT).
 
-The token factory keys and denominations, snapshot importer and IAVL adapter, verified query
+The token factory keys and denominations, snapshot importer, writer and IAVL adapter, verified query
 reader, adjacent block verifier, RPC client, block gas accounting, vote tracking and tests adapt code from
 iqlusioninc/gaia-rs and iqlusioninc/osmosis-rs
 (Copyright 2026 iqlusion, Apache-2.0 OR MIT).
