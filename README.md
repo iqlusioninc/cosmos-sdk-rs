@@ -249,7 +249,10 @@ applies its own bound and maps errors to the chain's wire text.
 The library rounds signed or unsigned fixed-point products at 18 decimal
 places for `LegacyDec` and 36 places for Osmosis `BigDec`. Halfway values
 round to an even integer. The round-up variant uses the ceiling for both
-signs.
+signs. Both precisions use the same division rule. First divide with
+twice the scale in the numerator and discard the remainder. Then round
+the intermediate quotient to the selected precision. This order matters
+for values that lie just beyond a halfway point.
 
 ## Snapshot imports
 

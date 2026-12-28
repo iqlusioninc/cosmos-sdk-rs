@@ -69,6 +69,32 @@ impl Precision {
         BigInt::from_biguint(value.sign(), self.round_unsigned(value.magnitude()))
     }
 
+    /// Divide scaled magnitudes, keeping one extra scale of digits before
+    /// rounding ties to even. The inputs and result all have this precision.
+    /// Callers enforce the numeric bounds of the enclosing decimal type.
+    ///
+    /// # Errors
+    /// Returns a division error for a zero denominator.
+    pub fn quotient_unsigned(self, numerator: &BigUint, denominator: &BigUint) -> Result<BigUint> {
+        if denominator.bits() == 0 {
+            return Err(MathError::DivideByZero);
+        }
+        let unit = self.unit();
+        let digits = numerator * unit * unit / denominator;
+        Ok(self.round_unsigned(&digits))
+    }
+
+    /// Signed fixed-point division with the same intermediate truncation
+    /// as the SDK and Osmosis. The calling type checks the result's range.
+    ///
+    /// # Errors
+    /// Returns a division error for a zero denominator.
+    pub fn quotient(self, numerator: &BigInt, denominator: &BigInt) -> Result<BigInt> {
+        let sign = numerator.sign() * denominator.sign();
+        let magnitude = self.quotient_unsigned(numerator.magnitude(), denominator.magnitude())?;
+        Ok(BigInt::from_biguint(sign, magnitude))
+    }
+
     /// Signed `chopPrecisionAndRoundUp`. The quotient rounds toward
     /// positive infinity, so negative fractions truncate toward zero.
     #[must_use]

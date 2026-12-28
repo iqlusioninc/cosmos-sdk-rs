@@ -95,3 +95,52 @@ fn scaling_checks_the_exact_256_bit_boundary() -> Result<(), cosmos_sdk_math::Ma
     assert_eq!(Int::new_with_decimal(0, u32::MAX)?, Int::zero());
     Ok(())
 }
+
+#[test]
+fn division_keeps_one_scale_of_guard_digits_before_rounding() {
+    use cosmos_sdk_math::MathError;
+    for (precision, places) in [(Precision::Legacy, 18), (Precision::Double, 36)] {
+        let scale = BigInt::from(10u8).pow(places);
+        let denominator = &scale * &scale * 2u8;
+        // With one extra numerator atom, the exact result exceeds a
+        // half. The SDK truncates that difference before it rounds.
+        for (multiple, atoms, expected) in [
+            (1, 0, 0),
+            (1, 1, 0),
+            (1, 2, 1),
+            (3, -1, 1),
+            (3, 0, 2),
+            (5, 1, 2),
+            (5, 2, 3),
+        ] {
+            let numerator = &scale * BigInt::from(multiple) + BigInt::from(atoms);
+            let expected = BigInt::from(expected);
+            assert_eq!(
+                precision.quotient_unsigned(numerator.magnitude(), denominator.magnitude()),
+                Ok(expected.magnitude().clone())
+            );
+            assert_eq!(
+                precision.quotient(&numerator, &denominator),
+                Ok(expected.clone())
+            );
+            assert_eq!(
+                precision.quotient(&numerator, &-&denominator),
+                Ok(-&expected)
+            );
+            assert_eq!(
+                precision.quotient(&-&numerator, &denominator),
+                Ok(-&expected)
+            );
+            assert_eq!(
+                precision.quotient(&-&numerator, &-&denominator),
+                Ok(expected)
+            );
+        }
+        let zero = BigInt::from(0);
+        assert_eq!(precision.quotient(&zero, &scale), Ok(zero.clone()));
+        assert_eq!(
+            precision.quotient(&scale, &zero),
+            Err(MathError::DivideByZero)
+        );
+    }
+}
