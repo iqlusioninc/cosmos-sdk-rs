@@ -175,12 +175,19 @@ single zero byte if needed. Collections versions write an empty index
 value before the primary even on updates. The caller applies the operations
 through its metered store or replay overlay and handles any rollback.
 
-All three SDKs order raw store keys lexicographically. For a prefix scan,
+The `auth::next_account_number` helper reads the keeper's counter and
+returns the assigned number and one pending write. The v0.46 keeper uses
+a protobuf wrapper. Newer Celestia releases and Gaia read that key only
+when the collections counter is missing. Osmosis starts at zero in that
+case. [Go keeper traces](conformance/ante) check the read order, stored
+bytes and result against each of the ten releases.
+
 The `wasmd` module builds code, contract, history and secondary index
 keys and encodes the per-height transaction counter. Contract addresses
 are raw bytes. Pass the SDK length-prefixed creator to the creator index.
 [Key vectors](conformance/wasmd) compare wasmd v0.54.12 and v0.60.11.
 
+All three SDKs order raw store keys lexicographically. For a prefix scan,
 `prefix_end` carries past trailing `0xff` bytes and returns an unbounded
 end for an empty or all-`0xff` prefix. For an inclusive last key,
 `inclusive_end` appends one zero byte. Using the latter for an exact key

@@ -26,3 +26,12 @@ tables to one fixture. Height and timestamp rows give the phase, two
 inputs and the rejection flags for pre-v0.53 and v0.53. Memo rows give
 the hex bytes, allowed length, modern and v0.46 read counts, and the
 common rejection flag. The Rust test expands these rows for each SDK.
+
+The `accounts` driver invokes each SDK's account keeper on a recording
+store, including the v0.46 keeper through its `sdk.Context`. It crosses
+ten possible collections values with nine legacy values. The first two
+columns use hexadecimal bytes, `-` for absence and `empty` for a present
+empty slice. The remaining columns give the allocated number (or
+`invalid` if the keeper panicked) and the ordered reads and writes.
+The script compares the modern Celestia and Gaia traces before checking
+the three distinct tables in `crates/store/tests/fixtures`.

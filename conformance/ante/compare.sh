@@ -22,6 +22,10 @@ for project in celestia osmosis gaia legacy v4 v5 v6 v7 v8 v9; do
     mkdir -p "$work"
     install -m 0644 "$dir/go.mod" "$dir/go.sum" "$work/"
     cp "$root/conformance/ante/main.go" "$root/conformance/ante/$keeper" "$work/"
+    store=store.go
+    if [[ "$project" == legacy ]]; then store=legacy/store.go; fi
+    cp "$root/conformance/ante/accounts/main.go" "$work/accounts.go"
+    cp "$root/conformance/ante/accounts/$store" "$work/"
     (
         cd "$work"
         # Celestia has no v7 oracle. Change only the SDK in our copy of v8.
@@ -31,9 +35,11 @@ for project in celestia osmosis gaia legacy v4 v5 v6 v7 v8 v9; do
         fi
         test "$(go list -mod=readonly -m -f '{{with .Replace}}{{.Path}}@{{.Version}}{{else}}{{.Path}}@{{.Version}}{{end}}' github.com/cosmos/cosmos-sdk)" = "$version"
         go run -p 3 -mod=readonly main.go keeper.go >checks.tsv
+        go run -p 3 -mod=readonly accounts.go store.go >numbers.tsv
     )
     test "$(wc -l <"$work/checks.tsv")" -eq 144
-    echo "$version produced 144 decisions"
+    test "$(wc -l <"$work/numbers.tsv")" -eq 90
+    echo "$version produced 144 ante decisions and 90 account-number traces"
 done
 for project in osmosis v4 v5 v6 v7 v8 v9; do
     cmp "target/ante-vectors/$project/checks.tsv" target/ante-vectors/celestia/checks.tsv
@@ -46,3 +52,9 @@ paste target/ante-vectors/celestia/checks.tsv target/ante-vectors/gaia/checks.ts
     { if ($4!=$9 || $4!=$14 || $5!=$15) exit 1; print $1,$2,$3,$4,$5,$10 }
     ' >target/ante-vectors/checks.tsv
 cmp target/ante-vectors/checks.tsv crates/types/tests/fixtures/ante.tsv
+for project in gaia v4 v5 v6 v7 v8 v9; do
+    cmp "target/ante-vectors/$project/numbers.tsv" target/ante-vectors/celestia/numbers.tsv
+done
+for project in legacy osmosis celestia; do
+    cmp "target/ante-vectors/$project/numbers.tsv" "crates/store/tests/fixtures/numbers-$project.tsv"
+done
