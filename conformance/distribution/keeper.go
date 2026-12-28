@@ -22,6 +22,14 @@ func (validators) ValidatorAddressCodec() address.Codec {
 	return addr.NewBech32Codec("cosmosvaloper")
 }
 
+func (validators) Validator(context.Context, sdk.ValAddress) (staking.ValidatorI, error) {
+	return staking.Validator{Tokens: math.NewInt(10), DelegatorShares: math.LegacyNewDec(10)}, nil
+}
+
+func (validators) Delegation(context.Context, sdk.AccAddress, sdk.ValAddress) (staking.DelegationI, error) {
+	return staking.Delegation{Shares: math.LegacyNewDec(1)}, nil
+}
+
 type recording struct {
 	store.KVStore
 	*trace
@@ -37,7 +45,7 @@ func coins(value string) sdk.DecCoins {
 }
 
 func prepare(t *trace, c example) func() (string, uint64, error) {
-	ctx := context.Background()
+	ctx := sdk.Context{}.WithBlockHeight(1)
 	op := sdk.ValAddress(make([]byte, 20))
 	v := staking.Validator{OperatorAddress: op.String(), Tokens: math.NewInt(c.tokens)}
 	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
@@ -45,7 +53,7 @@ func prepare(t *trace, c example) func() (string, uint64, error) {
 	if err := k.SetValidatorCurrentRewards(ctx, op, distr.NewValidatorCurrentRewards(coins(c.rewards), c.period)); err != nil {
 		panic(err)
 	}
-	if c.refs == 0 {
+	if c.refs == 0 && !c.acquire {
 		got, err := k.GetValidatorHistoricalRewards(ctx, op, c.period-1)
 		if err != nil || got.ReferenceCount != 0 || len(got.CumulativeRewardRatio) != 0 {
 			panic("public historical reward lookup changed")
@@ -54,6 +62,16 @@ func prepare(t *trace, c example) func() (string, uint64, error) {
 		panic(err)
 	}
 	return func() (string, uint64, error) {
+		if c.acquire {
+			if err := k.Hooks().AfterDelegationModified(ctx, sdk.AccAddress(make([]byte, 20)), op); err != nil {
+				return "", 0, err
+			}
+			history, err := k.GetValidatorHistoricalRewards(ctx, op, c.period-1)
+			if err != nil {
+				return "", 0, err
+			}
+			return "", uint64(history.ReferenceCount), nil
+		}
 		period, err := k.IncrementValidatorPeriod(ctx, v)
 		if err != nil {
 			return "", 0, err
