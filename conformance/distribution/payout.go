@@ -13,6 +13,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/x/distribution/keeper"
 	distr "github.com/cosmos/cosmos-sdk/x/distribution/types"
+	sk "github.com/cosmos/cosmos-sdk/x/staking/keeper"
 	staking "github.com/cosmos/cosmos-sdk/x/staking/types"
 )
 
@@ -119,4 +120,28 @@ func withdrawCommission(earned, outstanding sdk.DecCoins) commissionResult {
 	check(err)
 
 	return commissionResult{status: status, paid: paid.String(), sent: bank.paid.String(), kept: kept.Commission.String(), left: left.String(), writes: t.writes}
+}
+
+// Use both SDK keepers so the missing-record semantics come from staking.
+type stakingAccounts struct{ staking.AccountKeeper }
+
+func (stakingAccounts) GetModuleAddress(string) sdk.AccAddress { return make([]byte, 20) }
+func (stakingAccounts) AddressCodec() address.Codec            { return addr.NewBech32Codec("cosmos") }
+
+func missingStake(t *trace, present bool) error {
+	op := sdk.ValAddress(make([]byte, 20))
+	owner := sdk.AccAddress(make([]byte, 20))
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+
+	ctx := sdk.Context{}.WithContext(context.Background()).WithLogger(log.NewNopLogger())
+	st := sk.NewKeeper(cdc, recording{trace: t}, stakingAccounts{}, nil, owner.String(), addr.NewBech32Codec("cosmosvaloper"), addr.NewBech32Codec("cosmosvalcons"))
+	if present {
+		check(st.SetValidator(ctx, staking.Validator{OperatorAddress: op.String(), Tokens: math.NewInt(1), DelegatorShares: math.LegacyOneDec()}))
+	}
+	k := keeper.NewKeeper(cdc, recording{trace: t}, accounts{}, nil, st, "fee_collector", "")
+
+	t.writes = nil
+	t.reads = nil
+	_, err := k.WithdrawDelegationRewards(ctx, owner, op)
+	return err
 }
