@@ -8,6 +8,49 @@
 use alloc::{format, string::String};
 use core::fmt::Write as _;
 
+mod duration;
+pub use duration::{go_duration_string, parse_duration};
+
+// jsonpb removes groups of three digits, preserving milliseconds,
+// microseconds or nanoseconds as needed.
+fn json_fraction(mut out: String, suffix: char) -> String {
+    for zeros in ["000", "000", ".000"] {
+        if out.ends_with(zeros) {
+            out.truncate(out.len() - zeros.len());
+        }
+    }
+    out.push(suffix);
+    out
+}
+
+/// UTC timestamp text for Cosmos gogoproto JSON, without surrounding
+/// quotes. Returns `None` for invalid nanoseconds. Like jsonpb, this accepts
+/// extended years. Callers validating a protobuf timestamp should also
+/// check their seconds range.
+#[must_use]
+pub fn format_json_timestamp(seconds: i64, nanos: i32) -> Option<String> {
+    (0..1_000_000_000)
+        .contains(&nanos)
+        .then(|| json_fraction(sortable(seconds, nanos), 'Z'))
+}
+
+/// Duration text for Cosmos gogoproto JSON, without surrounding quotes.
+/// Returns `None` when either component is out of bounds or their signs
+/// disagree. A negative subsecond duration retains the minus sign.
+#[must_use]
+pub fn format_json_duration(seconds: i64, nanos: i32) -> Option<String> {
+    if seconds.unsigned_abs() > 315_576_000_000
+        || nanos.unsigned_abs() >= 1_000_000_000
+        || (seconds < 0 && nanos > 0)
+        || (seconds > 0 && nanos < 0)
+    {
+        return None;
+    }
+    let sign = if seconds == 0 && nanos < 0 { "-" } else { "" };
+    let out = format!("{sign}{seconds}.{:09}", nanos.unsigned_abs());
+    Some(json_fraction(out, 's'))
+}
+
 /// Go `sdk.SortableTimeFormat`.
 pub const SORTABLE_TIME_FORMAT: &str = "2006-01-02T15:04:05.000000000";
 /// Length of [`sortable`] output for years 0..=9999.
