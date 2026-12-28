@@ -1,7 +1,7 @@
 cosmos-sdk-rs
 Copyright 2026 iqlusion
 
-The Celestia SDK version table, store keys (including authz and feegrant),
+The Celestia SDK version table, store keys (authz, feegrant and capability),
 address derivation, coin rules, bitset reader, gas schedules, Amino sign
 documents, numeric algorithms, snapshot file readers, multistore commitments,
 proof operations and Go fixtures adapt code from celestiaorg/celestia-rs

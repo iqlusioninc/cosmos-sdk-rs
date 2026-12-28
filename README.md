@@ -89,6 +89,13 @@ URL. The feegrant store starts each allowance with the grantee. The two
 queues use different prefixes and the same timestamp boundary for expiry
 scans. Each application supplies the SDK time bytes and checks permissions.
 
+For releases that mount the capability keeper, `cosmos-sdk-capability`
+provides persistent owner keys, memory index keys and ordered owner
+lookup. A key read from an iterator must carry exactly eight bytes after
+the prefix. The keeper's legacy value decoder separately preserves its
+empty and overlong input behavior. Applications decide which IBC modules
+must own each capability and when to invalidate in-memory indexes.
+
 ## Reading authenticated state
 
 `cosmos-sdk-query` accepts a CometBFT result source, a state height and
