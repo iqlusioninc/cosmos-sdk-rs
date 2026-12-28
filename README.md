@@ -136,7 +136,17 @@ three. All releases delete the record when the last reference is
 released. The comparison runs the staking hook that acquires a reference
 and checks its writes to history and delegator starting info.
 
-To reproduce 250 period transitions and 50 reference changes, pass the Celestia conformance
+`distribution::split_commission` rounds the validator's cut once, with
+ties to even. `distribution::withdrawal` caps each delegation reward at
+the corresponding outstanding balance before splitting whole coins
+from change. Starting in Celestia SDK v0.50, the staking hook accrues
+whole coins for a later withdrawal. Osmosis, Gaia and Celestia v0.46
+pay them immediately. `Withdrawal::settle` preserves the order of writes
+to validator outstanding rewards and the community pool. Gaia skips
+the pool write when no coins remain.
+
+To reproduce 250 period transitions, 50 reference changes and 120
+withdrawals, pass the Celestia conformance
 directory and the two application checkouts to the comparison script.
 
 ```sh

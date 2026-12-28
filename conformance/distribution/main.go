@@ -111,4 +111,50 @@ func main() {
 	for _, refs := range []uint32{0, 1, 2, 3, ^uint32(0)} {
 		acquire(refs)
 	}
+	runPayouts()
+}
+
+// A validator with one token and one delegator makes the period
+// increase exactly the amount left after commission. Record real SDK
+// withdrawals through the public keeper and the staking hook.
+type payoutCase struct {
+	amount, rate, cap string
+	hook              bool
+}
+
+type payout struct {
+	commission, shared, paid, sent, remaining, pool string
+	writes                                          []string
+}
+
+func check(err error) {
+	if err != nil {
+		panic(err)
+	}
+}
+
+func field(s string) string {
+	if s == "" {
+		return "-"
+	}
+	return s
+}
+
+func runPayouts() {
+	check(sdk.RegisterDenom("uatom", coins("0.000001")[0].Amount))
+	for _, c := range []payoutCase{
+		{amount: "12.5", rate: "0.2"},
+		{amount: "1.999999999999999999", rate: "0.1"},
+		{amount: "0.000000000000000025", rate: "0.1"},
+		{amount: "0.000000000000000035", rate: "0.1"},
+		{amount: "17.99", rate: "1"},
+		{amount: "7.75", rate: "0", cap: "5.125"},
+	} {
+		for _, hook := range []bool{false, true} {
+			c.hook = hook
+			r := withdraw(c)
+			fmt.Printf("%s\t%s\t%s\t%t\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", c.amount, c.rate, field(c.cap), hook,
+				field(r.commission), field(r.shared), field(r.paid), field(r.sent), field(r.remaining), field(r.pool), strings.Join(r.writes, ","))
+		}
+	}
 }

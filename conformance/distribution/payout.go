@@ -1,0 +1,98 @@
+package main
+
+import (
+	"context"
+
+	"cosmossdk.io/core/address"
+	"cosmossdk.io/core/store"
+	"cosmossdk.io/log"
+	"cosmossdk.io/math"
+	"github.com/cosmos/cosmos-sdk/codec"
+	addr "github.com/cosmos/cosmos-sdk/codec/address"
+	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
+	sdk "github.com/cosmos/cosmos-sdk/types"
+	"github.com/cosmos/cosmos-sdk/x/distribution/keeper"
+	distr "github.com/cosmos/cosmos-sdk/x/distribution/types"
+	staking "github.com/cosmos/cosmos-sdk/x/staking/types"
+)
+
+type noSlashes struct{ store.Iterator }
+
+func (noSlashes) Valid() bool                                       { return false }
+func (noSlashes) Close() error                                      { return nil }
+func (noSlashes) Error() error                                      { return nil }
+func (r recording) Has(k []byte) (bool, error)                      { return r.get(k) != nil, nil }
+func (r recording) Iterator([]byte, []byte) (store.Iterator, error) { return noSlashes{}, nil }
+
+func (accounts) AddressCodec() address.Codec                             { return addr.NewBech32Codec("cosmos") }
+func (accounts) GetAccount(context.Context, sdk.AccAddress) sdk.AccountI { return nil }
+
+type payoutBank struct {
+	distr.BankKeeper
+	paid sdk.Coins
+}
+
+func (b *payoutBank) BlockedAddr(sdk.AccAddress) bool { return false }
+func (b *payoutBank) SendCoinsFromModuleToAccount(_ context.Context, sender string, to sdk.AccAddress, amount sdk.Coins) error {
+	if sender != "distribution" || !to.Equals(sdk.AccAddress(make([]byte, 20))) {
+		panic("unexpected payout")
+	}
+	b.paid = b.paid.Add(amount...)
+	return nil
+}
+
+type stakingView struct {
+	validators
+	val staking.Validator
+	del staking.Delegation
+}
+
+func (s stakingView) Validator(context.Context, sdk.ValAddress) (staking.ValidatorI, error) {
+	return s.val, nil
+}
+func (s stakingView) Delegation(context.Context, sdk.AccAddress, sdk.ValAddress) (staking.DelegationI, error) {
+	return s.del, nil
+}
+
+func withdraw(c payoutCase) payout {
+	t := &trace{data: make(map[string][]byte)}
+	op := sdk.ValAddress(make([]byte, 20))
+	owner := sdk.AccAddress(make([]byte, 20))
+	one := math.LegacyOneDec()
+	val := staking.Validator{OperatorAddress: op.String(), Tokens: math.NewInt(1), DelegatorShares: one}
+	val.Commission.Rate = coins(c.rate)[0].Amount
+	d := staking.Delegation{DelegatorAddress: owner.String(), ValidatorAddress: op.String(), Shares: one}
+	bank := &payoutBank{}
+	st := stakingView{val: val, del: d}
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	ctx := sdk.Context{}.WithContext(context.Background()).WithBlockHeight(2).WithEventManager(sdk.NewEventManager()).WithLogger(log.NewNopLogger())
+	k := keeper.NewKeeper(cdc, recording{trace: t}, accounts{}, bank, st, "fee_collector", "")
+	check(k.FeePool.Set(ctx, distr.FeePool{}))
+	check(k.SetValidatorCurrentRewards(ctx, op, distr.NewValidatorCurrentRewards(nil, 1)))
+	check(k.SetValidatorHistoricalRewards(ctx, op, 0, distr.NewValidatorHistoricalRewards(nil, 2)))
+	check(k.SetValidatorOutstandingRewards(ctx, op, distr.ValidatorOutstandingRewards{}))
+	check(k.SetValidatorAccumulatedCommission(ctx, op, distr.ValidatorAccumulatedCommission{}))
+	check(k.SetDelegatorStartingInfo(ctx, op, owner, distr.NewDelegatorStartingInfo(0, one, 1)))
+	check(k.AllocateTokensToValidator(ctx, val, coins(c.amount)))
+	comm, err := k.GetValidatorAccumulatedCommission(ctx, op)
+	check(err)
+	current, err := k.GetValidatorCurrentRewards(ctx, op)
+	check(err)
+	if c.cap != "" {
+		check(k.SetValidatorOutstandingRewards(ctx, op, distr.ValidatorOutstandingRewards{Rewards: coins(c.cap)}))
+	}
+	t.writes = nil
+	var paid sdk.Coins
+	if c.hook {
+		check(k.Hooks().BeforeDelegationSharesModified(ctx, owner, op))
+	} else {
+		result, err := k.WithdrawDelegationRewards(ctx, owner, op)
+		check(err)
+		paid = result
+	}
+	pool, err := k.FeePool.Get(ctx)
+	check(err)
+	left, err := k.GetValidatorOutstandingRewardsCoins(ctx, op)
+	check(err)
+	return payout{commission: comm.Commission.String(), shared: current.Rewards.String(), paid: paid.String(), sent: bank.paid.String(), remaining: left.String(), pool: pool.CommunityPool.String(), writes: t.writes}
+}
