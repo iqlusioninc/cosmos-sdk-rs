@@ -6,6 +6,7 @@
 //! against the restored trees and supplies the persisted and working roots.
 //! Dropping either intermediate value discards the staged directory.
 
+mod chunks;
 mod code;
 mod files;
 
@@ -17,6 +18,7 @@ use anyhow::{Context as _, Result, ensure};
 use cosmos_sdk_version::SdkVersion;
 use tempfile::TempDir;
 
+pub use chunks::{ChunkHashes, ChunkWriter};
 pub use code::{
     CODE_BYTES_MAX, CODE_EXTENSIONS, code_hash, code_range, read_code, read_code_with_limit,
 };

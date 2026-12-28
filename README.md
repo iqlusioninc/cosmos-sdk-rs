@@ -219,7 +219,8 @@ asked to publish. Local code reads recheck the digest and byte limits.
 
 For format 3, `cosmos_sdk_restore::export::Source` pins the committed height
 while a node continues processing blocks. It streams the IAVL records into
-10 MB compressed chunks. Each mounted Wasm extension gets one payload per
+10 MB compressed chunks. The shared chunk writer also supports Celestia's
+custom chunk size and computes per-file and full-stream digests as it writes. Each mounted Wasm extension gets one payload per
 distinct code hash in sorted order. The writer and importer use the same
 code reference parser and checked file reader. Cancellation, missing code
 or a conflicting destination leaves the new dump unpublished. Applications

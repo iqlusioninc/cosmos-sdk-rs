@@ -11,13 +11,14 @@ use flate2::Compression;
 use flate2::write::{GzEncoder, ZlibEncoder};
 use multistore::{Store, VersionPin};
 use prost::Message as _;
-use sha2::{Digest as _, Sha256};
 use snapshots::proto::snapshot_item::Item;
 use snapshots::proto::{SnapshotExtensionMeta, SnapshotExtensionPayload, SnapshotItem};
 use snapshots::{CHUNK_SIZE, COMPRESSION_LEVEL, CURRENT_FORMAT, Snapshot};
 
 use crate::DESCRIPTOR_FILE;
-use cosmos_sdk_snapshots::{CODE_EXTENSIONS, code_hash, code_range, read_code, write_dump};
+use cosmos_sdk_snapshots::{
+    CODE_EXTENSIONS, ChunkWriter, code_hash, code_range, read_code, write_dump,
+};
 use cosmos_sdk_version::SdkVersion;
 
 const CODE_FORMAT: u32 = 1;
@@ -68,7 +69,7 @@ impl Source {
     }
 
     fn write_into(&self, state: &Path, dir: &Path, cancel: &AtomicBool) -> Result<Snapshot> {
-        let chunks = Chunks::new(dir, CHUNK_SIZE, cancel);
+        let chunks = ChunkWriter::new(dir, CHUNK_SIZE, cancel);
         let zlib = ZlibEncoder::new(chunks, Compression::new(COMPRESSION_LEVEL));
         // The nodes are small.
         let mut out = BufWriter::with_capacity(1 << 16, zlib);
@@ -79,7 +80,14 @@ impl Source {
             }
         }
         let zlib = out.into_inner().map_err(io::IntoInnerError::into_error)?;
-        let snapshot = zlib.finish()?.finish(self.height)?;
+        let summary = zlib.finish()?.finish()?;
+        let snapshot = Snapshot {
+            height: self.height,
+            format: CURRENT_FORMAT,
+            chunks: u32::try_from(summary.chunk_hashes.len())?,
+            hash: summary.hash,
+            chunk_hashes: summary.chunk_hashes,
+        };
         File::create_new(dir.join(DESCRIPTOR_FILE))?
             .write_all(&snapshot.to_proto().encode_to_vec())?;
         ensure!(!cancel.load(Ordering::Relaxed), "snapshot cancelled");
@@ -126,108 +134,5 @@ impl Source {
             write(Item::ExtensionPayload(SnapshotExtensionPayload { payload }))?;
         }
         Ok(())
-    }
-}
-
-/// Cuts what is written into files of the same size, named `0`, `1`, ...
-struct Chunks<'a> {
-    dir: &'a Path,
-    size: usize,
-    cancel: &'a AtomicBool,
-    /// The current one, and how much fits into it.
-    file: Option<(File, usize)>,
-    hash: Sha256,
-    all: Sha256,
-    hashes: Vec<Vec<u8>>,
-}
-
-impl<'a> Chunks<'a> {
-    fn new(dir: &'a Path, size: usize, cancel: &'a AtomicBool) -> Self {
-        Self {
-            dir,
-            size,
-            cancel,
-            file: None,
-            hash: Sha256::new(),
-            all: Sha256::new(),
-            hashes: vec![],
-        }
-    }
-
-    fn close(&mut self) {
-        if self.file.take().is_some() {
-            let hash = core::mem::take(&mut self.hash).finalize();
-            self.hashes.push(hash.to_vec());
-        }
-    }
-
-    fn finish(mut self, height: u64) -> Result<Snapshot> {
-        self.close();
-        Ok(Snapshot {
-            height,
-            format: CURRENT_FORMAT,
-            chunks: u32::try_from(self.hashes.len())?,
-            hash: self.all.finalize().to_vec(),
-            chunk_hashes: self.hashes,
-        })
-    }
-}
-
-impl Write for Chunks<'_> {
-    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        if self.cancel.load(Ordering::Relaxed) {
-            return Err(io::Error::other("cancelled"));
-        }
-        if bytes.is_empty() {
-            return Ok(0);
-        }
-        let (file, room) = if let Some(file) = &mut self.file {
-            file
-        } else {
-            let file = File::create_new(self.dir.join(self.hashes.len().to_string()))?;
-            self.file.insert((file, self.size))
-        };
-        let written = file.write(&bytes[..bytes.len().min(*room)])?;
-        *room -= written;
-        let is_full = *room == 0;
-        self.hash.update(&bytes[..written]);
-        self.all.update(&bytes[..written]);
-        if is_full {
-            self.close();
-        }
-        Ok(written)
-    }
-
-    fn flush(&mut self) -> io::Result<()> {
-        Ok(())
-    }
-}
-
-#[cfg(test)]
-#[allow(clippy::unwrap_used, reason = "tests fail by panicking")]
-mod tests {
-    use super::*;
-    use std::fs;
-
-    #[test]
-    fn cuts_chunks_of_the_same_size() {
-        for (length, chunks) in [(0u8, 0), (1, 1), (4, 1), (5, 2), (8, 2), (9, 3)] {
-            let dir = tempfile::tempdir().unwrap();
-            let bytes: Vec<u8> = (0..length).collect();
-            let cancel = AtomicBool::new(false);
-            let mut out = Chunks::new(dir.path(), 4, &cancel);
-            for part in bytes.chunks(3) {
-                out.write_all(part).unwrap();
-            }
-            let snapshot = out.finish(7).unwrap();
-            assert_eq!((snapshot.height, snapshot.chunks), (7, chunks));
-            assert_eq!(snapshot.hash, Sha256::digest(&bytes).to_vec());
-            let hashes = snapshot.chunk_hashes;
-            for (i, chunk) in bytes.chunks(4).enumerate() {
-                assert_eq!(fs::read(dir.path().join(i.to_string())).unwrap(), chunk);
-                assert_eq!(hashes[i], Sha256::digest(chunk).to_vec());
-            }
-            assert_eq!(fs::read_dir(dir.path()).unwrap().count(), hashes.len());
-        }
     }
 }
