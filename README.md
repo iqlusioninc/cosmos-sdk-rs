@@ -41,6 +41,14 @@ The 1,024-bit chunks store their length and words in big-endian order.
 The chunk number in the key is little-endian. Callers select how to read
 existing data. Celestia consumes declared words up to the chunk capacity,
 Gaia preserves fixed-size headers and Osmosis requires canonical bytes.
+
+`MissedBlocks::record` returns the new counter and which records to write.
+Callers that already hold a bitmap can use `record_bitmap` to change it
+in place. An unchanged vote still advances and records the offset for
+Celestia and Gaia. The Osmosis fork skips that signing-info write.
+`SigningWindow` applies the strict downtime thresholds with Go's signed
+arithmetic. Each application controls its gas charges, events and jail
+or slash operations.
 The caller decides when to read or write so each chain retains its gas
 accounting and event order.
 

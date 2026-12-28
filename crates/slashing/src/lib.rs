@@ -7,12 +7,14 @@
 extern crate alloc;
 
 mod chunk;
+mod vote;
 
 use alloc::vec::Vec;
 use core::num::TryFromIntError;
 use cosmos_sdk_version::{CelestiaSdk, SdkVersion};
 
 pub use chunk::{CHUNK_BITS, CHUNK_BYTES, Chunk, InvalidChunk};
+pub use vote::{SigningWindow, VoteUpdate};
 
 /// Storage strategy for a validator's missed votes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
