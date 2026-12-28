@@ -7,6 +7,7 @@
 extern crate alloc;
 
 pub mod address;
+pub mod time;
 pub mod tokenfactory;
 
 use core::cmp::Ordering;

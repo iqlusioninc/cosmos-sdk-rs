@@ -1,6 +1,6 @@
 [package]
 name = "cosmos-sdk-types"
-description = "Cosmos SDK module addresses, coin and denomination rules."
+description = "Cosmos SDK module addresses, UTC timestamps and denomination rules."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
