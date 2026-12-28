@@ -1,9 +1,12 @@
-//! Shared block accounting and default key/value store schedules.
+//! Shared transaction and block accounting and default key/value store schedules.
 //!
 //! Applications charge each transaction once, using the amount their
 //! transaction meter reports after capping. Transaction errors, gas floors
 //! and the point at which writes are committed stay with the caller.
 #![no_std]
+
+mod transaction;
+pub use transaction::{ChargeError, TransactionGas};
 
 /// Gas measured by the Cosmos SDK.
 pub type Gas = u64;
