@@ -30,3 +30,10 @@ func send(channel, path, base string) (string, bool) {
 	}
 	return d.Path(), d.HasPrefix("transfer", channel)
 }
+
+// The decoded packet keeps its first hop when restoring local supply.
+func refund(raw, src string) {
+	d := transfer.ExtractDenomFromPath(raw)
+	unescrow := !d.HasPrefix("transfer", src)
+	fmt.Printf("%s\t%s\t%s\t%s\t%s\t%t\n", src, raw, d.Base, d.Path(), d.IBCDenom(), unescrow)
+}
