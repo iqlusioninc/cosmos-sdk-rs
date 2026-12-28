@@ -147,6 +147,13 @@ Osmosis replay checks the exact decimal and protobuf encodings before
 accepting a recorded value. Missing keys, proof errors and transaction
 amounts stay separate from that fallback.
 
+`cosmos_sdk_coins::bank::first_disabled` checks the modern bank send
+settings before execution. It reads the default once for a nonempty
+request and stops at the first disabled denomination. An explicit false
+override is an empty protobuf value. A missing override inherits the
+default. Store or proof errors propagate to the caller. Celestia v0.46
+keeps its list in the legacy parameter subspace.
+
 `cosmos_sdk_coins::bank::send_coins` sequences a single transfer. Gaia's
 SDK validates the amount and applies restrictions before debiting. Modern
 Celestia releases debit first. Osmosis runs its blocking and tracking
