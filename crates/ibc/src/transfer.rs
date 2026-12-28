@@ -7,7 +7,7 @@ mod send;
 pub use data::PacketData;
 pub use hash::{TraceHashError, VoucherError, parse_hex_hash, voucher_hash};
 pub use receive::{ReceiveAction, ReceivedDenom};
-pub use send::SendAction;
+pub use send::{SendAction, SendAmount};
 
 use alloc::{format, string::String, vec::Vec};
 use sha2::{Digest as _, Sha256};

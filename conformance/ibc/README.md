@@ -97,3 +97,18 @@ the keeper releases escrow. The alternative action mints the voucher that
 was burned on send. Both releases keep the entire packet trace on refund.
 The 100 rows per application include the same paths as the receive driver,
 a multi-hop return and a native token from a token factory.
+
+## Full-balance transfers
+
+The amount fixtures come from the transfer message server in two in-memory
+IBC test chains. They record requested, total and spendable amounts, the
+result, bank debit, packet amount and transfer event amount. Each run
+uses a fresh cached context with either a plain account or delayed vesting
+that locks 17 units or the entire balance. The sender's bank balance,
+packet data and event attributes are read separately.
+
+The Celestia test coordinator constructs a synthetic block with 10,000
+parts. The pinned consensus library accepts at most 2,049. The script
+copies the coordinator into the target directory and changes that test
+header to use one part. The keeper, bank, consensus checks and Go module
+cache stay unchanged.
