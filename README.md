@@ -306,6 +306,13 @@ to advertise the dump by height. Publication never overwrites a snapshot
 from another receiver. Applications retain control of database installation,
 peer selection, retries and snapshot retention.
 
+If a node stopped between publishing a dump and installing its database,
+the application can check that the state is still empty and call
+`Offer::resume` with the same offer. The receiver checks the existing
+descriptor, validates the peer's chunk sequence and independently restores
+the local files against the trusted root. A failed retry leaves every
+published file in place.
+
 ## Verification
 
 Run `cargo test --locked --workspace` to check the wire vectors and release

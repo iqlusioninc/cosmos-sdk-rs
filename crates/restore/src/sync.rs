@@ -5,7 +5,7 @@
 //! height and app hash, including the chain's code inventories.
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Result, ensure};
 use cosmos_sdk_snapshots::PendingDump;
@@ -159,11 +159,41 @@ impl Offer {
         )?;
         Ok(Incoming {
             offer: self,
-            dump,
+            dump: Dump::Private(dump),
             next: 0,
             verified: false,
         })
     }
+
+    /// Resume an interrupted installation after publishing the dump.
+    /// The application must still establish that its state is empty.
+    /// Peer chunks are checked in order, but the published files stay
+    /// read-only. Restore independently verifies those files and the root.
+    ///
+    /// # Errors
+    /// The published directory must contain precisely this descriptor.
+    pub fn resume(self, directory: &Path) -> Result<Incoming> {
+        let path = directory.join(self.snapshot.height.to_string());
+        check_published(&path, &self.snapshot)?;
+        Ok(Incoming {
+            offer: self,
+            dump: Dump::Published(path),
+            next: 0,
+            verified: false,
+        })
+    }
+}
+
+fn check_published(path: &Path, expected: &Snapshot) -> Result<()> {
+    ensure!(
+        path.symlink_metadata()?.is_dir(),
+        "expected a snapshot directory"
+    );
+    ensure!(
+        Snapshot::open_dump(path, expected.height)? == *expected,
+        "published snapshot differs from offer"
+    );
+    Ok(())
 }
 
 /// Result of offering a snapshot chunk.
@@ -171,24 +201,33 @@ impl Offer {
 pub enum Added {
     /// Retry the same index with a correct size and checksum.
     Wrong,
-    /// This chunk was saved. Continue at the next index.
+    /// This chunk was accepted. Continue at the next index.
     More,
     /// All chunks are present. Restore can now verify the state.
     Last,
+}
+
+#[derive(Debug)]
+enum Dump {
+    Private(PendingDump),
+    Published(PathBuf),
 }
 
 /// A single in-progress snapshot. Dropping it discards its private files.
 #[derive(Debug)]
 pub struct Incoming {
     offer: Offer,
-    dump: PendingDump,
+    dump: Dump,
     next: u32,
     verified: bool,
 }
 
 impl Incoming {
     pub(super) fn path(&self) -> &Path {
-        self.dump.path()
+        match &self.dump {
+            Dump::Private(dump) => dump.path(),
+            Dump::Published(path) => path,
+        }
     }
 
     /// First chunk index still needed.
@@ -197,7 +236,7 @@ impl Incoming {
         self.next
     }
 
-    /// Save an in-order chunk only after checking its index, size and digest.
+    /// Accept an in-order chunk only after checking its index, size and digest.
     /// A retry never advances the cursor.
     ///
     /// # Errors
@@ -208,7 +247,9 @@ impl Incoming {
         if index != self.next || snapshot.verify_chunk(index, bytes).is_err() {
             return Ok(Added::Wrong);
         }
-        fs::write(self.dump.path().join(index.to_string()), bytes)?;
+        if let Dump::Private(dump) = &self.dump {
+            fs::write(dump.path().join(index.to_string()), bytes)?;
+        }
         self.next += 1;
         Ok(if self.next == snapshot.chunks {
             Added::Last
@@ -239,9 +280,12 @@ impl Incoming {
             "unexpected snapshot height"
         );
         ensure!(self.next == snapshot.chunks, "incomplete snapshot");
+        if let Dump::Published(path) = &self.dump {
+            check_published(path, snapshot)?;
+        }
         let restored = restore_for_sdk(
             self.offer.sdk,
-            self.dump.path(),
+            self.path(),
             height,
             app_hash,
             stores,
@@ -253,6 +297,7 @@ impl Incoming {
     }
 
     /// Publish the received dump under its decimal height after verification.
+    /// On a resumed installation, recheck the existing descriptor in place.
     ///
     /// # Errors
     /// Returns an error before successful restore or on a publication conflict.
@@ -261,7 +306,10 @@ impl Incoming {
             self.verified,
             "snapshot has not passed restore verification"
         );
-        self.dump.publish()
+        match self.dump {
+            Dump::Private(dump) => dump.publish(),
+            Dump::Published(path) => check_published(&path, &self.offer.snapshot),
+        }
     }
 
     /// Discard a received dump without publishing it.
@@ -269,6 +317,9 @@ impl Incoming {
     /// # Errors
     /// Returns an error if removing the staged files fails.
     pub fn discard(self) -> Result<()> {
-        self.dump.discard()
+        match self.dump {
+            Dump::Private(dump) => dump.discard(),
+            Dump::Published(_) => Ok(()),
+        }
     }
 }
