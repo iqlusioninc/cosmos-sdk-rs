@@ -42,3 +42,40 @@ fn validator_queue_rejects_partial_or_malformed_keys() {
     key[1..9].fill(0xff);
     assert!(ValidatorQueueKey::parse(&key).is_none());
 }
+
+#[test]
+fn queue_times_compare_instants_like_go() -> Result<(), Box<dyn std::error::Error>> {
+    use cosmos_sdk_types::time::{parse_time_bytes, sortable};
+
+    let cases = include_str!("fixtures/queue-times.tsv");
+    let deadline = b"2000-02-29T09:04:05.000000006";
+    assert_eq!(cases.lines().count(), 48);
+    for line in cases.lines() {
+        let fields = line.split('\t').collect::<Vec<_>>();
+        let [stamp, canonical, ready] = fields.as_slice() else {
+            return Err("malformed row".into());
+        };
+        let input = stamp.as_bytes();
+        let key = staking::validator_queue(input, 42);
+        let entry = ValidatorQueueKey::parse(&key);
+        let instant = parse_time_bytes(input);
+        if *canonical == "-" {
+            assert!(instant.is_none(), "{stamp}");
+            assert!(entry.is_none(), "{stamp}");
+            continue;
+        }
+        let (secs, nanos) = instant.ok_or_else(|| format!("rejected {stamp}"))?;
+        assert_eq!(sortable(secs, nanos), *canonical);
+        let entry = entry.ok_or("invalid validator queue key")?;
+        assert_eq!(entry.time, input);
+        assert_eq!(
+            entry.is_mature(deadline, 42),
+            ready.parse::<bool>()?,
+            "{stamp}"
+        );
+        assert!(entry.is_mature(canonical.as_bytes(), 42));
+        assert!(!entry.is_mature(input, 41));
+        assert!(!entry.is_mature(b"invalid", 42));
+    }
+    Ok(())
+}

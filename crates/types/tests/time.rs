@@ -94,3 +94,15 @@ fn rfc3339_layout_parser_accepts_the_go_variants() {
     assert_eq!(parse_rfc3339_nano(b"2026-01-01T00:00:00+25:00"), None);
     assert_eq!(parse_rfc3339_nano(b"2026-01-01T00:00:00.00xZ"), None);
 }
+
+#[test]
+fn sortable_time_accepts_go_hour_and_fraction_spellings() {
+    let expected = Some((946_684_800, 6));
+    for input in [
+        "2000-01-01T0:00:00.000000006",
+        "2000-01-01T00:00:00,000000006",
+        "2000-01-01T0:00:00,000000006",
+    ] {
+        assert_eq!(parse_time_bytes(input.as_bytes()), expected, "{input}");
+    }
+}

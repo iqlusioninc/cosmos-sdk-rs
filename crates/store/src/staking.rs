@@ -356,7 +356,7 @@ pub fn validator_queue(time: &[u8], height: i64) -> Vec<u8> {
 /// Borrowed fields of a validator expiration key.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ValidatorQueueKey<'a> {
-    /// Timestamp in the fixed-width SDK format.
+    /// Timestamp as stored, including alternate spellings accepted by Go.
     pub time: &'a [u8],
     /// Height when unbonding began.
     pub height: i64,
@@ -379,7 +379,13 @@ impl<'a> ValidatorQueueKey<'a> {
     /// still have a later height. Block time uses the same SDK encoding.
     #[must_use]
     pub fn is_mature(self, block_time: &[u8], block_height: i64) -> bool {
-        self.height <= block_height && self.time <= block_time
+        use cosmos_sdk_types::time::parse_time_bytes;
+
+        // Go parses the key before comparing. Different byte strings may
+        // represent the same instant, even with the same length.
+        self.height <= block_height
+            && matches!((parse_time_bytes(self.time), parse_time_bytes(block_time)),
+                (Some(due), Some(now)) if due <= now)
     }
 }
 
