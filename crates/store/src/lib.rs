@@ -1,7 +1,7 @@
 //! Store keys shared by Cosmos SDK applications.
 //!
-//! Key builders that take an address field accept its SDK length-prefixed
-//! bytes. The application validates the address and denomination first.
+//! Address fields normally carry the SDK length prefix. The wasmd module
+//! documents its raw contract addresses. The application validates the address and denomination first.
 //! This keeps address formats and Go string conversion out of the key codec.
 #![no_std]
 
@@ -16,6 +16,7 @@ pub mod distribution;
 pub mod grants;
 pub mod staking;
 pub mod tokenfactory;
+pub mod wasmd;
 
 /// Encode an SDK address field, including its length.
 ///
