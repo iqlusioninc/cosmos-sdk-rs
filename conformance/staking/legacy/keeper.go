@@ -118,3 +118,5 @@ func (m memory) track(height int64, keep uint32, validators []staking.Validator)
 	}
 	k.TrackHistoricalInfo(ctx)
 }
+
+var meter = store.NewInfiniteGasMeter

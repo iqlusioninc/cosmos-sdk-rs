@@ -12,6 +12,8 @@ for project in "${sdk_projects[@]}"; do
     (
         cd "$work"
         go build -p 3 -mod=readonly -o vectors main.go keeper.go
+        ./vectors authorization >authorization.tsv
+        test "$(wc -l <authorization.tsv)" -eq 50
         ./vectors validator-queue >validator-queue.tsv
         test "$(wc -l <validator-queue.tsv)" -eq 30
         ./vectors issue >issuance.tsv
@@ -27,10 +29,11 @@ for project in "${sdk_projects[@]}"; do
         test "$(wc -l <unbond.tsv)" -eq 8
         test "$(wc -l <accounts.tsv)" -eq 80
     )
-    echo "$version produced 30 validator queue cases, 70 share issues, 80 redemptions, 8 unbonding traces, 18 cancellations, 9 history traces and 126 power conversions"
+    echo "$version produced 50 authorization cases, 30 validator queue cases, 70 share issues, 80 redemptions, 8 unbonding traces, 18 cancellations, 9 history traces and 126 power conversions"
 done
 for project in "${sdk_projects[@]}"; do
     if [[ $project != legacy ]]; then
+        cmp "$out/$project/authorization.tsv" "$out/osmosis/authorization.tsv"
         cmp "$out/$project/history.tsv" "$out/osmosis/history.tsv"
         cmp "$out/$project/unbond.tsv" "$out/osmosis/unbond.tsv"
     fi
@@ -49,3 +52,5 @@ cmp "$out/osmosis/history.tsv" crates/store/tests/fixtures/history.tsv
 cmp "$out/legacy/history.tsv" crates/store/tests/fixtures/history-legacy.tsv
 cmp "$out/osmosis/issuance.tsv" crates/coins/tests/fixtures/issuance.tsv
 cmp "$out/osmosis/validator-queue.tsv" crates/store/tests/fixtures/validator-queue.tsv
+cmp "$out/osmosis/authorization.tsv" crates/coins/tests/fixtures/stake-authorization.tsv
+cmp "$out/legacy/authorization.tsv" crates/coins/tests/fixtures/stake-authorization-legacy.tsv

@@ -114,7 +114,7 @@ impl<'a> RemainingLimit<'a> {
         }
         let mut found = allowed.is_empty();
         for entry in allowed {
-            charge(10)?;
+            charge(crate::LIST_GAS_PER_ITERATION)?;
             if entry == recipient {
                 found = true;
                 break;

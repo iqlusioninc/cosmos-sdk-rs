@@ -4,7 +4,10 @@
 //! particular, multiplying before dividing can overflow even when the
 //! final result would fit.
 
+mod authorization;
 mod cancellation;
+
+pub use authorization::{StakeLimitError, StakeUpdate, ValidatorPolicy};
 
 pub use cancellation::{Cancellation, CancellationError, UnbondingEntry, cancel_unbonding};
 use cosmos_sdk_math::{Int, LegacyDec, MathError, Result};

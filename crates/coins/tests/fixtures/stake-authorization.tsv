@@ -1,0 +1,50 @@
+allow				rewrite	0
+allow		uatom	8	delete	0
+allow		uatom	9	1uatom	0
+allow		uatom	7	negative coin amount: -1uatom	0
+allow		uosmo	8	invalid coin denoms: uosmo, uatom	0
+allow	candidate,later			rewrite	10
+allow	candidate,later	uatom	8	delete	10
+allow	candidate,later	uatom	9	1uatom	10
+allow	candidate,later	uatom	7	negative coin amount: -1uatom	10
+allow	candidate,later	uosmo	8	invalid coin denoms: uosmo, uatom	10
+allow	other,candidate,later			rewrite	20
+allow	other,candidate,later	uatom	8	delete	20
+allow	other,candidate,later	uatom	9	1uatom	20
+allow	other,candidate,later	uatom	7	negative coin amount: -1uatom	20
+allow	other,candidate,later	uosmo	8	invalid coin denoms: uosmo, uatom	20
+allow	other,other,candidate			rewrite	30
+allow	other,other,candidate	uatom	8	delete	30
+allow	other,other,candidate	uatom	9	1uatom	30
+allow	other,other,candidate	uatom	7	negative coin amount: -1uatom	30
+allow	other,other,candidate	uosmo	8	invalid coin denoms: uosmo, uatom	30
+allow	other,later			denied	20
+allow	other,later	uatom	8	denied	20
+allow	other,later	uatom	9	denied	20
+allow	other,later	uatom	7	denied	20
+allow	other,later	uosmo	8	denied	20
+deny				rewrite	0
+deny		uatom	8	delete	0
+deny		uatom	9	1uatom	0
+deny		uatom	7	negative coin amount: -1uatom	0
+deny		uosmo	8	invalid coin denoms: uosmo, uatom	0
+deny	candidate,later			denied	10
+deny	candidate,later	uatom	8	denied	10
+deny	candidate,later	uatom	9	denied	10
+deny	candidate,later	uatom	7	denied	10
+deny	candidate,later	uosmo	8	denied	10
+deny	other,candidate,later			denied	20
+deny	other,candidate,later	uatom	8	denied	20
+deny	other,candidate,later	uatom	9	denied	20
+deny	other,candidate,later	uatom	7	denied	20
+deny	other,candidate,later	uosmo	8	denied	20
+deny	other,other,candidate			denied	30
+deny	other,other,candidate	uatom	8	denied	30
+deny	other,other,candidate	uatom	9	denied	30
+deny	other,other,candidate	uatom	7	denied	30
+deny	other,other,candidate	uosmo	8	denied	30
+deny	other,later			rewrite	20
+deny	other,later	uatom	8	delete	20
+deny	other,later	uatom	9	1uatom	20
+deny	other,later	uatom	7	negative coin amount: -1uatom	20
+deny	other,later	uosmo	8	invalid coin denoms: uosmo, uatom	20

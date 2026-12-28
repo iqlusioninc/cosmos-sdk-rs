@@ -182,6 +182,14 @@ atoms rounds down to the current stake. A larger discrepancy is an error.
 
 ## Issuing and redeeming delegation shares
 
+The staking grant adapter checks `ValidatorPolicy::permits` before decoding
+the optional token limit. It charges for each visited validator, including
+the matching entry. `StakeUpdate::spend` then distinguishes an unchanged
+unlimited grant, a reduced limit and an exhausted grant. The SDK rewrites
+even the unlimited case. The staking comparison exercises all three
+outcomes, rejections and gas across the ten supported SDK revisions.
+The v0.46 coin error omits the remaining amount. Later releases include it.
+
 `cosmos_sdk_coins::staking::PowerReduction` converts stake to potential
 and active voting power. Inactive validators skip the conversion. The
 reduction defaults to one million base units and can be set independently
