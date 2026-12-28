@@ -1,0 +1,27 @@
+[package]
+name = "cosmos-sdk-restore"
+description = "Restore Cosmos SDK format-3 dumps into verified IAVL application databases."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow = "1"
+cosmos-sdk-version.workspace = true
+cosmos-sdk-snapshots.workspace = true
+iavl = { git = "https://github.com/celestiaorg/celestia-rs", rev = "72a72f81466eddf1e15832c422040ae2e82bb297" }
+kvdb = { git = "https://github.com/celestiaorg/celestia-rs", rev = "72a72f81466eddf1e15832c422040ae2e82bb297" }
+multistore = { git = "https://github.com/celestiaorg/celestia-rs", rev = "72a72f81466eddf1e15832c422040ae2e82bb297" }
+snapshots = { git = "https://github.com/celestiaorg/celestia-rs", rev = "72a72f81466eddf1e15832c422040ae2e82bb297" }
+
+[dev-dependencies]
+flate2 = "1"
+prost = "0.13"
+sha2 = "0.10"
+tempfile = "3"
