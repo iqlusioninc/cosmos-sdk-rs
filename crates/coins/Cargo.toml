@@ -1,6 +1,6 @@
 [package]
 name = "cosmos-sdk-coins"
-description = "Decimal coin sets and validator reward calculations for Cosmos SDK applications."
+description = "Bank balance values, decimal coin sets and validator rewards for Cosmos SDK applications."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -13,3 +13,4 @@ workspace = true
 
 [dependencies]
 cosmos-sdk-math.workspace = true
+prost = { version = "0.13", default-features = false, features = ["derive"] }

@@ -1,9 +1,10 @@
-//! Decimal coin arithmetic for Cosmos SDK keepers.
+//! Bank balance decoding and decimal arithmetic for Cosmos SDK keepers.
 //!
-//! Denomination validation, protobuf conversion and ABCI errors stay with
+//! Denomination validation, transaction decoding and ABCI errors stay with
 //! the application. Operations take borrowed slices so an existing keeper
 //! can use its own collection type without copying the input.
 
+pub mod bank;
 pub mod distribution;
 pub mod staking;
 
