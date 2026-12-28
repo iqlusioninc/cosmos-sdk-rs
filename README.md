@@ -387,6 +387,13 @@ port and channel pairs, preserving slashes in the base denomination.
 Both return slices of the input. Applications keep their own protobuf
 types, identifier validation, proof checks and packet handling.
 
+Pass a validated decimal amount to `IbcGo::send_amount`. Ordinary sends
+keep that amount. For the unbounded spend limit, v8 reads the total bank
+balance and lets the bank enforce vesting. Version 10 reads the spendable
+balance and rejects zero before sending. Use the resolved amount for the
+packet and `SendAmount::event_amount` for the transfer event. Version 8
+keeps the original limit in that event.
+
 For a local SDK denomination, `transfer::voucher_hash` distinguishes a
 native token from an IBC voucher. For a bare query hash, use
 `transfer::parse_hex_hash`, which permits an empty input and checks hex

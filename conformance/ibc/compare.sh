@@ -23,6 +23,32 @@ for project in celestia osmosis gaia; do
     version=8
     if [[ $project == gaia ]]; then version=10; fi
     cp "$root/conformance/ibc/v$version/receive.go" "$work/"
+    (
+        cd "$work"
+        cp "$root/conformance/ibc/amounts_test.go" .
+        if [[ $version == 10 ]]; then
+            sed -i 's|ibc-go/v8/|ibc-go/v10/|g' amounts_test.go
+        elif [[ $project == celestia ]]; then
+            # ibc-go's test coordinator asks for 10,000 parts in its synthetic
+            # LastBlockID. Celestia's consensus fixture limit is 2,049. Copy only
+            # the testing package and give its test header one valid part.
+            testdir=$(go list -mod=readonly -f '{{.Dir}}' github.com/cosmos/ibc-go/v8/testing)
+            module=$(go list -mod=readonly -m -f '{{.Path}}')
+            mkdir -p coordinator
+            for src in "$testdir"/*.go; do
+                if [[ $src != *_test.go ]]; then
+                    cat "$src" >"coordinator/$(basename "$src")"
+                fi
+            done
+            pattern='LastBlockID:.*MakeBlockID.*10_000'
+            test "$(grep -c "$pattern" coordinator/chain.go)" -eq 1
+            sed -i "/$pattern/s/10_000/1/" coordinator/chain.go
+            sed -i "s|github.com/cosmos/ibc-go/v8/testing\"|$module/coordinator\"|" amounts_test.go
+        fi
+        go test -mod=readonly -p 4 -count=1 amounts_test.go
+        test "$(wc -l <amount.tsv)" -eq 6
+        cmp "$root/crates/ibc/tests/amount-v$version.tsv" amount.tsv
+    )
     (cd "$work" && go build -p 4 -mod=readonly -o vectors main.go receive.go history.go &&
         ./vectors history >history.tsv &&
         ./vectors receive >receive.tsv &&
