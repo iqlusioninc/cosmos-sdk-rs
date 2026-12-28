@@ -115,7 +115,7 @@ uses the validator's rate before the transfer. Recording the next reward
 period truncates the stake. Reconciling a prior period uses the rounded
 value. The keeper controls the order of state reads and hooks.
 
-## Timestamps
+## Timestamps and durations
 
 `cosmos_sdk_types::time` accepts seconds and nanoseconds from a header
 or protobuf timestamp. Staking, authz and feegrant queue keys use
@@ -123,6 +123,12 @@ or protobuf timestamp. Staking, authz and feegrant queue keys use
 `format_rfc3339_nano` omits trailing fractional zeros. `unix_nanos`
 compares instants in the full signed seconds range, including times
 before 1970.
+
+For protobuf JSON, `format_json_timestamp` and `format_json_duration`
+return unquoted strings with zero, three, six or nine fractional digits.
+For example a negative millisecond is `-0.001s`. Go's text form for the
+same duration is `-1ms`. Use `parse_duration` and `go_duration_string`
+for that syntax. [Go fixtures](conformance/time) cover both forms.
 
 ## Store operations
 
