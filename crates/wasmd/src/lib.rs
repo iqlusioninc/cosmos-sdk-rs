@@ -8,6 +8,7 @@ extern crate alloc;
 
 pub mod bank;
 mod cache;
+pub mod errors;
 pub mod events;
 pub mod staking;
 pub use cache::ModuleCache;
