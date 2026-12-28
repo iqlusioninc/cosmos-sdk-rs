@@ -142,7 +142,7 @@ pub const KEY_PACKET_RECEIPT_PREFIX: &str = "receipts";
 /// `Height.String()`: `<revision_number>-<revision_height>`.
 #[must_use]
 pub fn height_string(h: Height) -> String {
-    format!("{}-{}", h.revision_number, h.revision_height)
+    format!("{h}")
 }
 
 /// Prefix of a client's isolated store: `clients/<client_id>/`.

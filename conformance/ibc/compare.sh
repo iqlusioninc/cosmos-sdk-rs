@@ -51,6 +51,7 @@ for project in celestia osmosis gaia; do
         cmp "$root/crates/ibc/tests/amount-v$version.tsv" amount.tsv
     )
     (cd "$work" && go build -p 4 -mod=readonly -o vectors main.go receive.go history.go delay.go delay_client.go &&
+        ./vectors heights >heights.tsv &&
         ./vectors delays >delays.tsv &&
         ./vectors identifiers >identifiers.tsv &&
         ./vectors history >history.tsv &&
@@ -60,6 +61,7 @@ for project in celestia osmosis gaia; do
         ./vectors >vectors.tsv && ./vectors traces >traces.tsv && ./vectors packets >packets.tsv &&
         ./vectors destinations >destinations.tsv &&
         ./vectors hashes >hashes.tsv && ./vectors prefix >prefix.txt)
+    cmp "$root/crates/ibc/tests/heights.tsv" "$work/heights.tsv"
     test "$(wc -l <"$work/traces.tsv")" -eq 49
     test "$(wc -l <"$work/packets.tsv")" -eq 44
     test "$(wc -l <"$work/destinations.tsv")" -eq 66

@@ -504,7 +504,7 @@ proof heights.
 ## Classic IBC
 
 `cosmos-sdk-ibc` builds ICS-24 store paths and ICS-07 iteration keys,
-orders heights by revision then block number and computes classic ICS-04
+parses and orders ICS-02 heights by revision then block number and computes classic ICS-04
 commitments and timeouts. The Tendermint helpers compare a verified header's
 time with adjacent consensus states, classify updates after pruning and
 produce ordered metadata writes. The application verifies the header,
