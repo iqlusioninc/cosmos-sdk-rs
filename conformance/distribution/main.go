@@ -20,9 +20,13 @@ func (accounts) GetModuleAddress(string) sdk.AccAddress { return make([]byte, 20
 type trace struct {
 	data   map[string][]byte
 	writes []string
+	reads  []string
 }
 
-func (t *trace) get(key []byte) []byte { return t.data[string(key)] }
+func (t *trace) get(key []byte) []byte {
+	t.reads = append(t.reads, fmt.Sprintf("%02x", key[0]))
+	return t.data[string(key)]
+}
 func (t *trace) set(key, value []byte) {
 	t.data[string(key)] = value
 	t.writes = append(t.writes, fmt.Sprintf("set%02x", key[0]))
@@ -114,6 +118,18 @@ func main() {
 	}
 	runPayouts()
 	runCommissions()
+	for _, present := range []bool{false, true} {
+		t := &trace{data: make(map[string][]byte)}
+		err := missingStake(t, present)
+		var code interface {
+			Codespace() string
+			ABCICode() uint32
+		}
+		if !errors.As(err, &code) || len(t.writes) != 0 {
+			panic(fmt.Sprintf("unexpected withdrawal result: %v %v", err, t.writes))
+		}
+		fmt.Printf("%t\t%s\t%d\t%s\n", present, code.Codespace(), code.ABCICode(), strings.Join(t.reads, ","))
+	}
 }
 
 // A validator with one token and one delegator makes the period

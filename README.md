@@ -136,6 +136,13 @@ three. All releases delete the record when the last reference is
 released. The comparison runs the staking hook that acquires a reference
 and checks its writes to history and delegator starting info.
 
+`distribution::withdrawal_source` checks for a validator before asking
+staking for its delegation. Osmosis, Gaia and the Celestia v0.50 forks
+return the staking error when the delegation is gone. Celestia v0.46
+reports the distribution error. Celestia v0.51.8 and later look up the
+delegator's accrued rewards first. Store and proof failures propagate
+to the caller in every version.
+
 `distribution::split_commission` rounds the validator's cut once, with
 ties to even. `distribution::withdrawal` caps each delegation reward at
 the corresponding outstanding balance before splitting whole coins
@@ -151,8 +158,9 @@ outstanding rewards. A whole-coin payment resolves its destination after
 both writes. All ten SDK releases use this order.
 
 To reproduce 250 period transitions, 50 reference changes, 120 delegator
-withdrawals and 100 validator withdrawals, pass the Celestia conformance
-directory and the two application checkouts to the comparison script.
+withdrawals, 100 validator withdrawals and 20 missing stake lookups,
+pass the Celestia conformance directory and the two application checkouts
+to the comparison script.
 
 ```sh
 bash conformance/distribution/compare.sh ../celestia-rs/conformance ../osmosis ../gaia

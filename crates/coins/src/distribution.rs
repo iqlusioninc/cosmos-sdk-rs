@@ -5,11 +5,13 @@
 //! pool. A zero-power commit goes directly to that pool.
 
 mod commission;
+mod lookup;
 mod payout;
 mod period;
 mod reference;
 
 pub use commission::{Commission, CommissionStep, validator_commission};
+pub use lookup::{WithdrawalError, WithdrawalSource, withdrawal_source};
 pub use payout::{Payment, Settlement, Split, Trigger, Withdrawal, split_commission, withdrawal};
 pub use period::{Period, PeriodError, requires_history};
 pub use reference::{ReferenceError, acquire_reference, release_reference};

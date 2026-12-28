@@ -8,6 +8,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/x/distribution/keeper"
 	distr "github.com/cosmos/cosmos-sdk/x/distribution/types"
 	"github.com/cosmos/cosmos-sdk/x/params/types"
+	sk "github.com/cosmos/cosmos-sdk/x/staking/keeper"
 	staking "github.com/cosmos/cosmos-sdk/x/staking/types"
 	"github.com/tendermint/tendermint/libs/log"
 )
@@ -110,4 +111,30 @@ func withdrawCommission(earned, outstanding sdk.DecCoins) commissionResult {
 	left := k.GetValidatorOutstandingRewardsCoins(ctx, op)
 
 	return commissionResult{status: status, paid: paid.String(), sent: bank.paid.String(), kept: kept.Commission.String(), left: left.String(), writes: t.writes}
+}
+
+// Use both SDK keepers so the missing-record semantics come from staking.
+type stakingAccounts struct{ staking.AccountKeeper }
+
+func (stakingAccounts) GetModuleAddress(string) sdk.AccAddress { return make([]byte, 20) }
+
+func missingStake(t *trace, present bool) error {
+	op := sdk.ValAddress(make([]byte, 20))
+	owner := sdk.AccAddress(make([]byte, 20))
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+
+	ctx := sdk.Context{}.WithMultiStore(stores{kv: recording{trace: t}}).WithGasMeter(store.NewInfiniteGasMeter()).WithLogger(log.NewNopLogger())
+	key := store.NewKVStoreKey("staking")
+	st := sk.NewKeeper(cdc, key, stakingAccounts{}, nil, types.NewSubspace(cdc, codec.NewLegacyAmino(), key, nil, "staking"))
+	if present {
+		st.SetValidator(ctx, staking.Validator{OperatorAddress: op.String(), Tokens: sdk.NewInt(1), DelegatorShares: sdk.OneDec()})
+	}
+	dist := store.NewKVStoreKey("distribution")
+	ps := types.NewSubspace(cdc, codec.NewLegacyAmino(), dist, store.NewTransientStoreKey("transient"), "distribution")
+	k := keeper.NewKeeper(cdc, dist, ps, accounts{}, nil, st, "fee_collector")
+
+	t.writes = nil
+	t.reads = nil
+	_, err := k.WithdrawDelegationRewards(ctx, owner, op)
+	return err
 }
