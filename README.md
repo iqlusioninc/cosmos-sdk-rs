@@ -245,6 +245,14 @@ transaction data root used by Gaia and Osmosis. Celestia's data
 availability root and its block encoding stay with its own verifier.
 Only this adapter needs the pinned `ctypes` and `light` crates.
 
+For clients that only need state transitions, `Follower::for_replay`
+omits events and sets validator proposer priorities to zero. When the
+trusted header commits to the same validator set at the next height,
+the follower reuses its keys and voting powers. An authenticated empty
+results root removes the need for a block results request. All steps
+still verify the adjacent header, commit, block and result root.
+`Follower::for_network` continues to request the full RPC records.
+
 `cosmos-sdk-query` accepts a CometBFT result source, a state height and
 the app hash the caller authenticated in the following header. It checks
 the ABCI response height, key and operation order before passing the

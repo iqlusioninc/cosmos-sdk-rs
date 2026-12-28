@@ -20,6 +20,14 @@ const VALIDATOR_PAGES_MAX: usize = 100;
 
 pub use cosmos_sdk_query::Source;
 
+/// Replay needs the ordered signing keys and voting powers, without
+/// proposer priorities or transaction and block event logs.
+#[derive(Debug, Copy, Clone, Eq, PartialEq)]
+pub(crate) enum Reads {
+    Full,
+    Replay,
+}
+
 /// A `CometBFT` RPC server.
 #[derive(Debug)]
 pub struct Rpc(light::RpcClient);
@@ -72,6 +80,15 @@ pub fn latest_height(source: &dyn Source) -> Result<i64> {
 /// # Errors
 /// Returns an error on an RPC failure or invalid response data.
 pub fn light_block(source: &dyn Source, height: i64) -> Result<LightBlock> {
+    load_light_block(source, height, Reads::Full, None)
+}
+
+pub(crate) fn load_light_block(
+    source: &dyn Source,
+    height: i64,
+    reads: Reads,
+    unchanged: Option<&ValidatorSet>,
+) -> Result<LightBlock> {
     let signed = &source.get(&format!("/commit?height={height}"))?["signed_header"];
     let header = header_from_json(&signed["header"]).map_err(|e| anyhow!("header: {e:?}"))?;
     if header.height != height {
@@ -79,7 +96,10 @@ pub fn light_block(source: &dyn Source, height: i64) -> Result<LightBlock> {
     }
     let commit = commit_from_json(&signed["commit"]).map_err(|e| anyhow!("commit: {e:?}"))?;
 
-    let validator_set = validators_at(source, height)?;
+    let validator_set = match unchanged {
+        Some(previous) => previous.clone(),
+        None => validators_at(source, height, reads)?,
+    };
     Ok(LightBlock {
         signed_header: Some(SignedHeader {
             header: Some(header),
@@ -91,7 +111,7 @@ pub fn light_block(source: &dyn Source, height: i64) -> Result<LightBlock> {
 
 // Require the requested height and a stable, complete set of pages before
 // building the set. The follower still verifies its hash and the commit.
-fn validators_at(source: &dyn Source, height: i64) -> Result<ValidatorSet> {
+fn validators_at(source: &dyn Source, height: i64, reads: Reads) -> Result<ValidatorSet> {
     let mut validators = Vec::new();
     let mut expected = None;
     for page in 1..=VALIDATOR_PAGES_MAX {
@@ -123,7 +143,12 @@ fn validators_at(source: &dyn Source, height: i64) -> Result<ValidatorSet> {
             "wrong validator count on page {page}"
         );
         for v in list {
-            validators.push(validator_from_json(v).map_err(|e| anyhow!("validator: {e:?}"))?);
+            let mut validator = validator_from_json(v).map_err(|e| anyhow!("validator: {e:?}"))?;
+            if reads == Reads::Replay {
+                // Priorities can change every block, independently of the set hash.
+                validator.proposer_priority = 0;
+            }
+            validators.push(validator);
         }
         if validators.len() == total {
             return ValidatorSet::from_existing_validators(validators)
@@ -163,7 +188,7 @@ pub fn block(source: &dyn Source, height: i64) -> Result<(BlockId, Block)> {
 /// Returns an error on an RPC failure or invalid response data.
 pub fn tx_results(source: &dyn Source, height: i64) -> Result<Vec<ExecTxResult>> {
     let answer = results_at(source, height)?;
-    transactions(&answer)
+    transactions(&answer, Reads::Full)
 }
 
 fn results_at(source: &dyn Source, height: i64) -> Result<Value> {
@@ -174,7 +199,7 @@ fn results_at(source: &dyn Source, height: i64) -> Result<Value> {
     Ok(answer)
 }
 
-fn transactions(answer: &Value) -> Result<Vec<ExecTxResult>> {
+fn transactions(answer: &Value, reads: Reads) -> Result<Vec<ExecTxResult>> {
     let list = match &answer["txs_results"] {
         Value::Null => return Ok(Vec::new()),
         Value::Array(list) => list,
@@ -187,23 +212,30 @@ fn transactions(answer: &Value) -> Result<Vec<ExecTxResult>> {
                 data: bytes(&r["data"])?,
                 gas_wanted: int(&r["gas_wanted"])?,
                 gas_used: int(&r["gas_used"])?,
-                events: events(&r["events"]),
+                events: match reads {
+                    Reads::Full => events(&r["events"]),
+                    Reads::Replay => Vec::new(),
+                },
                 ..ExecTxResult::default()
             })
         })
         .collect()
 }
 
-/// Fetch both sets of diagnostics from the same response as the results
+/// When requested, fetch both sets of diagnostics from the same response as the results
 /// that will be checked against the next header.
 pub(crate) fn block_results(
     source: &dyn Source,
     height: i64,
+    reads: Reads,
 ) -> Result<(Vec<ExecTxResult>, Vec<Event>)> {
     let answer = results_at(source, height)?;
     Ok((
-        transactions(&answer)?,
-        events(&answer["finalize_block_events"]),
+        transactions(&answer, reads)?,
+        match reads {
+            Reads::Full => events(&answer["finalize_block_events"]),
+            Reads::Replay => Vec::new(),
+        },
     ))
 }
 

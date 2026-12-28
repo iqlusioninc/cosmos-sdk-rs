@@ -1,4 +1,4 @@
-//! One adjacent step from the osmosis-rs 79,255,001 RPC recording.
+//! Signed steps from the osmosis-rs 79,255,001 and 79,255,752 RPC recordings.
 //! The checkpoint and historical clock are independent of the source.
 
 use std::cell::Cell;
@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 const HEIGHT: i64 = 79_255_001;
 const TRUSTED: &str = "F4E4400B99D87B4A9B3821EDDEB27558AAADCBA48A5C55EFC1300B204FAB229A";
 const NOW: Time = Time {
-    seconds: 1_798_380_060,
+    seconds: 1_798_383_660,
     nanos: 0,
 };
 const DAY: i64 = 86_400_000_000_000;
@@ -140,5 +140,98 @@ fn supplemental_reads_require_the_requested_height() -> Result<()> {
     assert!(block_events(&source, HEIGHT).is_err());
     source.0["/block?height=79255002"]["block"]["header"]["height"] = json!(HEIGHT.to_string());
     assert!(block(&source, HEIGHT + 1).is_err());
+    Ok(())
+}
+
+const ROTATION: &str = "25FC1457A5FA640CFF7F2ED15A6600E14B1322DE4C33F47EF45FAC833C3178A9";
+
+#[test]
+fn replay_only_needs_a_new_set_when_the_trusted_commitment_changes() -> Result<()> {
+    // Selected RPC replies from osmosis-rs delegate-79255752.json. This recording
+    // omits both unchanged validator sets and both empty block_results replies.
+    let source = Recording(serde_json::from_str(include_str!(
+        "fixtures/rotation-79255752.json"
+    ))?);
+    let mut follower = Follower::for_replay(
+        OSMOSIS,
+        &source,
+        79_255_752,
+        &hex::decode(ROTATION)?,
+        CONFIG,
+    )?;
+    let first = follower.advance(&source, NOW)?;
+    assert_eq!(first.height, 79_255_753);
+    assert_eq!(first.previous_results(), []);
+    assert_eq!(first.previous_events(), []);
+    assert!(
+        first
+            .last_validators
+            .validators
+            .iter()
+            .all(|v| v.proposer_priority == 0)
+    );
+
+    let mut forged = Recording(source.0.clone());
+    forged.0["/block_results?height=79255753"]["txs_results"][0]["gas_used"] = json!("999");
+    assert!(follower.advance(&forged, NOW).is_err());
+    assert_eq!(follower.trusted_header()?.height, first.height);
+
+    let second = follower.advance(&source, NOW)?;
+    assert_eq!(second.height, 79_255_754);
+    assert_eq!(second.previous_results().len(), 5);
+    assert!(
+        second
+            .previous_results()
+            .iter()
+            .all(|r| r.events.is_empty())
+    );
+    assert_eq!(second.previous_events(), []);
+    assert_eq!(first.last_validators, second.last_validators);
+
+    let mut stale = Recording(source.0.clone());
+    let path = "/validators?height=79255755&page=1&per_page=100";
+    stale.0[path]["validators"] =
+        source.0["/validators?height=79255752&page=1&per_page=100"]["validators"].clone();
+    assert!(follower.advance(&stale, NOW).is_err());
+    assert_eq!(follower.trusted_header()?.height, second.height);
+    let third = follower.advance(&source, NOW)?;
+    assert_eq!(third.height, 79_255_755);
+    assert_eq!(
+        hex::encode_upper(&third.hash),
+        "E221821945D7706032D925FF0878E207B91FFF33CAD524FED066EAEDBA8F2C73"
+    );
+    assert_eq!(third.previous_results(), []);
+    Ok(())
+}
+
+#[test]
+fn replay_still_verifies_every_commit_block_and_consensus_change() -> Result<()> {
+    let source = Recording::load()?;
+    let mut follower =
+        Follower::for_replay(OSMOSIS, &source, HEIGHT, &hex::decode(TRUSTED)?, CONFIG)?;
+    // Missing data cannot advance trust, even on a cache hit.
+    for path in [
+        "/commit?height=79255002",
+        "/block?height=79255002",
+        "/block_results?height=79255001",
+        "/consensus_params?height=79255002",
+    ] {
+        let mut bad = Recording::load()?;
+        bad.0.as_object_mut().context("recording")?.remove(path);
+        assert!(follower.advance(&bad, NOW).is_err());
+        assert_eq!(follower.trusted_header()?.height, HEIGHT);
+    }
+    let mut bad = Recording::load()?;
+    bad.0["/commit?height=79255002"]["signed_header"]["commit"]["signatures"] = json!([]);
+    assert!(follower.advance(&bad, NOW).is_err());
+    assert_eq!(follower.trusted_header()?.height, HEIGHT);
+    let mut good = Recording::load()?;
+    good.0
+        .as_object_mut()
+        .context("recording")?
+        .remove("/validators?height=79255002&page=1&per_page=100");
+    let verified = follower.advance(&good, NOW)?;
+    assert_eq!(verified.previous_results()[0].gas_used, 245_911);
+    assert_eq!(verified.height, HEIGHT + 1);
     Ok(())
 }
