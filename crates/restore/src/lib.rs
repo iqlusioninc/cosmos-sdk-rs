@@ -5,6 +5,7 @@
 //! becomes visible at the requested destination.
 
 pub mod export;
+pub mod sync;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;

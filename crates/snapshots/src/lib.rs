@@ -64,6 +64,53 @@ fn private_directory(destination: &Path, prefix: &str) -> Result<TempDir> {
     Ok(temp)
 }
 
+/// Private staging for an SDK dump written across several calls.
+/// Dropping a pending dump removes its files.
+#[derive(Debug)]
+pub struct PendingDump {
+    temp: TempDir,
+    destination: PathBuf,
+}
+
+impl PendingDump {
+    /// Reserve a private sibling directory for the new dump.
+    ///
+    /// # Errors
+    /// Returns an error for an existing destination or an inaccessible parent.
+    pub fn new(destination: &Path) -> Result<Self> {
+        require_absent(destination)?;
+        Ok(Self {
+            temp: private_directory(destination, ".sdk-dump-")?,
+            destination: destination.to_owned(),
+        })
+    }
+
+    /// The private directory for numbered chunks and the SDK descriptor.
+    #[must_use]
+    pub fn path(&self) -> &Path {
+        self.temp.path()
+    }
+
+    /// Publish a completed dump. The caller is responsible for its contents.
+    ///
+    /// # Errors
+    /// Returns an error if exclusive publication fails, including if a
+    /// competing writer already published a dump at this height.
+    pub fn publish(self) -> Result<()> {
+        publish(self.temp.path(), &self.destination)?;
+        drop(self.temp.keep());
+        Ok(())
+    }
+
+    /// Remove an incomplete dump and report cleanup errors.
+    ///
+    /// # Errors
+    /// Returns an error if the private directory cannot be removed.
+    pub fn discard(self) -> Result<()> {
+        Ok(self.temp.close()?)
+    }
+}
+
 /// Create an SDK dump privately beside its destination. Publish only after
 /// the writer finishes, without replacing a directory that appeared meanwhile.
 ///
@@ -71,11 +118,9 @@ fn private_directory(destination: &Path, prefix: &str) -> Result<TempDir> {
 /// Returns the writer's error or an error creating or publishing the dump.
 /// A failed attempt drops the private directory and leaves the destination alone.
 pub fn write_dump<T>(destination: &Path, write: impl FnOnce(&Path) -> Result<T>) -> Result<T> {
-    require_absent(destination)?;
-    let temp = private_directory(destination, ".sdk-dump-")?;
-    let result = write(temp.path())?;
-    publish(temp.path(), destination)?;
-    drop(temp.keep());
+    let dump = PendingDump::new(destination)?;
+    let result = write(dump.path())?;
+    dump.publish()?;
     Ok(result)
 }
 

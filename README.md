@@ -283,6 +283,20 @@ code reference parser and checked file reader. Cancellation, missing code
 or a conflicting destination leaves the new dump unpublished. Applications
 choose the snapshot directory, retention and network advertisement policy.
 
+The shared state-sync adapter in `cosmos_sdk_restore::sync` lists published
+dumps by height and checks individual chunks before serving them. Validate
+an ABCI `Description` against the selected SDK version, then call
+`Offer::receive` with the directory that holds numbered snapshots.
+Each receiver has a private directory. An out-of-order, incorrectly sized or
+corrupt chunk leaves its cursor unchanged for retries.
+
+Call `Incoming::restore` with the height and app hash obtained from the
+verified chain, the application's store list, a new database path and the
+store options. Only a successful restore permits `Incoming::publish`
+to advertise the dump by height. Publication never overwrites a snapshot
+from another receiver. Applications retain control of database installation,
+peer selection, retries and snapshot retention.
+
 ## Verification
 
 Run `cargo test --locked --workspace` to check the wire vectors and release
