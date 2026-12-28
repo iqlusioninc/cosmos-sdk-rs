@@ -113,6 +113,9 @@ pub const KEY_CLIENT_STORE_PREFIX: &str = "clients";
 pub const KEY_CLIENT_STATE: &str = "clientState";
 /// `KeyConsensusStatePrefix`.
 pub const KEY_CONSENSUS_STATE_PREFIX: &str = "consensusStates";
+/// ICS-03 connection parameters, including the expected block time.
+pub const CONNECTION_PARAMS_KEY: &[u8] = b"connectionParams";
+
 /// `KeyConnectionPrefix`.
 pub const KEY_CONNECTION_PREFIX: &str = "connections";
 /// `KeyChannelEndPrefix`.

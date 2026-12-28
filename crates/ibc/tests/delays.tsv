@@ -1,0 +1,20 @@
+0	0	false	false	0	0	0		ready
+1	0	false	false	0	0	0	t	missing-time
+0	1	false	false	0	0	0	h	missing-height
+1	1	false	true	0	9	64	t	missing-time
+1	1	true	false	554	0	0	th	missing-height
+1	1	true	false	555	0	0	t	time
+5	0	true	false	549	0	0	t	ready
+5	0	true	false	550	0	0	t	ready
+5	0	true	false	551	0	0	t	time
+0	5	false	true	0	9	58	h	ready
+0	5	false	true	0	9	59	h	ready
+0	5	false	true	0	9	60	h	height
+1	1	true	true	555	9	64	t	time
+1	1	true	true	554	9	64	th	height
+1	1	true	true	554	9	63	th	ready
+1	1	true	true	554	8	99	th	ready
+1	1	true	true	554	10	1	th	height
+2	0	true	false	18446744073709551615	0	0	t	ready
+0	2	false	true	0	9	18446744073709551615	h	ready
+2	2	true	true	18446744073709551615	9	18446744073709551615	th	ready
