@@ -305,8 +305,15 @@ port and channel pairs, preserving slashes in the base denomination.
 Both return slices of the input. Applications keep their own protobuf
 types, identifier validation, proof checks and packet handling.
 
-The [Go comparison](conformance/ibc) checks 120 values and 49 transfer paths against the
-Celestia, Gaia and Osmosis module graphs. Select the IBC protocol
+Use the selected release's `packet_bytes` for the JSON committed by ICS-20.
+v8 sorts decoded JSON keys. v10 uses the protobuf field order.
+`transfer::PacketData::marshal_json` also uses field order for middleware
+such as Osmosis's callback hook that rewrites a packet on v8. All paths
+omit empty fields. The input is borrowed and can contain raw Go bytes.
+
+The [Go comparison](conformance/ibc) checks 120 values, 49 transfer paths
+and 44 pairs of JSON encodings against the Celestia, Gaia and Osmosis
+module graphs. Select the IBC protocol
 independently of the SDK release. The crate only handles classic IBC.
 
 ## Coin denominations

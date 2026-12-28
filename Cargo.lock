@@ -283,6 +283,7 @@ version = "0.1.0"
 name = "cosmos-sdk-ibc"
 version = "0.1.0"
 dependencies = [
+ "cosmos-sdk-json",
  "hex",
  "sha2",
 ]

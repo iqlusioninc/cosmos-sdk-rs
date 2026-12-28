@@ -12,5 +12,6 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+cosmos-sdk-json.workspace = true
 hex = { version = "0.4", default-features = false, features = ["alloc"] }
 sha2 = { version = "0.10", default-features = false }

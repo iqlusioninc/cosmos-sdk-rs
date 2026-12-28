@@ -24,6 +24,14 @@ The two v8 graphs reproduce the same trace file. Gaia has its own v10
 file because v10 also treats client identifiers as hops. This changes
 which components are stored as the base in 15 cases.
 
+The packet files have 44 cases apiece. The first five columns contain
+the raw bytes of denom, amount, sender, receiver and memo in hex. The
+last two contain the hex output of `GetBytes` and direct `json.Marshal`.
+The comparison uses Go 1.26.10 for Celestia and Osmosis and 1.26.11 for
+Gaia, with `GOEXPERIMENT=nojsonv2`. JSON v2 writes a literal replacement
+character where the original encoder emits an escape for an invalid byte.
+Changing this setting alters four fixture rows per release.
+
 ```sh
 bash conformance/ibc/compare.sh \
     ../celestia-rs/conformance/v11-oracle ../osmosis ../gaia
