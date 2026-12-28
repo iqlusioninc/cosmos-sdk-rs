@@ -133,6 +133,13 @@ end for an empty or all-`0xff` prefix. For an inclusive last key,
 `inclusive_end` appends one zero byte. Using the latter for an exact key
 keeps its longer extensions out of the range.
 
+For an existing bank balance, `cosmos_sdk_coins::bank::BalanceCodec`
+reads a decimal amount or an older serialized Coin. The key determines
+the denomination. Celestia and Gaia use the compatible keeper parser.
+Osmosis replay checks the exact decimal and protobuf encodings before
+accepting a recorded value. Missing keys, proof errors and transaction
+amounts stay separate from that fallback.
+
 Account keys use the raw address as the terminal field. Updating the
 account also rewrites its `accountNumber` index. Staking stores the list of
 validator updates even when that list is empty. Rewriting a value affects
