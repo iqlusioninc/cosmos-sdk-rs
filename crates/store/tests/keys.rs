@@ -143,6 +143,10 @@ fn queue_keys_preserve_sdk_field_order() {
         [0x35, 1, 3, 2, 9, 8, 1, 4]
     );
     assert_eq!(
+        staking::receiving_redelegations(OWNER, dst),
+        [0x36, 1, 4, 2, 9, 8]
+    );
+    assert_eq!(
         staking::redelegation_by_destination(OWNER, src, dst),
         [0x36, 1, 4, 2, 9, 8, 1, 3]
     );

@@ -470,12 +470,19 @@ meter the scan, load the bond denomination once after the scan, and
 convert shares with `ExchangeRate::tokens_from_shares` before taking
 the integer part. The decimal rounding can change that integer.
 
+For a single delegation, the shared query reads the primary record,
+validator, bond denomination, incoming redelegation index and rewards in
+wasmd order. A missing primary record returns an empty object. A live
+incoming redelegation makes the entire balance unavailable for another
+move. Applications calculate rewards on a discarded state branch.
+
 Run `bash conformance/wasmd/staking/generate.sh ../osmosis ../gaia`
 to compare v0.54.12 and v0.60.11. Each input line gives a hex account,
 a denomination and a list of operator, tokens, total shares and delegated
 shares. Share values use the SDK's 18-place scaled integers. The final
-line uses the six validator positions held by a contract at Osmosis
-height 79,258,586.
+line of the list cases uses six validator positions at Osmosis height
+79,258,586. Single-position cases also supply the incoming redelegation
+flag and the decimal rewards from the distribution keeper.
 
 ## Compiled Wasm modules
 
