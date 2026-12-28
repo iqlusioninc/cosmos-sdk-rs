@@ -105,3 +105,37 @@ fn unlimited_overflow_preserves_rust_replay_policy() -> Result<(), ChargeError> 
     assert!(!meter.is_out_of_gas());
     Ok(())
 }
+
+#[test]
+fn deferred_charge_replaces_the_recovery_point_and_keeps_later_usage() {
+    let mut meter = TransactionGas::new(10);
+    assert_eq!(meter.charge_on_unwind(13, "early"), None);
+    assert_eq!(meter.consumed(), 0);
+    assert!(meter.consume(13, "read").is_err());
+    assert!(meter.consume(1_000, "later").is_err());
+    assert_eq!(meter.charge_on_unwind(13, "defer"), Some(26));
+    assert_eq!(meter.first_out_of_gas(), Some(("defer", 26)));
+    assert_eq!(meter.consumed(), 1_013);
+    meter.rewind_to_first_out_of_gas();
+    assert_eq!(meter.consumed(), 26);
+    assert_eq!(meter.charge_on_unwind(7, "outer"), Some(33));
+    assert_eq!(meter.consumed(), 33);
+    assert_eq!(meter.first_out_of_gas(), Some(("outer", 33)));
+    assert_eq!(meter.consumed_to_limit(), 10);
+    assert_eq!(meter.charge_on_unwind(Gas::MAX, "large"), Some(Gas::MAX));
+    assert_eq!(meter.consumed(), Gas::MAX);
+    assert_eq!(meter.first_out_of_gas(), Some(("large", Gas::MAX)));
+    assert!(meter.consume(0, "after").is_err());
+    assert_eq!(meter.first_out_of_gas(), Some(("large", Gas::MAX)));
+}
+
+#[test]
+fn deferred_charge_requires_a_limit_failure() {
+    for mut meter in [TransactionGas::infinite(), TransactionGas::new(Gas::MAX)] {
+        assert_eq!(meter.consume(Gas::MAX, "full"), Ok(()));
+        assert_eq!(meter.charge_on_unwind(1, "early"), None);
+        assert_eq!(meter.consume(1, "overflow"), Err(ChargeError::Overflow));
+        assert_eq!(meter.charge_on_unwind(1, "overflowed"), None);
+        assert_eq!(meter.first_out_of_gas(), None);
+    }
+}
