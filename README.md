@@ -529,6 +529,12 @@ time with adjacent consensus states, classify updates after pruning and
 produce ordered metadata writes. The application verifies the header,
 loads the neighbors and handles conflicts at occupied heights.
 
+For a pruning update, load the oldest consensus state. If its trusting
+period has elapsed, including at the deadline, remove its records in
+`ConsensusKeys::deletion_order`. Test for a duplicate after removing
+those keys. The [Go traces](crates/ibc/tests/pruning.tsv) cover both
+a duplicate of the removed state and an update at a later height.
+
 The `acknowledgement` module encodes classic result and error bytes before
 `packet::commit_acknowledgement`. The application chooses whether its
 ABCI error acknowledgement carries just a code or both codespace and

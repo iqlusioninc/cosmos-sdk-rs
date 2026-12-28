@@ -1,7 +1,9 @@
 //! Consensus history and store keys for the ICS-07 Tendermint light client.
 
 mod delay;
+mod pruning;
 pub use delay::{Delay, DelayError};
+pub use pruning::{ConsensusKeys, is_expired};
 
 use crate::Height;
 use alloc::{format, vec::Vec};
