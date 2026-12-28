@@ -1,6 +1,10 @@
 //! Staking keys shared by vote and reward processing. An address field
 //! includes its SDK length byte. A raw address omits that byte.
 
+mod redelegate;
+
+pub use redelegate::{RedelegationSource, RedelegationTiming, redelegation_timing};
+
 use alloc::string::ToString;
 use alloc::vec::Vec;
 use cosmos_sdk_version::StoreLayout;

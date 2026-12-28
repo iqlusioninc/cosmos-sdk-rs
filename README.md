@@ -268,6 +268,21 @@ and breaks ties by consensus address. The staking comparison exercises
 nine retention cases per Go keeper, including a shorter window, gaps,
 equal powers, height zero and disabled history.
 
+### Redelegation timing
+
+After redeeming the source shares, read the validator again and pass its
+status to `cosmos_sdk_store::staking::redelegation_timing`. A bonded source
+starts a new wait. An unbonding source keeps its deadline and height. An
+unbonded source completes immediately with Go's zero timestamp.
+
+If the withdrawal removed the source validator, the SDK release determines
+the result. Celestia's v0.46 fork starts a new wait, newer Celestia and
+Osmosis return the missing-validator error, and Gaia's v0.53.9 completes
+immediately. The helper preserves the keeper's duration parameter read
+because it affects gas. The staking conformance tests call
+`BeginRedelegation` in every supported Go module and compare the read,
+response time and entry height.
+
 ## Vesting accounts
 
 `cosmos_sdk_coins::vesting::Schedule` evaluates continuous, delayed,
