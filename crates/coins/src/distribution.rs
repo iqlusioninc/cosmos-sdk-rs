@@ -1,12 +1,14 @@
-//! Common voting-power arithmetic from the SDK distribution keeper.
+//! Validator allocations, reward periods and delegation withdrawals.
 //!
 //! The caller supplies the tax and total voting power, looks up validators
 //! in commit order and sends the undistributed remainder to the community
 //! pool. A zero-power commit goes directly to that pool.
 
+mod payout;
 mod period;
 mod reference;
 
+pub use payout::{Payment, Settlement, Split, Trigger, Withdrawal, split_commission, withdrawal};
 pub use period::{Period, PeriodError, requires_history};
 pub use reference::{ReferenceError, acquire_reference, release_reference};
 

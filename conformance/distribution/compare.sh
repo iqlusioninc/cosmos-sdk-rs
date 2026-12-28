@@ -8,15 +8,18 @@ for project in "${sdk_projects[@]}"; do
     sdk_module "$project" "$work" "$@"
     cp "$root/conformance/distribution/main.go" "$work/"
     cp "$root/conformance/distribution/$keeper" "$work/"
+    cp "$root/conformance/distribution/${keeper%keeper.go}payout.go" "$work/"
     (
         cd "$work"
-        go run -p 3 -mod=readonly main.go keeper.go >keeper.tsv
+        go run -p 3 -mod=readonly main.go keeper.go payout.go >keeper.tsv
         head -n 25 keeper.tsv >periods.tsv
-        tail -n +26 keeper.tsv >references.tsv
+        sed -n '26,30p' keeper.tsv >references.tsv
+        tail -n +31 keeper.tsv >payouts.tsv
+        test "$(wc -l <payouts.tsv)" -eq 12
         test "$(wc -l <references.tsv)" -eq 5
     )
     test "$(wc -l <"$work/periods.tsv")" -eq 25
-    echo "$version produced 25 period changes and 5 reference changes"
+    echo "$version produced 25 period changes, 5 reference changes and 12 withdrawals"
 done
 v=target/distribution-vectors
 for project in legacy v4 v5 v6 v7 v8 v9; do
@@ -42,3 +45,22 @@ done
 paste "$v/osmosis/references.tsv" "$v/gaia/references.tsv" |
     awk -F '\t' 'BEGIN { OFS="\t" } NF!=6 || $1!=$4 { exit 1 } { print $1,$2,($3=="" ? "-" : $3),$5,($6=="" ? "-" : $6) }' >"$v/references.tsv"
 cmp "$v/references.tsv" crates/coins/tests/fixtures/references.tsv
+
+# The public response and decimal amounts agree. Modern Celestia defers
+# hook transfers. Gaia credits nonempty change before debiting outstanding.
+for project in v4 v5 v6 v7 v8 v9; do
+    cmp "$v/$project/payouts.tsv" "$v/celestia/payouts.tsv"
+done
+cmp "$v/legacy/payouts.tsv" "$v/osmosis/payouts.tsv"
+paste "$v/osmosis/payouts.tsv" "$v/celestia/payouts.tsv" "$v/gaia/payouts.tsv" |
+    awk -F '\t' '
+    BEGIN { OFS="\t" }
+    NF!=33 { exit 1 }
+    {
+        for (i=1; i<=10; i++) {
+            if (i==8) continue
+            if ($i!=$(i+11) || $i!=$(i+22)) exit 1
+        }
+        print $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$19,$22,$30,$33
+    }' >"$v/payouts.tsv"
+cmp "$v/payouts.tsv" crates/coins/tests/fixtures/payouts.tsv

@@ -1,0 +1,88 @@
+package main
+
+import (
+	"github.com/cosmos/cosmos-sdk/codec"
+	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
+	store "github.com/cosmos/cosmos-sdk/store/types"
+	sdk "github.com/cosmos/cosmos-sdk/types"
+	"github.com/cosmos/cosmos-sdk/x/distribution/keeper"
+	distr "github.com/cosmos/cosmos-sdk/x/distribution/types"
+	"github.com/cosmos/cosmos-sdk/x/params/types"
+	staking "github.com/cosmos/cosmos-sdk/x/staking/types"
+	"github.com/tendermint/tendermint/libs/log"
+)
+
+type noSlashes struct{ store.Iterator }
+
+func (noSlashes) Valid() bool                              { return false }
+func (noSlashes) Close() error                             { return nil }
+func (noSlashes) Error() error                             { return nil }
+func (r recording) Has(k []byte) bool                      { return r.get(k) != nil }
+func (r recording) Iterator([]byte, []byte) store.Iterator { return noSlashes{} }
+
+type payoutBank struct {
+	distr.BankKeeper
+	paid sdk.Coins
+}
+
+func (b *payoutBank) BlockedAddr(sdk.AccAddress) bool { return false }
+func (b *payoutBank) SendCoinsFromModuleToAccount(_ sdk.Context, sender string, to sdk.AccAddress, amount sdk.Coins) error {
+	if sender != "distribution" || !to.Equals(sdk.AccAddress(make([]byte, 20))) {
+		panic("unexpected payout")
+	}
+	b.paid = b.paid.Add(amount...)
+	return nil
+}
+
+type stakingView struct {
+	validators
+	val staking.Validator
+	del staking.Delegation
+}
+
+func (s stakingView) Validator(sdk.Context, sdk.ValAddress) staking.ValidatorI { return s.val }
+func (s stakingView) Delegation(sdk.Context, sdk.AccAddress, sdk.ValAddress) staking.DelegationI {
+	return s.del
+}
+
+func withdraw(c payoutCase) payout {
+	t := &trace{data: make(map[string][]byte)}
+	op := sdk.ValAddress(make([]byte, 20))
+	owner := sdk.AccAddress(make([]byte, 20))
+	one := sdk.OneDec()
+	val := staking.Validator{OperatorAddress: op.String(), Tokens: sdk.NewInt(1), DelegatorShares: one}
+	val.Commission.Rate = coins(c.rate)[0].Amount
+	d := staking.Delegation{DelegatorAddress: owner.String(), ValidatorAddress: op.String(), Shares: one}
+	bank := &payoutBank{}
+	st := stakingView{val: val, del: d}
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	ctx := sdk.Context{}.WithBlockHeight(2).WithEventManager(sdk.NewEventManager()).WithLogger(log.NewNopLogger())
+	ctx = ctx.WithMultiStore(stores{kv: recording{trace: t}}).WithGasMeter(store.NewInfiniteGasMeter())
+	key := store.NewKVStoreKey("distribution")
+	ps := types.NewSubspace(cdc, codec.NewLegacyAmino(), key, store.NewTransientStoreKey("transient"), "distribution")
+	k := keeper.NewKeeper(cdc, key, ps, accounts{}, bank, st, "fee_collector")
+	k.SetFeePool(ctx, distr.FeePool{})
+	k.SetValidatorCurrentRewards(ctx, op, distr.NewValidatorCurrentRewards(nil, 1))
+	k.SetValidatorHistoricalRewards(ctx, op, 0, distr.NewValidatorHistoricalRewards(nil, 2))
+	k.SetValidatorOutstandingRewards(ctx, op, distr.ValidatorOutstandingRewards{})
+	k.SetValidatorAccumulatedCommission(ctx, op, distr.ValidatorAccumulatedCommission{})
+	k.SetDelegatorStartingInfo(ctx, op, owner, distr.NewDelegatorStartingInfo(0, one, 1))
+	k.AllocateTokensToValidator(ctx, val, coins(c.amount))
+	comm := k.GetValidatorAccumulatedCommission(ctx, op)
+	current := k.GetValidatorCurrentRewards(ctx, op)
+	if c.cap != "" {
+		k.SetValidatorOutstandingRewards(ctx, op, distr.ValidatorOutstandingRewards{Rewards: coins(c.cap)})
+	}
+	t.writes = nil
+	var paid sdk.Coins
+	if c.hook {
+		check(k.Hooks().BeforeDelegationSharesModified(ctx, owner, op))
+	} else {
+		result, err := k.WithdrawDelegationRewards(ctx, owner, op)
+		check(err)
+		paid = result
+	}
+	pool := k.GetFeePool(ctx)
+	left := k.GetValidatorOutstandingRewardsCoins(ctx, op)
+	return payout{commission: comm.Commission.String(), shared: current.Rewards.String(), paid: paid.String(), sent: bank.paid.String(), remaining: left.String(), pool: pool.CommunityPool.String(), writes: t.writes}
+}
