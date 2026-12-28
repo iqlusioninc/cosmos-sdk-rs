@@ -16,12 +16,13 @@ for project in celestia osmosis gaia; do
     work="$root/target/ibc-vectors/$project"
     mkdir -p "$work"
     cp "$dir/go.mod" "$dir/go.sum" "$work/"
-    cp "$root/conformance/ibc/"{main,history}.go "$work/"
+    cp "$root/conformance/ibc/"{main,history,delay}.go "$work/"
     if [[ $project == gaia ]]; then
-        sed -i 's|ibc-go/v8/|ibc-go/v10/|g;s/transfer.DenomTraceKey/transfer.DenomKey/g;s/CommitPacket(nil, p)/CommitPacket(p)/;s/d.BaseDenom/d.Base/g;s/d.GetFullDenomPath()/d.Path()/g' "$work/main.go" "$work/history.go"
+        sed -i 's|ibc-go/v8/|ibc-go/v10/|g;s/transfer.DenomTraceKey/transfer.DenomKey/g;s/CommitPacket(nil, p)/CommitPacket(p)/;s/d.BaseDenom/d.Base/g;s/d.GetFullDenomPath()/d.Path()/g' "$work/main.go" "$work/history.go" "$work/delay.go"
     fi
     version=8
     if [[ $project == gaia ]]; then version=10; fi
+    cp "$root/conformance/ibc/v$version/delay.go" "$work/delay_client.go"
     cp "$root/conformance/ibc/v$version/receive.go" "$work/"
     (
         cd "$work"
@@ -49,7 +50,8 @@ for project in celestia osmosis gaia; do
         test "$(wc -l <amount.tsv)" -eq 6
         cmp "$root/crates/ibc/tests/amount-v$version.tsv" amount.tsv
     )
-    (cd "$work" && go build -p 4 -mod=readonly -o vectors main.go receive.go history.go &&
+    (cd "$work" && go build -p 4 -mod=readonly -o vectors main.go receive.go history.go delay.go delay_client.go &&
+        ./vectors delays >delays.tsv &&
         ./vectors identifiers >identifiers.tsv &&
         ./vectors history >history.tsv &&
         ./vectors receive >receive.tsv &&
@@ -80,6 +82,8 @@ for project in celestia osmosis gaia; do
     cmp "$root/crates/ibc/tests/identifiers-v$version.tsv" "$work/identifiers.tsv"
     cmp "$root/crates/ibc/tests/send-v$version.tsv" "$work/send.tsv"
     cmp "$root/crates/ibc/tests/history.tsv" "$work/history.tsv"
+    test "$(wc -l <"$work/delays.tsv")" -eq 20
+    cmp "$root/crates/ibc/tests/delays.tsv" "$work/delays.tsv"
     echo "$project matches"
 done
 for project in celestia osmosis gaia; do

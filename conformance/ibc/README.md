@@ -70,6 +70,21 @@ The fixtures include malformed inputs to compare parsing in isolation.
 The keeper validates packet fields and the application decides whether
 to accept a packet before any balances change.
 
+## Packet delay
+
+For each of 20 inputs, `delay.go` invokes both Tendermint packet
+verification methods. The v8 adapters call the client state directly.
+Gaia's v10 adapter opens the client store through its light client module.
+
+The fixture records time and block periods, the two availability flags,
+the processing timestamp and height, the metadata reads and the outcome.
+A read of the time contributes `t` and a read of the height contributes
+`h`. The host is at height 9-64 and time 555 nanoseconds. The probe
+passes no packet path. Reaching the path type check records `ready`,
+which means only that the delay has elapsed. No packet is accepted.
+The comparison rejects any disagreement between the two methods or
+among the three releases.
+
 ## Tendermint history
 
 For each release, `history.go` starts with consensus states at heights 5-10

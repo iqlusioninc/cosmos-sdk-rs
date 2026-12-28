@@ -46,6 +46,10 @@ func identifierRows() {
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "delays" {
+		delayRows()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "identifiers" {
 		identifierRows()
 		return

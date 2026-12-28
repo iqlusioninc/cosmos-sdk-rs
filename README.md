@@ -516,6 +516,14 @@ bytes in v8 and four in v10. Both accept port IDs of 2 to 128 bytes,
 including remote contract ports. The application must also match both
 counterparty identifiers against the channel and verify the proof.
 
+`tendermint::Delay` checks the time and block periods on packet proofs.
+The time check runs first and each zero period skips its own store read.
+The caller supplies processing metadata for the remote proof height and
+the current height of the local chain. Equality at either bound is valid.
+Both membership and non-membership checks in the three ibc-go builds
+produce the [same metadata reads and delay outcomes](crates/ibc/tests/delays.tsv).
+The proof itself still needs verification after the delay has elapsed.
+
 For ICS-20, `IbcGo::V8.parse_denom` splits off
 port and channel pairs, preserving slashes in the base denomination.
 `IbcGo::V10` also recognizes client IDs such as `08-wasm-1369`.
