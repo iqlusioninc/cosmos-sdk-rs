@@ -140,6 +140,13 @@ Osmosis replay checks the exact decimal and protobuf encodings before
 accepting a recorded value. Missing keys, proof errors and transaction
 amounts stay separate from that fallback.
 
+`cosmos_sdk_coins::bank::multi_send` drives the single-input keeper in the
+order of the selected SDK. Osmosis runs every output's hooks before the
+debit. Celestia credits each output before looking up its account. Gaia's
+upstream SDK prepares all recipients before the debit. Applications supply
+the cache, events and hooks, validate totals and enforce recipient limits.
+The first error stops the operation, so the caller can discard the cache.
+
 Account keys use the raw address as the terminal field. Updating the
 account also rewrites its `accountNumber` index. Staking stores the list of
 validator updates even when that list is empty. Rewriting a value affects

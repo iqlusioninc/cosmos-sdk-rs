@@ -258,6 +258,7 @@ name = "cosmos-sdk-coins"
 version = "0.1.0"
 dependencies = [
  "cosmos-sdk-math",
+ "cosmos-sdk-version",
  "prost",
 ]
 

@@ -1,6 +1,12 @@
+//! Bank keeper operations and balance compatibility.
+//!
 //! Bank balance values across the SDK's change from a serialized Coin
 //! to a plain integer. The denomination for the returned amount comes
 //! from the store key. Only stored balances allow a legacy Coin.
+
+mod multisend;
+
+pub use multisend::{MultiSendStep, RecipientText, multi_send};
 
 use core::fmt;
 use cosmos_sdk_math::{Int, MathError};
