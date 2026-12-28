@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	crypto "github.com/cosmos/cosmos-sdk/crypto/codec"
 	"time"
 
 	"cosmossdk.io/core/address"
@@ -22,14 +23,21 @@ var decimal = math.LegacyMustNewDecFromStr
 
 func (accounts) AddressCodec() address.Codec { return addr.NewBech32Codec("cosmos") }
 
+type powers struct {
+	store.Iterator
+	keys [][]byte
+	pos  int
+}
 type memory struct {
+	trace *[]string
+	keys  [][]byte
 	store.KVStore
 	data   map[string][]byte
 	writes *[]string
 }
 
 func (m memory) OpenKVStore(context.Context) store.KVStore { return m }
-func (m memory) Get(key []byte) ([]byte, error)            { return m.data[string(key)], nil }
+func (m memory) Get(key []byte) ([]byte, error)            { m.note("get", key); return m.data[string(key)], nil }
 func (m memory) Set(key, value []byte) error               { m.record(key, value); return nil }
 
 func check(v staking.Validator, d staking.Delegation, n int64) (math.LegacyDec, error) {
@@ -75,7 +83,7 @@ func unbond() {
 	}
 }
 
-func (m memory) Delete(key []byte) error { delete(m.data, string(key)); return nil }
+func (m memory) Delete(key []byte) error { m.note("del", key); delete(m.data, string(key)); return nil }
 
 func cancel(q request, v staking.Validator, u staking.UnbondingDelegation, msg staking.MsgCancelUnbondingDelegation) ([]staking.UnbondingDelegationEntry, error) {
 	ctx := sdk.Context{}.WithBlockTime(deadline(q.nanos)).WithEventManager(sdk.NewEventManager())
@@ -99,4 +107,22 @@ func cancel(q request, v staking.Validator, u staking.UnbondingDelegation, msg s
 		panic(err)
 	}
 	return updated.Entries, nil
+}
+
+func (m memory) Iterator(start, end []byte) (store.Iterator, error) { return m.last(start, end), nil }
+func (m memory) track(height int64, keep uint32, validators []staking.Validator) {
+	registry := codectypes.NewInterfaceRegistry()
+	crypto.RegisterInterfaces(registry)
+	cdc := codec.NewProtoCodec(registry)
+	cfg := staking.DefaultParams()
+	cfg.HistoricalEntries = keep
+	ctx := sdk.Context{}.WithBlockHeight(height)
+
+	k := keeper.NewKeeper(cdc, m, accounts{}, nil, owner.String(),
+		addr.NewBech32Codec("cosmosvaloper"), addr.NewBech32Codec("cosmosvalcons"))
+	must(k.SetParams(ctx, cfg))
+	for _, v := range validators {
+		must(k.SetValidator(ctx, v))
+	}
+	must(k.TrackHistoricalInfo(ctx))
 }

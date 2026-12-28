@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"github.com/cosmos/cosmos-sdk/codec"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
+	crypto "github.com/cosmos/cosmos-sdk/crypto/codec"
 	store "github.com/cosmos/cosmos-sdk/store/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	params "github.com/cosmos/cosmos-sdk/x/params/types"
@@ -15,13 +16,20 @@ import (
 var number = sdk.NewInt
 var decimal = sdk.MustNewDecFromStr
 
+type powers struct {
+	store.Iterator
+	keys [][]byte
+	pos  int
+}
 type memory struct {
+	trace *[]string
+	keys  [][]byte
 	store.KVStore
 	data   map[string][]byte
 	writes *[]string
 }
 
-func (m memory) Get(key []byte) []byte { return m.data[string(key)] }
+func (m memory) Get(key []byte) []byte { m.note("get", key); return m.data[string(key)] }
 func (m memory) Set(key, value []byte) { m.record(key, value) }
 
 type stores struct {
@@ -71,7 +79,7 @@ func unbond() {
 	}
 }
 
-func (m memory) Delete(key []byte)   { delete(m.data, string(key)) }
+func (m memory) Delete(key []byte)   { m.note("del", key); delete(m.data, string(key)) }
 func (m memory) Has(key []byte) bool { _, ok := m.data[string(key)]; return ok }
 
 func cancel(q request, v staking.Validator, u staking.UnbondingDelegation, msg staking.MsgCancelUnbondingDelegation) ([]staking.UnbondingDelegationEntry, error) {
@@ -89,4 +97,24 @@ func cancel(q request, v staking.Validator, u staking.UnbondingDelegation, msg s
 	}
 	updated, _ := k.GetUnbondingDelegation(ctx, owner, val)
 	return updated.Entries, nil
+}
+
+func (m memory) Iterator(start, end []byte) store.Iterator { return m.last(start, end) }
+func (m memory) track(height int64, keep uint32, validators []staking.Validator) {
+	registry := codectypes.NewInterfaceRegistry()
+	crypto.RegisterInterfaces(registry)
+	cdc := codec.NewProtoCodec(registry)
+	cfg := staking.DefaultParams()
+	cfg.HistoricalEntries = keep
+	ctx := sdk.Context{}.WithBlockHeight(height)
+
+	ctx = ctx.WithMultiStore(stores{kv: m, transient: memory{data: make(map[string][]byte)}}).WithGasMeter(store.NewInfiniteGasMeter())
+	key := store.NewKVStoreKey("staking")
+	ps := params.NewSubspace(cdc, codec.NewLegacyAmino(), key, store.NewTransientStoreKey("t"), "staking")
+	k := keeper.NewKeeper(cdc, key, accounts{}, nil, ps)
+	k.SetParams(ctx, cfg)
+	for _, v := range validators {
+		k.SetValidator(ctx, v)
+	}
+	k.TrackHistoricalInfo(ctx)
 }
