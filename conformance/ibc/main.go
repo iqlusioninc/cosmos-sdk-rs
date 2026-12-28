@@ -18,6 +18,15 @@ import (
 )
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "receive" {
+		for _, raw := range traceInputs() {
+			receive(raw, "channel-0", "channel-12")
+			receive(raw, "08-wasm-1369", "channel-12")
+		}
+		receive("transfer/channel-8/transfer/channel-212/ucrbrus", "channel-8", "channel-122")
+		receive("transfer/channel-0/transfer/channel-0/uatom", "channel-0", "channel-0")
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "prefix" {
 		fmt.Printf("%x", transfer.DenomTraceKey)
 		return
@@ -71,7 +80,7 @@ func main() {
 
 // The same inputs exercise the two transfer path grammars. Keep the
 // original base denomination intact, including slashes and empty parts.
-func traceRows() {
+func traceInputs() []string {
 	denoms := []string{
 		"", "/", "//", "uosmo", "gamm/pool/1", "factory/osmo1example/sub/denom",
 		"transfer/channel-0", "transfer/channel-0/", "transfer/channel-0/uatom",
@@ -95,7 +104,11 @@ func traceRows() {
 	} {
 		denoms = append(denoms, "p/"+id+"/coin")
 	}
-	for _, raw := range denoms {
+	return denoms
+}
+
+func traceRows() {
+	for _, raw := range traceInputs() {
 		d := transfer.ParseDenomTrace(raw)
 		fmt.Printf("%s\t%s\t%s\t%s\t%t\t%t\n", raw, d.BaseDenom, d.GetFullDenomPath(), d.IBCDenom(),
 			transfer.ReceiverChainIsSource("transfer", "channel-0", raw),

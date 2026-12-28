@@ -357,6 +357,12 @@ module graphs. Another 66 cases check receiver and memo limits with `transfer::v
 Select the IBC protocol
 independently of the SDK release. The crate only handles classic IBC.
 
+For an incoming classic transfer, `IbcGo::receive_denom` returns the
+local denomination and selects voucher minting or a release from channel
+escrow. A return removes exactly one hop. Other hops can remain, so the
+local bank name can still be a voucher. The v8 keeper adjusts the wire
+string before parsing. The v10 keeper edits an already parsed trace.
+
 ## Coin denominations
 
 `cosmos-sdk-types` checks each denomination and its position in a sorted

@@ -56,3 +56,16 @@ lengths and a final byte spanning all 256 values. The columns are the
 hex-encoded input, success or error, and the hex-encoded return value
 or error text. The comparison also checks the v8 `DenomTraceKey` and
 v10 `DenomKey` prefixes directly from each Go build.
+
+## Receiving transfers
+
+The driver compares 100 inbound denominations against the IBC-Go
+transfer helpers in each graph. Each row of the receipt fixtures gives
+the source channel, destination channel, packet denomination, local
+base, full local path, bank denomination and return flag. Both ports are
+`transfer`. The v8 helper changes the string before parsing. The v10
+helper first extracts the structured denomination and edits its hops.
+
+The fixtures include malformed inputs to compare parsing in isolation.
+The keeper validates packet fields and the application decides whether
+to accept a packet before any balances change.

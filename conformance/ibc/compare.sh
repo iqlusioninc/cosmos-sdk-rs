@@ -20,7 +20,11 @@ for project in celestia osmosis gaia; do
     if [[ $project == gaia ]]; then
         sed -i 's|ibc-go/v8/|ibc-go/v10/|g;s/transfer.DenomTraceKey/transfer.DenomKey/g;s/CommitPacket(nil, p)/CommitPacket(p)/;s/d.BaseDenom/d.Base/g;s/d.GetFullDenomPath()/d.Path()/g' "$work/main.go"
     fi
-    (cd "$work" && go build -p 4 -mod=readonly -o vectors main.go &&
+    version=8
+    if [[ $project == gaia ]]; then version=10; fi
+    cp "$root/conformance/ibc/v$version/receive.go" "$work/"
+    (cd "$work" && go build -p 4 -mod=readonly -o vectors main.go receive.go &&
+        ./vectors receive >receive.tsv &&
         ./vectors >vectors.tsv && ./vectors traces >traces.tsv && ./vectors packets >packets.tsv &&
         ./vectors destinations >destinations.tsv &&
         ./vectors hashes >hashes.tsv && ./vectors prefix >prefix.txt)
@@ -30,8 +34,7 @@ for project in celestia osmosis gaia; do
     cmp "$root/crates/ibc/tests/destinations.tsv" "$work/destinations.tsv"
     test "$(wc -l <"$work/hashes.tsv")" -eq 274
     cmp "$root/crates/ibc/tests/hashes.tsv" "$work/hashes.tsv"
-    version=8
-    if [[ $project == gaia ]]; then version=10; fi
+    test "$(wc -l <"$work/receive.tsv")" -eq 100
     prefix=02
     if [[ $version == 10 ]]; then prefix=03; fi
     test "$(cat "$work/prefix.txt")" = "$prefix"
@@ -40,4 +43,9 @@ for project in celestia osmosis gaia; do
     test "$(wc -l <"$work/vectors.tsv")" -eq 120
     cmp "$root/target/ibc-vectors/celestia/vectors.tsv" "$work/vectors.tsv"
     echo "$project matches"
+done
+for project in celestia osmosis gaia; do
+    version=8
+    if [[ $project == gaia ]]; then version=10; fi
+    cmp "$root/crates/ibc/tests/receive-v$version.tsv" "$root/target/ibc-vectors/$project/receive.tsv"
 done

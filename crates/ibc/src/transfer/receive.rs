@@ -1,0 +1,102 @@
+//! Inbound ICS-20 denomination handling in the two keeper releases.
+
+use alloc::{format, string::String};
+
+use super::{Trace, ibc_denom, strip_source_prefix};
+use crate::IbcGo;
+
+/// Bank operation selected by a received packet.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReceiveAction {
+    /// Credit new vouchers and increase their local supply.
+    Mint,
+    /// Send existing tokens from the destination channel's escrow account.
+    Unescrow,
+}
+
+/// The denomination after crossing this hop, before any bank operations.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ReceivedDenom {
+    /// How the receiving chain should credit the amount.
+    pub action: ReceiveAction,
+    /// The local trace, with no trailing slash.
+    pub path: String,
+    /// Base denomination, including any embedded slashes.
+    pub base: String,
+}
+
+impl ReceivedDenom {
+    /// Inspect the local path without parsing the wire denomination again.
+    #[must_use]
+    pub fn trace(&self) -> Trace<'_> {
+        Trace {
+            path: &self.path,
+            base: &self.base,
+        }
+    }
+
+    /// Local bank name. A return can still be a voucher for an earlier hop.
+    #[must_use]
+    pub fn bank_denom(&self) -> String {
+        ibc_denom(&self.path, &self.base)
+    }
+}
+
+impl IbcGo {
+    /// Convert the wire denomination for a received classic transfer.
+    ///
+    /// Supply the source and destination (port, channel) pairs from the
+    /// packet. The caller validates identifiers, the transfer data and
+    /// receiver, and applies the bank writes for the selected action.
+    #[must_use]
+    pub fn receive_denom(
+        self,
+        source: (&str, &str),
+        destination: (&str, &str),
+        raw: &str,
+    ) -> ReceivedDenom {
+        match self {
+            Self::V8 => {
+                // v8 changes the string before parsing. Removing the
+                // prefix can change whether the last pair is a hop.
+                let (port, channel) = source;
+                let local;
+                let (action, value) = if let Some(rest) = strip_source_prefix(port, channel, raw) {
+                    (ReceiveAction::Unescrow, rest)
+                } else {
+                    let (port, channel) = destination;
+                    local = format!("{port}/{channel}/{raw}");
+                    (ReceiveAction::Mint, local.as_str())
+                };
+                let trace = self.parse_denom(value);
+                ReceivedDenom {
+                    action,
+                    path: trace.path.into(),
+                    base: trace.base.into(),
+                }
+            }
+            Self::V10 => {
+                // v10 decodes the packet into a structured denomination
+                // first. Never reinterpret its base after editing the path.
+                let trace = self.parse_denom(raw);
+                let (action, path) = if trace.hops().next() == Some(source) {
+                    let rest = trace.path.splitn(3, '/').nth(2).unwrap_or_default();
+                    (ReceiveAction::Unescrow, rest.into())
+                } else {
+                    let (port, channel) = destination;
+                    let mut path = format!("{port}/{channel}");
+                    if !trace.path.is_empty() {
+                        path.push('/');
+                        path.push_str(trace.path);
+                    }
+                    (ReceiveAction::Mint, path)
+                };
+                ReceivedDenom {
+                    action,
+                    path,
+                    base: trace.base.into(),
+                }
+            }
+        }
+    }
+}
