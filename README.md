@@ -192,6 +192,16 @@ allocating a concatenated buffer. Applications handle address presentation.
 
 ## Numeric operations
 
+`cosmos-sdk-math` supplies the SDK's `Int`, `Uint` and `LegacyDec` types.
+They accept Go's protobuf custom type encodings and serialize as strings
+in JSON. Fallible arithmetic returns a `MathError`. The checked division
+error displays as `divide by zero`. Use `panic_message()` for the underlying
+Go integer panic text in an application that reports a recovered panic.
+
+The [Go fixture generator](https://github.com/celestiaorg/celestia-rs/tree/72a72f81466eddf1e15832c422040ae2e82bb297/conformance/mathvectors)
+uses `cosmossdk.io/math` v1.5.3. The conformance test reads a gzip copy of
+its vectors. Property tests check rounding against exact integer arithmetic.
+
 `cosmos-sdk-math` scans signed Go integer literals and plain decimal digit
 strings. It separates invalid syntax from excess digits, including when
 a valid prefix is followed by an invalid separator. The consuming type
