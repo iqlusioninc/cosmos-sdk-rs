@@ -18,6 +18,10 @@ import (
 )
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "history" {
+		historyRows()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "receive" {
 		for _, raw := range traceInputs() {
 			receive(raw, "channel-0", "channel-12")

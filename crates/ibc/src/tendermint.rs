@@ -1,4 +1,4 @@
-//! Store keys for the ICS-07 Tendermint light client.
+//! Consensus history and store keys for the ICS-07 Tendermint light client.
 
 use crate::Height;
 use alloc::{format, vec::Vec};
@@ -54,4 +54,75 @@ pub fn iteration_key(h: Height) -> Vec<u8> {
         &big_endian_height(h),
     ]
     .concat()
+}
+
+/// Decode one relative iteration key, requiring the full prefix and exactly two integers.
+#[must_use]
+pub fn height_from_iteration_key(key: &[u8]) -> Option<Height> {
+    let suffix = key.strip_prefix(KEY_ITERATE_CONSENSUS_STATE_PREFIX.as_bytes())?;
+    let (revision, height) = suffix.split_at_checked(8)?;
+    Some(Height::new(
+        u64::from_be_bytes(revision.try_into().ok()?),
+        u64::from_be_bytes(height.try_into().ok()?),
+    ))
+}
+
+/// Return relative metadata writes in ibc-go order. The state height belongs to
+/// the counterparty. Processing height and time belong to the local chain.
+#[must_use]
+pub fn consensus_metadata(
+    height: Height,
+    processed_height: Height,
+    processed_ns: u64,
+) -> [(Vec<u8>, Vec<u8>); 3] {
+    [
+        (
+            processed_time_key(height),
+            processed_ns.to_be_bytes().to_vec(),
+        ),
+        (
+            processed_height_key(height),
+            crate::host::height_string(processed_height).into_bytes(),
+        ),
+        (iteration_key(height), consensus_state_key(height)),
+    ]
+}
+
+/// Check the time of a verified header at a previously absent height.
+/// Callers resolve both immediate neighbors before pruning. At an occupied
+/// height ibc-go instead compares the full decoded consensus states.
+#[must_use]
+pub fn header_time_in_order(
+    previous_ns: Option<i128>,
+    proposed_ns: i128,
+    next_ns: Option<i128>,
+) -> bool {
+    previous_ns.is_none_or(|time| time < proposed_ns)
+        && next_ns.is_none_or(|time| proposed_ns < time)
+}
+
+/// Storage action for a verified, non-conflicting ICS-07 header.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ConsensusUpdate {
+    /// Leave the original consensus state and processing metadata unchanged.
+    Duplicate,
+    /// Store client, consensus state and metadata while keeping the latest height.
+    Insert,
+    /// Update the client's latest height and store all five records.
+    Advance,
+}
+
+impl ConsensusUpdate {
+    /// ibc-go checks for an existing state after any pruning required by the
+    /// execution mode. The caller reports whether the candidate still exists.
+    #[must_use]
+    pub fn after_prune(latest: Height, candidate: Height, stored: bool) -> Self {
+        if stored {
+            Self::Duplicate
+        } else if candidate > latest {
+            Self::Advance
+        } else {
+            Self::Insert
+        }
+    }
 }

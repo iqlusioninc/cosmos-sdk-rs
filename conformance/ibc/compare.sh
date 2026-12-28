@@ -16,14 +16,15 @@ for project in celestia osmosis gaia; do
     work="$root/target/ibc-vectors/$project"
     mkdir -p "$work"
     cp "$dir/go.mod" "$dir/go.sum" "$work/"
-    cp "$root/conformance/ibc/main.go" "$work/"
+    cp "$root/conformance/ibc/"{main,history}.go "$work/"
     if [[ $project == gaia ]]; then
-        sed -i 's|ibc-go/v8/|ibc-go/v10/|g;s/transfer.DenomTraceKey/transfer.DenomKey/g;s/CommitPacket(nil, p)/CommitPacket(p)/;s/d.BaseDenom/d.Base/g;s/d.GetFullDenomPath()/d.Path()/g' "$work/main.go"
+        sed -i 's|ibc-go/v8/|ibc-go/v10/|g;s/transfer.DenomTraceKey/transfer.DenomKey/g;s/CommitPacket(nil, p)/CommitPacket(p)/;s/d.BaseDenom/d.Base/g;s/d.GetFullDenomPath()/d.Path()/g' "$work/main.go" "$work/history.go"
     fi
     version=8
     if [[ $project == gaia ]]; then version=10; fi
     cp "$root/conformance/ibc/v$version/receive.go" "$work/"
-    (cd "$work" && go build -p 4 -mod=readonly -o vectors main.go receive.go &&
+    (cd "$work" && go build -p 4 -mod=readonly -o vectors main.go receive.go history.go &&
+        ./vectors history >history.tsv &&
         ./vectors receive >receive.tsv &&
         ./vectors >vectors.tsv && ./vectors traces >traces.tsv && ./vectors packets >packets.tsv &&
         ./vectors destinations >destinations.tsv &&
@@ -42,6 +43,8 @@ for project in celestia osmosis gaia; do
     cmp "$root/crates/ibc/tests/traces-v$version.tsv" "$work/traces.tsv"
     test "$(wc -l <"$work/vectors.tsv")" -eq 120
     cmp "$root/target/ibc-vectors/celestia/vectors.tsv" "$work/vectors.tsv"
+    test "$(wc -l <"$work/history.tsv")" -eq 16
+    cmp "$root/crates/ibc/tests/history.tsv" "$work/history.tsv"
     echo "$project matches"
 done
 for project in celestia osmosis gaia; do
