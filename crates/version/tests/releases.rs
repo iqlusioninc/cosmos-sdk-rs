@@ -17,6 +17,10 @@ fn exact_replacements_and_compatibility_are_different_questions() {
     for (release, tag) in tags {
         let version = SdkVersion::from(release);
         assert_eq!(version.tag(), tag);
+        assert_eq!(
+            SdkVersion::from_module(version.module(), tag),
+            Some(version)
+        );
         assert_eq!(version.module(), "github.com/celestiaorg/cosmos-sdk");
         assert_eq!(
             version.snapshot_format(),
@@ -37,9 +41,29 @@ fn exact_replacements_and_compatibility_are_different_questions() {
         "github.com/osmosis-labs/cosmos-sdk@v0.50.14-v30-osmo"
     );
     for version in [gaia, osmosis] {
+        assert_eq!(
+            SdkVersion::from_module(version.module(), version.tag()),
+            Some(version)
+        );
         assert_eq!(version.store_layout(), StoreLayout::Collections);
         assert_eq!(version.snapshot_format(), 3);
         assert!(!version.signs_aux_tip());
         assert!(!version.commits_memory_stores());
+    }
+}
+
+#[test]
+fn a_tag_does_not_identify_a_fork() {
+    for (module, tag) in [
+        ("github.com/cosmos/cosmos-sdk", "v0.52.12"),
+        ("github.com/osmosis-labs/cosmos-sdk", "v0.50.14"),
+        ("github.com/osmosis-labs/cosmos-sdk", "v0.53.9"),
+        ("github.com/celestiaorg/cosmos-sdk", "v0.50.14-v30-osmo"),
+        ("github.com/celestiaorg/cosmos-sdk", "v0.52.13"),
+        ("github.com/cosmos/cosmos-sdk", "v0.53.9-rc.1"),
+        ("github.com/cosmos/cosmos-sdk", "v0.53.9 "),
+        ("", ""),
+    ] {
+        assert_eq!(SdkVersion::from_module(module, tag), None);
     }
 }

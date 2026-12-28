@@ -1,0 +1,13 @@
+github.com/osmosis-labs/cosmos-sdk	v0.50.14-v30-osmo
+operation	amount	watch	scenario	failed	sender	watched	trace
+send	0	3	normal	true	64	0	[B3,H3]
+send	1	3	normal	false	63	1	[B3,H3,D,R3,C,A3,T3,M]
+send	64	3	normal	false	0	64	[B3,H3,D,R3,C,A3,T3,M]
+send	65	3	normal	true	64	0	[B3,H3]
+send	17	5	normal	false	64	64	[B5,H5,D,R5,C,A5,T5,M]
+send	7	3	stop	true	57	0	[B3,H3,D,R3]
+send	7	3	block	true	64	0	[B3]
+send	7	3	redirect	false	57	7	[B3,H3,D,R3,C,A10,T10,M]
+multi	5	1	normal	false	59	2	[B1,H1,B2,H2,B3,H3,B4,H4,B1,H1,D,M,R1,C,T1,A1,R2,C,T2,A2,R3,C,T3,A3,R4,C,T4,A4,R1,C,T1,A1]
+multi	5	1	upper	false	59	2	[B1,H1,B2,H2,B3,H3,B4,H4,B1,H1,D,M,R1,C,T1,A1,R2,C,T2,A2,R3,C,T3,A3,R4,C,T4,A4,R1,C,T1,A1]
+multi	5	1	stop	true	59	1	[B1,H1,B2,H2,B3,H3,B4,H4,B1,H1,D,M,R1,C,T1,A1,R2,C,T2,A2,R3]

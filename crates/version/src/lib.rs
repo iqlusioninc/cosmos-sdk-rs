@@ -67,6 +67,33 @@ pub enum StoreLayout {
 }
 
 impl SdkVersion {
+    /// All supported module replacements. The order has no compatibility meaning.
+    pub const SUPPORTED: &'static [Self] = &[
+        Self::Celestia(CelestiaSdk::V0_46),
+        Self::Celestia(CelestiaSdk::V0_50Celestia1_29),
+        Self::Celestia(CelestiaSdk::V0_50Celestia1_31),
+        Self::Celestia(CelestiaSdk::V0_51_8),
+        Self::Celestia(CelestiaSdk::V0_52_1),
+        Self::Celestia(CelestiaSdk::V0_52_6),
+        Self::Celestia(CelestiaSdk::V0_52_8),
+        Self::Celestia(CelestiaSdk::V0_52_12),
+        Self::OsmosisV0_50_14V30,
+        Self::UpstreamV0_53_9,
+    ];
+
+    /// Resolve the effective dependency selected by Go.
+    ///
+    /// Pass the replacement path and version if `go list -m -json` reports
+    /// a replacement. A local checkout or unknown revision returns `None`.
+    /// The caller still selects the executing release for a given height.
+    #[must_use]
+    pub fn from_module(module: &str, tag: &str) -> Option<Self> {
+        Self::SUPPORTED
+            .iter()
+            .copied()
+            .find(|sdk| sdk.module() == module && sdk.tag() == tag)
+    }
+
     /// Effective Go module path after replacement.
     #[must_use]
     pub const fn module(self) -> &'static str {

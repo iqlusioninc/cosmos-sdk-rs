@@ -1,0 +1,49 @@
+# Bank conformance
+
+The Rust tests in `crates/coins/tests/bank.rs` replay 33 small calls against
+the checked-in Go results. They run offline. The first line of each file
+records the SDK module and tag from the linked Go binary, including any
+replacement. The test checks that identity before choosing the Rust profile.
+
+## Regenerate
+
+Set `shared` to the absolute path of this repository. Run each command in
+the corresponding chain's Go module, with that release's dependency
+replacements and sums in effect. Use a Go toolchain supported by the
+module. Local SDK replacements without a tag are rejected.
+
+| Chain | Linked SDK | Source file |
+| --- | --- | --- |
+| Celestia | `github.com/celestiaorg/cosmos-sdk@v0.52.12` | `standard.go` |
+| Gaia | `github.com/cosmos/cosmos-sdk@v0.53.9` | `standard.go` |
+| Osmosis | `github.com/osmosis-labs/cosmos-sdk@v0.50.14-v30-osmo` | `osmosis.go` |
+
+```sh
+chain=celestia  # or gaia or osmosis
+generator="$shared/conformance/bank"
+hooks=standard
+if [ "$chain" = osmosis ]; then hooks=osmosis; fi
+GOWORK=off go run -mod=readonly "$generator/main.go" "$generator/$hooks.go" > "bank-$chain.tsv"
+diff -u "$shared/crates/coins/tests/fixtures/bank-$chain.tsv" "bank-$chain.tsv"
+```
+
+## Read a row
+
+Each case starts with 64 units at address 5. A send pays the watched
+address. A redirect pays address 10, whose balance is then reported
+instead. A multi-send pays one unit to each of 1, 2, 3, 4 and 1 in order.
+The stop scenario fails a restriction at address 3. The block scenario
+fails the blocking hook where the fork supports it. Balances are observed
+in the keeper cache before transaction rollback, even on failure.
+
+The trace interleaves SDK events and calls to the instrumented account
+keeper, restriction and hooks. A suffix gives the address number.
+
+| Symbol | Observation |
+| --- | --- |
+| B, H | Blocking and tracking hooks |
+| R | Send restriction |
+| A | Account existence check |
+| D, C | Coin spent and received events |
+| T, U | Transfer with lowercase or uppercase recipient |
+| M | Message event |
