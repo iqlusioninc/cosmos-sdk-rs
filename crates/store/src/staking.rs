@@ -1,5 +1,5 @@
-//! Staking keys shared by vote and reward processing. Each address field
-//! includes its one-byte SDK length prefix.
+//! Staking keys shared by vote and reward processing. An address field
+//! includes its SDK length byte. A raw address omits that byte.
 
 use alloc::string::ToString;
 use alloc::vec::Vec;
@@ -16,6 +16,86 @@ pub const DELEGATION: u8 = 0x31;
 #[must_use]
 pub fn delegation(delegator_field: &[u8], validator_field: &[u8]) -> Vec<u8> {
     [&[DELEGATION][..], delegator_field, validator_field].concat()
+}
+
+/// Bonded validator power by operator.
+pub const LAST_VALIDATOR_POWER: u8 = 0x11;
+/// Last total voting power.
+pub const LAST_TOTAL_POWER: &[u8] = &[0x12];
+/// Validator rank by potential consensus power.
+pub const VALIDATORS_BY_POWER_INDEX: u8 = 0x23;
+/// Reverse delegation index in collections-era SDKs.
+pub const DELEGATION_BY_VAL_INDEX: u8 = 0x71;
+
+/// Key of the last consensus power for an operator.
+#[must_use]
+pub fn last_validator_power(operator_field: &[u8]) -> Vec<u8> {
+    crate::address_key(LAST_VALIDATOR_POWER, operator_field)
+}
+
+/// Rank a validator by big-endian consensus power. Keep the length byte
+/// intact and complement each address byte so reverse iteration breaks
+/// ties by ascending operator address. The caller supplies the SDK
+/// length-prefixed field, as for the primary validator record.
+#[must_use]
+pub fn power_index(power: i64, operator_field: &[u8]) -> Vec<u8> {
+    let mut key = Vec::with_capacity(9 + operator_field.len());
+    key.push(VALIDATORS_BY_POWER_INDEX);
+    key.extend_from_slice(&power.to_be_bytes());
+    if let Some((len, address)) = operator_field.split_first() {
+        key.push(*len);
+        key.extend(address.iter().map(|byte| !byte));
+    }
+    key
+}
+
+/// Recover the operator from a trusted validator rank key. The SDK
+/// skips the prefix, eight power bytes and a length byte.
+#[must_use]
+pub fn operator_from_power_index(key: &[u8]) -> Vec<u8> {
+    key.get(10..)
+        .unwrap_or_default()
+        .iter()
+        .map(|byte| !byte)
+        .collect()
+}
+
+/// The terminal delegator address is raw in this index. This builder is
+/// also used during migration from a layout without the reverse index.
+#[must_use]
+pub fn delegation_by_validator(validator_field: &[u8], delegator: &[u8]) -> Vec<u8> {
+    [&[DELEGATION_BY_VAL_INDEX][..], validator_field, delegator].concat()
+}
+
+/// Keys affected by writing or deleting one delegation. The primary
+/// record is always changed first. When present, the secondary record
+/// stores an empty value.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DelegationKeys {
+    /// Serialized delegation, ordered by delegator then validator.
+    pub primary: Vec<u8>,
+    /// Reverse lookup, absent on SDK v0.46.
+    pub by_validator: Option<Vec<u8>>,
+}
+
+/// Supply both address fields with the length byte included.
+#[must_use]
+pub fn delegation_keys(
+    layout: StoreLayout,
+    delegator_field: &[u8],
+    validator_field: &[u8],
+) -> DelegationKeys {
+    let by_validator = match layout {
+        StoreLayout::Legacy => None,
+        StoreLayout::Collections => Some(delegation_by_validator(
+            validator_field,
+            delegator_field.get(1..).unwrap_or_default(),
+        )),
+    };
+    DelegationKeys {
+        primary: delegation(delegator_field, validator_field),
+        by_validator,
+    }
 }
 
 /// Validator history by block height.
