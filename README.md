@@ -332,6 +332,25 @@ and invalid lines. It stores 20-byte and 32-byte addresses separately.
 Each application supplies its own lists, activation conditions and
 transfer rules.
 
+## Wasm host addresses
+
+`cosmos-sdk-wasmd` selects the host release, verifier and account prefix
+separately. Canonicalization accepts uppercase Bech32. Validation also
+compares the original bytes with their lowercase encoding. Every call
+returns both its result and the charge in VM gas.
+
+| Host call | wasmd v0.54.12 | wasmd v0.60.11 |
+| --- | ---: | ---: |
+| Humanize | 700,000 | 700,000 |
+| Canonicalize | 560,000 | 560,000 |
+| Validate a decodable address | 1,260,000 | 1,260,000 |
+| Validate when canonicalization fails | 1,260,000 | 560,000 |
+
+Gaia uses the SDK default verifier. Osmosis v33 checks for 20 or 32
+bytes and includes the rejected bytes in its length errors. The
+[Go fixtures](conformance/wasmd/address/README.md) exercise the actual
+keeper functions separately in the two checkouts.
+
 ## Numeric operations
 
 `cosmos-sdk-math` supplies the SDK's `Int`, `Uint` and `LegacyDec` types.

@@ -1,0 +1,7 @@
+package keeper
+
+import "github.com/osmosis-labs/osmosis/v33/app/params"
+
+func configure() {
+	params.SetAddressPrefixes()
+}

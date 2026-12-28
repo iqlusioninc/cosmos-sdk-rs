@@ -77,6 +77,26 @@ impl Codec<'_> {
     ///
     /// Reports blank input, encoding, prefix and size errors in SDK order.
     pub fn decode(self, input: &[u8]) -> Result<Vec<u8>, Error> {
+        self.decode_with(input, verify_address_format)
+    }
+
+    /// Use an application's registered address verifier after checking the prefix.
+    ///
+    /// # Errors
+    ///
+    /// Returns a decoding or prefix error before calling the verifier. The
+    /// verifier replaces the default length check and supplies its own error.
+    pub fn decode_with<E: From<Error>>(
+        self,
+        input: &[u8],
+        verify: impl FnOnce(&[u8]) -> Result<(), E>,
+    ) -> Result<Vec<u8>, E> {
+        let bytes = self.decode_prefixed(input)?;
+        verify(&bytes)?;
+        Ok(bytes)
+    }
+
+    fn decode_prefixed(self, input: &[u8]) -> Result<Vec<u8>, Error> {
         if core::str::from_utf8(input).is_ok_and(|text| text.trim().is_empty()) {
             return Err(Error::Undefined(
                 "empty address string is not allowed".into(),
@@ -96,7 +116,6 @@ impl Codec<'_> {
             }
             _ => {}
         }
-        verify_address_format(&bytes)?;
         Ok(bytes)
     }
 }

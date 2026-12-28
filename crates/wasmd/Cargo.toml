@@ -1,0 +1,20 @@
+[package]
+name = "cosmos-sdk-wasmd"
+description = "Release-specific wasmd host calls and gas charges."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bech32 = { version = "0.9", default-features = false }
+cosmos-sdk-types.workspace = true
+hex = { version = "0.4", default-features = false, features = ["alloc"] }
+
+[dev-dependencies]
+hex = "0.4"
