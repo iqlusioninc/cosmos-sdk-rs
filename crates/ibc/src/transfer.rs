@@ -2,8 +2,10 @@
 
 mod data;
 mod hash;
+mod receive;
 pub use data::PacketData;
 pub use hash::{TraceHashError, VoucherError, parse_hex_hash, voucher_hash};
+pub use receive::{ReceiveAction, ReceivedDenom};
 
 use alloc::{format, string::String, vec::Vec};
 use sha2::{Digest as _, Sha256};
@@ -205,11 +207,15 @@ impl crate::IbcGo {
 /// Test the literal prefix, including both separators.
 #[must_use]
 pub fn receiver_chain_is_source(port: &str, channel: &str, denom: &str) -> bool {
+    strip_source_prefix(port, channel, denom).is_some()
+}
+
+fn strip_source_prefix<'a>(port: &str, channel: &str, denom: &'a str) -> Option<&'a str> {
     denom
-        .strip_prefix(port)
-        .and_then(|suffix| suffix.strip_prefix('/'))
-        .and_then(|suffix| suffix.strip_prefix(channel))
-        .is_some_and(|suffix| suffix.starts_with('/'))
+        .strip_prefix(port)?
+        .strip_prefix('/')?
+        .strip_prefix(channel)?
+        .strip_prefix('/')
 }
 
 /// Whether the classic ICS-20 sender is the source for this hop.
