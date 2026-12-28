@@ -409,8 +409,12 @@ name = "cosmos-sdk-wasmd"
 version = "0.1.0"
 dependencies = [
  "bech32",
+ "cosmos-sdk-coins",
+ "cosmos-sdk-math",
  "cosmos-sdk-types",
  "hex",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
