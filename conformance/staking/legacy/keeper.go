@@ -22,8 +22,9 @@ type powers struct {
 	pos  int
 }
 type memory struct {
-	trace *[]string
-	keys  [][]byte
+	readTime *bool
+	trace    *[]string
+	keys     [][]byte
 	store.KVStore
 	data   map[string][]byte
 	writes *[]string
@@ -120,3 +121,30 @@ func (m memory) track(height int64, keep uint32, validators []staking.Validator)
 }
 
 var meter = store.NewInfiniteGasMeter
+
+func moveShares(src, dst staking.Validator, d staking.Delegation, to sdk.ValAddress, shares string, read *bool) (time.Time, int64, error) {
+	m := memory{data: make(map[string][]byte), readTime: read}
+	registry := codectypes.NewInterfaceRegistry()
+	crypto.RegisterInterfaces(registry)
+	cdc := codec.NewProtoCodec(registry)
+	ctx := sdk.Context{}.WithBlockTime(deadline(5)).WithBlockHeight(42).WithEventManager(sdk.NewEventManager())
+	cfg := staking.DefaultParams()
+	cfg.UnbondingTime = 4 * time.Hour
+	ctx = ctx.WithMultiStore(stores{kv: m, transient: memory{data: make(map[string][]byte)}}).WithGasMeter(store.NewInfiniteGasMeter())
+	key := store.NewKVStoreKey("staking")
+	ps := params.NewSubspace(cdc, codec.NewLegacyAmino(), key, store.NewTransientStoreKey("t"), "staking")
+	k := keeper.NewKeeper(cdc, key, accounts{}, nil, ps)
+	k.SetParams(ctx, cfg)
+	k.SetValidator(ctx, src)
+	k.SetValidator(ctx, dst)
+	k.SetDelegation(ctx, d)
+	end, err := k.BeginRedelegation(ctx, owner, val, to, decimal(shares))
+	if err != nil || end.IsZero() {
+		return end, 0, err
+	}
+	red, _ := k.GetRedelegation(ctx, owner, val, to)
+	if len(red.Entries) != 1 || !red.Entries[0].CompletionTime.Equal(end) {
+		panic("missing redelegation entry")
+	}
+	return end, red.Entries[0].CreationHeight, nil
+}

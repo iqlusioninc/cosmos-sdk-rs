@@ -3,6 +3,7 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	"github.com/cosmos/cosmos-sdk/crypto/keys/ed25519"
@@ -134,6 +135,10 @@ func validatorQueue() {
 	}
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "redelegate" {
+		redelegations()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "queue-times" {
 		timeRows()
 		return
@@ -242,6 +247,15 @@ func deadline(nanos int64) time.Time { return time.Unix(1720000000, nanos).UTC()
 // Track only history accesses. Params and last validator powers use other
 // stores or prefixes, depending on the release.
 func (m memory) note(action string, key []byte) {
+	// Observe the duration read following the final source lookup.
+	if m.readTime != nil && action == "get" {
+		if bytes.Equal(key, staking.GetValidatorKey(val)) {
+			*m.readTime = false
+		}
+		if bytes.Equal(key, []byte{0x51}) || bytes.HasSuffix(key, []byte("/UnbondingTime")) {
+			*m.readTime = true
+		}
+	}
 	if m.trace != nil && bytes.HasPrefix(key, staking.HistoricalInfoKey) {
 		*m.trace = append(*m.trace, fmt.Sprintf("%s:%x", action, key))
 	}
@@ -407,5 +421,36 @@ func timeRows() {
 		"2000-02-29T9:04:05:000000006", "2000-02-29T9:04:05,000000006Z",
 	} {
 		check(input)
+	}
+}
+
+// BeginRedelegation first removes the source shares, then re-reads the
+// validator to decide when to complete. Only an unbonded validator with
+// no remaining shares is removed by Unbond.
+func redelegations() {
+	for _, phase := range []staking.BondStatus{staking.Bonded, staking.Unbonding, staking.Unbonded} {
+		for _, shares := range []string{"1", "2"} {
+			makeValidator := func(op sdk.ValAddress) staking.Validator {
+				pub, err := codectypes.NewAnyWithValue(&ed25519.PubKey{Key: bytes.Repeat([]byte{op[0] + 1}, 32)})
+				must(err)
+				return staking.Validator{
+					OperatorAddress: op.String(), ConsensusPubkey: pub, Status: phase, MinSelfDelegation: number(1),
+					UnbondingTime: deadline(24), UnbondingHeight: 7,
+					Tokens: number(2), DelegatorShares: decimal("2"),
+				}
+			}
+			dst := sdk.ValAddress(bytes.Repeat([]byte{3}, 20))
+			d := staking.Delegation{DelegatorAddress: owner.String(), ValidatorAddress: val.String(), Shares: decimal("2")}
+			var params bool
+			completion, height, err := moveShares(makeValidator(val), makeValidator(dst), d, dst, shares, &params)
+			result := completion.Format(time.RFC3339Nano)
+			if err != nil {
+				if !errors.Is(err, staking.ErrNoValidatorFound) {
+					panic(err)
+				}
+				result = "missing"
+			}
+			fmt.Printf("%s\t%s\t%t\t%s\t%d\n", phase, shares, params, result, height)
+		}
 	}
 }
