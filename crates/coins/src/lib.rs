@@ -6,6 +6,7 @@
 
 pub mod bank;
 pub mod distribution;
+pub mod feegrant;
 pub mod staking;
 
 use std::collections::BTreeMap;

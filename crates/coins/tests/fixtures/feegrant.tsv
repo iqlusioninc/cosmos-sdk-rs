@@ -1,0 +1,358 @@
+filter			0	allow	0
+filter			10	allow	0
+filter			20	allow	0
+filter			30	allow	0
+filter			40	allow	0
+filter			50	allow	0
+filter			1000	allow	0
+filter		/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter		/cosmos.bank.v1beta1.MsgSend	10	deny	10
+filter		/cosmos.bank.v1beta1.MsgSend	20	deny	10
+filter		/cosmos.bank.v1beta1.MsgSend	30	deny	10
+filter		/cosmos.bank.v1beta1.MsgSend	40	deny	10
+filter		/cosmos.bank.v1beta1.MsgSend	50	deny	10
+filter		/cosmos.bank.v1beta1.MsgSend	1000	deny	10
+filter		/cosmos.bank.v1beta1.MsgMultiSend	0	gas	10
+filter		/cosmos.bank.v1beta1.MsgMultiSend	10	deny	10
+filter		/cosmos.bank.v1beta1.MsgMultiSend	20	deny	10
+filter		/cosmos.bank.v1beta1.MsgMultiSend	30	deny	10
+filter		/cosmos.bank.v1beta1.MsgMultiSend	40	deny	10
+filter		/cosmos.bank.v1beta1.MsgMultiSend	50	deny	10
+filter		/cosmos.bank.v1beta1.MsgMultiSend	1000	deny	10
+filter		/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter		/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	10	deny	10
+filter		/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	20	deny	10
+filter		/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	30	deny	10
+filter		/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	40	deny	10
+filter		/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	50	deny	10
+filter		/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	1000	deny	10
+filter		/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter		/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	10	deny	10
+filter		/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	20	deny	10
+filter		/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	30	deny	10
+filter		/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	40	deny	10
+filter		/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	50	deny	10
+filter		/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	1000	deny	10
+filter		/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter		/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	10	deny	10
+filter		/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	20	deny	10
+filter		/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	30	deny	10
+filter		/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	40	deny	10
+filter		/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	50	deny	10
+filter		/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	1000	deny	10
+filter	/cosmos.bank.v1beta1.MsgSend		0	gas	10
+filter	/cosmos.bank.v1beta1.MsgSend		10	allow	10
+filter	/cosmos.bank.v1beta1.MsgSend		20	allow	10
+filter	/cosmos.bank.v1beta1.MsgSend		30	allow	10
+filter	/cosmos.bank.v1beta1.MsgSend		40	allow	10
+filter	/cosmos.bank.v1beta1.MsgSend		50	allow	10
+filter	/cosmos.bank.v1beta1.MsgSend		1000	allow	10
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend	10	gas	20
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend	20	allow	20
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend	30	allow	20
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend	40	allow	20
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend	50	allow	20
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend	1000	allow	20
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend	0	gas	10
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend	10	gas	20
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend	20	deny	20
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend	30	deny	20
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend	40	deny	20
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend	50	deny	20
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend	1000	deny	20
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	10	gas	20
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	20	gas	30
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	30	deny	30
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	40	deny	30
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	50	deny	30
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	1000	deny	30
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	10	gas	20
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	20	deny	20
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	30	deny	20
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	40	deny	20
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	50	deny	20
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	1000	deny	20
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	10	gas	20
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	20	deny	20
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	30	deny	20
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	40	deny	20
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	50	deny	20
+filter	/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	1000	deny	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend		0	gas	10
+filter	/cosmos.bank.v1beta1.MsgMultiSend		10	allow	10
+filter	/cosmos.bank.v1beta1.MsgMultiSend		20	allow	10
+filter	/cosmos.bank.v1beta1.MsgMultiSend		30	allow	10
+filter	/cosmos.bank.v1beta1.MsgMultiSend		40	allow	10
+filter	/cosmos.bank.v1beta1.MsgMultiSend		50	allow	10
+filter	/cosmos.bank.v1beta1.MsgMultiSend		1000	allow	10
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend	10	gas	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend	20	deny	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend	30	deny	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend	40	deny	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend	50	deny	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend	1000	deny	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend	0	gas	10
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend	10	gas	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend	20	allow	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend	30	allow	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend	40	allow	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend	50	allow	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend	1000	allow	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	10	gas	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	20	deny	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	30	deny	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	40	deny	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	50	deny	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	1000	deny	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	10	gas	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	20	gas	30
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	30	gas	40
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	40	deny	40
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	50	deny	40
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	1000	deny	40
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	10	gas	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	20	gas	30
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	30	deny	30
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	40	deny	30
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	50	deny	30
+filter	/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	1000	deny	30
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend		0	gas	10
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend		10	gas	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend		20	allow	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend		30	allow	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend		40	allow	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend		50	allow	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend		1000	allow	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend	10	gas	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend	20	gas	30
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend	30	allow	30
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend	40	allow	30
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend	50	allow	30
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend	1000	allow	30
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend	0	gas	10
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend	10	gas	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend	20	gas	30
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend	30	allow	30
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend	40	allow	30
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend	50	allow	30
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend	1000	allow	30
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	10	gas	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	20	gas	30
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	30	gas	40
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	40	gas	50
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	50	allow	50
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	1000	allow	50
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	10	gas	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	20	gas	30
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	30	gas	40
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	40	gas	50
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	50	allow	50
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	1000	allow	50
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	10	gas	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	20	gas	30
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	30	gas	40
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	40	gas	50
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	50	gas	60
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	1000	allow	60
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend		0	gas	10
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend		10	gas	20
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend		20	gas	30
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend		30	allow	30
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend		40	allow	30
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend		50	allow	30
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend		1000	allow	30
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend	10	gas	20
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend	20	gas	30
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend	30	gas	40
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend	40	allow	40
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend	50	allow	40
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend	1000	allow	40
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend	0	gas	10
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend	10	gas	20
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend	20	gas	30
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend	30	gas	40
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend	40	allow	40
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend	50	allow	40
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend	1000	allow	40
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	10	gas	20
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	20	gas	30
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	30	gas	40
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	40	gas	50
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	50	gas	60
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	1000	allow	60
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	10	gas	20
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	20	gas	30
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	30	gas	40
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	40	gas	50
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	50	gas	60
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	1000	allow	60
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	10	gas	20
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	20	gas	30
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	30	gas	40
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	40	gas	50
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	50	gas	60
+filter	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	1000	allow	70
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend		0	gas	10
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend		10	gas	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend		20	gas	30
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend		30	gas	40
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend		40	allow	40
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend		50	allow	40
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend		1000	allow	40
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend	10	gas	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend	20	gas	30
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend	30	gas	40
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend	40	gas	50
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend	50	allow	50
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend	1000	allow	50
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend	0	gas	10
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend	10	gas	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend	20	gas	30
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend	30	gas	40
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend	40	gas	50
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend	50	allow	50
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend	1000	allow	50
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	10	gas	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	20	gas	30
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	30	gas	40
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	40	gas	50
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	50	gas	60
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	1000	allow	70
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	10	gas	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	20	gas	30
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	30	gas	40
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	40	gas	50
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	50	gas	60
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	1000	allow	70
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	10	gas	20
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	20	gas	30
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	30	gas	40
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	40	gas	50
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	50	gas	60
+filter	/cosmos.bank.v1beta1.MsgMultiSend,/other,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	1000	allow	80
+filter	/other,/other		0	gas	10
+filter	/other,/other		10	gas	20
+filter	/other,/other		20	allow	20
+filter	/other,/other		30	allow	20
+filter	/other,/other		40	allow	20
+filter	/other,/other		50	allow	20
+filter	/other,/other		1000	allow	20
+filter	/other,/other	/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter	/other,/other	/cosmos.bank.v1beta1.MsgSend	10	gas	20
+filter	/other,/other	/cosmos.bank.v1beta1.MsgSend	20	gas	30
+filter	/other,/other	/cosmos.bank.v1beta1.MsgSend	30	deny	30
+filter	/other,/other	/cosmos.bank.v1beta1.MsgSend	40	deny	30
+filter	/other,/other	/cosmos.bank.v1beta1.MsgSend	50	deny	30
+filter	/other,/other	/cosmos.bank.v1beta1.MsgSend	1000	deny	30
+filter	/other,/other	/cosmos.bank.v1beta1.MsgMultiSend	0	gas	10
+filter	/other,/other	/cosmos.bank.v1beta1.MsgMultiSend	10	gas	20
+filter	/other,/other	/cosmos.bank.v1beta1.MsgMultiSend	20	gas	30
+filter	/other,/other	/cosmos.bank.v1beta1.MsgMultiSend	30	deny	30
+filter	/other,/other	/cosmos.bank.v1beta1.MsgMultiSend	40	deny	30
+filter	/other,/other	/cosmos.bank.v1beta1.MsgMultiSend	50	deny	30
+filter	/other,/other	/cosmos.bank.v1beta1.MsgMultiSend	1000	deny	30
+filter	/other,/other	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter	/other,/other	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	10	gas	20
+filter	/other,/other	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	20	gas	30
+filter	/other,/other	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	30	deny	30
+filter	/other,/other	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	40	deny	30
+filter	/other,/other	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	50	deny	30
+filter	/other,/other	/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	1000	deny	30
+filter	/other,/other	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter	/other,/other	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	10	gas	20
+filter	/other,/other	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	20	gas	30
+filter	/other,/other	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	30	deny	30
+filter	/other,/other	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	40	deny	30
+filter	/other,/other	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	50	deny	30
+filter	/other,/other	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	1000	deny	30
+filter	/other,/other	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	0	gas	10
+filter	/other,/other	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	10	gas	20
+filter	/other,/other	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	20	gas	30
+filter	/other,/other	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	30	deny	30
+filter	/other,/other	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	40	deny	30
+filter	/other,/other	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	50	deny	30
+filter	/other,/other	/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend,/cosmos.bank.v1beta1.MsgMultiSend,/cosmos.bank.v1beta1.MsgSend	1000	deny	30
+period		a	true
+period		b	true
+period		ac	true
+period		abc	true
+period		ce	true
+period		cdf	true
+period		abcdef	true
+period		z	true
+period	a	a	true
+period	a	b	false
+period	a	ac	false
+period	a	abc	false
+period	a	ce	false
+period	a	cdf	false
+period	a	abcdef	false
+period	a	z	false
+period	b	a	false
+period	b	b	true
+period	b	ac	false
+period	b	abc	false
+period	b	ce	false
+period	b	cdf	false
+period	b	abcdef	false
+period	b	z	false
+period	c	a	false
+period	c	b	false
+period	c	ac	false
+period	c	abc	false
+period	c	ce	false
+period	c	cdf	false
+period	c	abcdef	false
+period	c	z	false
+period	ac	a	true
+period	ac	b	false
+period	ac	ac	true
+period	ac	abc	false
+period	ac	ce	false
+period	ac	cdf	false
+period	ac	abcdef	false
+period	ac	z	false
+period	abc	a	true
+period	abc	b	true
+period	abc	ac	true
+period	abc	abc	true
+period	abc	ce	false
+period	abc	cdf	false
+period	abc	abcdef	false
+period	abc	z	false
+period	abcef	a	true
+period	abcef	b	true
+period	abcef	ac	true
+period	abcef	abc	true
+period	abcef	ce	true
+period	abcef	cdf	false
+period	abcef	abcdef	false
+period	abcef	z	false
+period	abcdef	a	true
+period	abcdef	b	true
+period	abcdef	ac	true
+period	abcdef	abc	true
+period	abcdef	ce	true
+period	abcdef	cdf	true
+period	abcdef	abcdef	true
+period	abcdef	z	false
