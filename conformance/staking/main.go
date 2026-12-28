@@ -2,7 +2,10 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
+	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
+	"github.com/cosmos/cosmos-sdk/crypto/keys/ed25519"
 	"os"
 	"strings"
 	"time"
@@ -45,6 +48,7 @@ var requests = []request{
 }
 
 func (m memory) record(key, value []byte) {
+	m.note("set", key)
 	m.data[string(key)] = value
 	if m.writes == nil {
 		return
@@ -79,6 +83,10 @@ func power() {
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "history" {
+		history()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "cancel" {
 		cancellations()
 		return
@@ -163,3 +171,86 @@ func cancellations() {
 }
 
 func deadline(nanos int64) time.Time { return time.Unix(1720000000, nanos).UTC() }
+
+// Track only history accesses. Params and last validator powers use other
+// stores or prefixes, depending on the release.
+func (m memory) note(action string, key []byte) {
+	if m.trace != nil && bytes.HasPrefix(key, staking.HistoricalInfoKey) {
+		*m.trace = append(*m.trace, fmt.Sprintf("%s:%x", action, key))
+	}
+}
+
+func (i *powers) Valid() bool   { return i.pos < len(i.keys) }
+func (i *powers) Next()         { i.pos++ }
+func (i *powers) Key() []byte   { return i.keys[i.pos] }
+func (i *powers) Value() []byte { return []byte{1} }
+func (i *powers) Error() error  { return nil }
+func (i *powers) Close() error  { return nil }
+
+func (m memory) last(start, end []byte) *powers {
+	i := &powers{}
+	for _, k := range m.keys {
+		if bytes.Compare(k, start) < 0 || bytes.Compare(k, end) >= 0 {
+			panic("unexpected index range")
+		}
+		i.keys = append(i.keys, k)
+	}
+	return i
+}
+
+func must(err error) {
+	if err != nil {
+		panic(err)
+	}
+}
+
+func history() {
+	for _, q := range []struct {
+		height int64
+		keep   uint32
+		prior  []int64
+	}{
+		{12, 10, []int64{1, 2, 3}}, {12, 10, []int64{0, 2, 3}},
+		{12, 10, []int64{1, 3}}, {12, 2, []int64{3, 6, 7, 8, 9, 10, 11}},
+		{3, 3, []int64{0}}, {3, 4, nil}, {12, 0, []int64{11}},
+		{12, 0, []int64{10, 11, 12}}, {1<<40 + 1, 1, []int64{1 << 40}},
+	} {
+		m := memory{data: make(map[string][]byte)}
+		var ranks []string
+		var validators []staking.Validator
+		for index, power := range []int64{3, 7, 3, 7, 1} {
+			op := sdk.ValAddress(bytes.Repeat([]byte{byte(index + 1)}, 20))
+			m.keys = append(m.keys, staking.GetLastValidatorPowerKey(op))
+			pub := &ed25519.PubKey{Key: bytes.Repeat([]byte{byte(10 + index)}, 32)}
+			key, err := codectypes.NewAnyWithValue(pub)
+			must(err)
+			v := staking.Validator{OperatorAddress: op.String(), ConsensusPubkey: key, Status: staking.Bonded,
+				Tokens: number(power*1000000 + int64(index)), DelegatorShares: decimal("1")}
+			validators = append(validators, v)
+			ranks = append(ranks, fmt.Sprintf("%d:%x", power, []byte(pub.Address())))
+		}
+		old, err := (&staking.HistoricalInfo{}).Marshal()
+		must(err)
+		var existing []string
+		for _, h := range q.prior {
+			m.data[string(staking.GetHistoricalInfoKey(h))] = old
+			existing = append(existing, fmt.Sprint(h))
+		}
+		var trace []string
+		m.trace = &trace
+		m.track(q.height, q.keep, validators)
+		var ordered []string
+		if raw, ok := m.data[string(staking.GetHistoricalInfoKey(q.height))]; ok {
+			var info staking.HistoricalInfo
+			must(info.Unmarshal(raw))
+			for _, v := range info.Valset {
+				for i, candidate := range validators {
+					if v.OperatorAddress == candidate.OperatorAddress {
+						ordered = append(ordered, fmt.Sprint(i))
+					}
+				}
+			}
+		}
+		fmt.Printf("%d\t%d\t%s\t%s\t%s\t%s\n", q.height, q.keep, strings.Join(existing, ","), strings.Join(trace, ","), strings.Join(ordered, ","), strings.Join(ranks, ","))
+	}
+}

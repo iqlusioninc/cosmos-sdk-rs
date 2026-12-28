@@ -200,6 +200,14 @@ The address pair is queued for every call. The staking comparison checks
 eight successive operations per Go keeper, including changes of one
 nanosecond and repeated additions to an earlier entry.
 
+At BeginBlock, `cosmos_sdk_store::staking::prune_history` starts at the
+first expired height and walks backwards to the first missing record.
+It returns the key for the new history when retention is enabled.
+`sort_historical_validators` orders current validator records by power
+and breaks ties by consensus address. The staking comparison exercises
+nine retention cases per Go keeper, including a shorter window, gaps,
+equal powers, height zero and disabled history.
+
 ## Vesting accounts
 
 `cosmos_sdk_coins::vesting::Schedule` evaluates continuous, delayed,

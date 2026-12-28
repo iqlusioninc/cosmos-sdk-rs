@@ -115,6 +115,41 @@ pub fn historical_info(layout: StoreLayout, height: i64) -> Vec<u8> {
     }
 }
 
+/// Prune the contiguous range the staking keeper expires at this height.
+/// The callback reads the specified record, deletes it when present and
+/// returns whether it was present. The first missing key ends the search.
+///
+/// The result is the destination for the current record. A zero retention
+/// setting still probes the current height but suppresses the write.
+///
+/// # Errors
+/// Returns the first read or deletion error from the callback.
+pub fn prune_history<E>(
+    layout: StoreLayout,
+    height: i64,
+    keep: u32,
+    mut remove_if_present: impl FnMut(i64, &[u8]) -> Result<bool, E>,
+) -> Result<Option<Vec<u8>>, E> {
+    let first = height.saturating_sub(i64::from(keep));
+    for h in (0..=first).rev() {
+        if !remove_if_present(h, &historical_info(layout, h))? {
+            break;
+        }
+    }
+    Ok((keep != 0).then(|| historical_info(layout, height)))
+}
+
+/// Order a historical validator set by decreasing consensus power and
+/// then increasing consensus address. The operator address can differ.
+/// Preserve input order when both fields match, as in `NewHistoricalInfo`.
+pub fn sort_historical_validators<T>(validators: &mut [T], rank: impl Fn(&T) -> (i64, &[u8])) {
+    validators.sort_by(|a, b| {
+        let (power_a, address_a) = rank(a);
+        let (power_b, address_b) = rank(b);
+        power_b.cmp(&power_a).then_with(|| address_a.cmp(address_b))
+    });
+}
+
 /// Unbonding delegations by delegator, then validator.
 pub const UNBONDING_DELEGATION: u8 = 0x32;
 /// Unbonding delegations by validator, then delegator.

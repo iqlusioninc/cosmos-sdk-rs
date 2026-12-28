@@ -16,15 +16,18 @@ for project in "${sdk_projects[@]}"; do
         ./vectors unbond >unbond.tsv
         ./vectors power >power.tsv
         ./vectors cancel >cancel.tsv
+        ./vectors history >history.tsv
+        test "$(wc -l <history.tsv)" -eq 9
         test "$(wc -l <cancel.tsv)" -eq 18
         test "$(wc -l <power.tsv)" -eq 126
         test "$(wc -l <unbond.tsv)" -eq 8
         test "$(wc -l <accounts.tsv)" -eq 80
     )
-    echo "$version produced 80 redemptions, 8 unbonding traces, 18 cancellations and 126 power conversions"
+    echo "$version produced 80 redemptions, 8 unbonding traces, 18 cancellations, 9 history traces and 126 power conversions"
 done
 for project in "${sdk_projects[@]}"; do
     if [[ $project != legacy ]]; then
+        cmp "$out/$project/history.tsv" "$out/osmosis/history.tsv"
         cmp "$out/$project/unbond.tsv" "$out/osmosis/unbond.tsv"
     fi
     cmp "$out/$project/cancel.tsv" "$out/osmosis/cancel.tsv"
@@ -36,3 +39,5 @@ cmp "$out/osmosis/unbond.tsv" crates/store/tests/fixtures/unbonding.tsv
 cmp "$out/legacy/unbond.tsv" crates/store/tests/fixtures/unbonding-legacy.tsv
 cmp "$out/osmosis/power.tsv" crates/coins/tests/fixtures/power.tsv
 cmp "$out/osmosis/cancel.tsv" crates/coins/tests/fixtures/cancellation.tsv
+cmp "$out/osmosis/history.tsv" crates/store/tests/fixtures/history.tsv
+cmp "$out/legacy/history.tsv" crates/store/tests/fixtures/history-legacy.tsv
