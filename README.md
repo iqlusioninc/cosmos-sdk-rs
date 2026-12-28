@@ -417,6 +417,10 @@ In the authz store, the granter precedes the grantee and the message type
 URL. The feegrant store starts each allowance with the grantee. The two
 queues use different prefixes and the same timestamp boundary for expiry
 scans. Each application supplies the SDK time bytes and checks permissions.
+For expired authorizations the SDK removes the queue key first, followed
+by the primary keys in message order. Celestia's v0.50 and later forks
+visit up to 200 rows per block. The v0.46 fork, Gaia and Osmosis visit
+every expired row. Each row can name several messages.
 
 For releases that mount the capability keeper, `cosmos-sdk-capability`
 provides persistent owner keys, memory index keys and ordered owner

@@ -8,6 +8,8 @@
 )]
 
 use alloc::vec::Vec;
+use cosmos_sdk_types::time::{SORTABLE_TIME_LEN, parse_time_bytes};
+use cosmos_sdk_version::{CelestiaSdk, SdkVersion};
 
 /// Grant prefix in the authz store.
 pub const AUTHORIZATION: u8 = 1;
@@ -102,4 +104,71 @@ pub fn remove_from_queue<T: AsRef<str>, E>(
         }
     }
     Ok(false)
+}
+
+/// Maximum number of expiration rows visited by the selected `BeginBlock`
+/// hook. A row can contain several message types. `None` drains the range.
+#[must_use]
+pub const fn begin_block_limit(version: SdkVersion) -> Option<usize> {
+    match version {
+        SdkVersion::Celestia(CelestiaSdk::V0_46)
+        | SdkVersion::UpstreamV0_53_9
+        | SdkVersion::OsmosisV0_50_14V30 => None,
+        SdkVersion::Celestia(_) => Some(200),
+    }
+}
+
+/// Borrowed queue entry selected by an authz expiry scan. Each address
+/// retains its length prefix for reconstructing the primary keys.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ExpiredAuthorization<'a> {
+    key: &'a [u8],
+    granter: &'a [u8],
+    grantee: &'a [u8],
+}
+
+impl<'a> ExpiredAuthorization<'a> {
+    /// Decode one complete grant queue key. The caller enforces the time
+    /// boundary using the host's block time and [`Expiry::scan_end`].
+    #[must_use]
+    pub fn parse(key: &'a [u8]) -> Option<Self> {
+        fn field(data: &[u8]) -> Option<(&[u8], &[u8])> {
+            let size = usize::from(*data.first()?);
+            if size == 0 {
+                return None;
+            }
+            data.split_at_checked(size + 1)
+        }
+
+        let fields = key.strip_prefix(&[Expiry::Authz.prefix()])?;
+        let (stamp, addresses) = fields.split_at_checked(SORTABLE_TIME_LEN)?;
+        parse_time_bytes(stamp)?;
+        let (granter, rest) = field(addresses)?;
+        let (grantee, tail) = field(rest)?;
+        if !tail.is_empty() {
+            return None;
+        }
+        Some(Self {
+            key,
+            granter,
+            grantee,
+        })
+    }
+
+    /// Delete the queue key first and then each authorization in the
+    /// original protobuf order. The host decodes the list of type URLs.
+    ///
+    /// # Errors
+    /// Returns immediately on the first store error.
+    pub fn delete<T: AsRef<[u8]>, E>(
+        self,
+        urls: impl IntoIterator<Item = T>,
+        mut delete: impl FnMut(&[u8]) -> Result<(), E>,
+    ) -> Result<(), E> {
+        delete(self.key)?;
+        for url in urls {
+            delete(&authorization(self.granter, self.grantee, url.as_ref()))?;
+        }
+        Ok(())
+    }
 }
