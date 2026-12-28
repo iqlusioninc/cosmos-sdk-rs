@@ -18,17 +18,23 @@ for project in celestia osmosis gaia; do
     cp "$dir/go.mod" "$dir/go.sum" "$work/"
     cp "$root/conformance/ibc/main.go" "$work/"
     if [[ $project == gaia ]]; then
-        sed -i 's|ibc-go/v8/|ibc-go/v10/|g;s/CommitPacket(nil, p)/CommitPacket(p)/;s/d.BaseDenom/d.Base/g;s/d.GetFullDenomPath()/d.Path()/g' "$work/main.go"
+        sed -i 's|ibc-go/v8/|ibc-go/v10/|g;s/transfer.DenomTraceKey/transfer.DenomKey/g;s/CommitPacket(nil, p)/CommitPacket(p)/;s/d.BaseDenom/d.Base/g;s/d.GetFullDenomPath()/d.Path()/g' "$work/main.go"
     fi
     (cd "$work" && go build -p 4 -mod=readonly -o vectors main.go &&
         ./vectors >vectors.tsv && ./vectors traces >traces.tsv && ./vectors packets >packets.tsv &&
-        ./vectors destinations >destinations.tsv)
+        ./vectors destinations >destinations.tsv &&
+        ./vectors hashes >hashes.tsv && ./vectors prefix >prefix.txt)
     test "$(wc -l <"$work/traces.tsv")" -eq 49
     test "$(wc -l <"$work/packets.tsv")" -eq 44
     test "$(wc -l <"$work/destinations.tsv")" -eq 66
     cmp "$root/crates/ibc/tests/destinations.tsv" "$work/destinations.tsv"
+    test "$(wc -l <"$work/hashes.tsv")" -eq 274
+    cmp "$root/crates/ibc/tests/hashes.tsv" "$work/hashes.tsv"
     version=8
     if [[ $project == gaia ]]; then version=10; fi
+    prefix=02
+    if [[ $version == 10 ]]; then prefix=03; fi
+    test "$(cat "$work/prefix.txt")" = "$prefix"
     cmp "$root/crates/ibc/tests/packets-v$version.tsv" "$work/packets.tsv"
     cmp "$root/crates/ibc/tests/traces-v$version.tsv" "$work/traces.tsv"
     test "$(wc -l <"$work/vectors.tsv")" -eq 120

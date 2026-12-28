@@ -18,6 +18,14 @@ import (
 )
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "prefix" {
+		fmt.Printf("%x", transfer.DenomTraceKey)
+		return
+	}
+	if len(os.Args) == 2 && os.Args[1] == "hashes" {
+		hashRows()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "destinations" {
 		destinationRows()
 		return
@@ -153,5 +161,26 @@ func destinationRows() {
 			}
 			fmt.Printf("%x\t%d\t%x\t%d\t%s\n", receiver.pattern, receiver.count, memo.pattern, memo.count, result)
 		}
+	}
+}
+
+func hashRows() {
+	write := func(input string) {
+		hash, err := transfer.ParseHexHash(input)
+		if err != nil {
+			fmt.Printf("0x%x\terror\t0x%x\n", input, err.Error())
+			return
+		}
+		fmt.Printf("0x%x\tok\t0x%x\n", input, []byte(hash))
+	}
+	for _, size := range []int{0, 1, 2, 3, 4, 31, 32, 33, 62, 63, 64, 65, 66, 128} {
+		write(strings.Repeat("A", size))
+	}
+	write(strings.Repeat("f0A4", 16))
+	write("ABC?")
+	write("AA?1A")
+	write("é")
+	for b := 0; b <= 255; b++ {
+		write(string([]byte{'1', 'A', byte(b)}))
 	}
 }

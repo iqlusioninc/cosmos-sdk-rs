@@ -50,3 +50,9 @@ count builds one field. The first pair is the receiver and the second
 is the memo. The last column is either `ok` or the first error message
 without its SDK error category. The rows cover the 2,048 and 32,768
 byte limits, Unicode spaces, invalid bytes and error precedence.
+
+The 274 rows in `hashes.tsv` run `ParseHexHash` on valid names, wrong
+lengths and a final byte spanning all 256 values. The columns are the
+hex-encoded input, success or error, and the hex-encoded return value
+or error text. The comparison also checks the v8 `DenomTraceKey` and
+v10 `DenomKey` prefixes directly from each Go build.
