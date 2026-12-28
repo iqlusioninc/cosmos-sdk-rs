@@ -280,6 +280,13 @@ name = "cosmos-sdk-gas"
 version = "0.1.0"
 
 [[package]]
+name = "cosmos-sdk-json"
+version = "0.1.0"
+dependencies = [
+ "hex",
+]
+
+[[package]]
 name = "cosmos-sdk-math"
 version = "0.1.0"
 dependencies = [
@@ -338,6 +345,7 @@ dependencies = [
 name = "cosmos-sdk-signing"
 version = "0.1.0"
 dependencies = [
+ "cosmos-sdk-json",
  "cosmos-sdk-version",
  "prost",
 ]

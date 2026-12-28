@@ -12,47 +12,7 @@ pub use direct::Direct;
 
 use alloc::string::{String, ToString};
 
-/// Encode a Rust string as Go's HTML-safe JSON string, including quotes.
-pub fn json_string(out: &mut String, value: &str) {
-    json_bytes(out, value.as_bytes(), String::push);
-}
-
-/// Encode a Go string. Each invalid byte produces its own escaped
-/// replacement character. An actual Unicode replacement character stays
-/// literal. The callback can preserve a caller's internal string encoding.
-pub fn json_bytes(out: &mut String, bytes: &[u8], push: fn(&mut String, char)) {
-    const HEX: &[u8; 16] = b"0123456789abcdef";
-    out.push('"');
-    for chunk in bytes.utf8_chunks() {
-        for c in chunk.valid().chars() {
-            match c {
-                '"' => out.push_str("\\\""),
-                '\\' => out.push_str("\\\\"),
-                '\n' => out.push_str("\\n"),
-                '\r' => out.push_str("\\r"),
-                '\t' => out.push_str("\\t"),
-                '\u{8}' => out.push_str("\\b"),
-                '\u{c}' => out.push_str("\\f"),
-                '<' => out.push_str("\\u003c"),
-                '>' => out.push_str("\\u003e"),
-                '&' => out.push_str("\\u0026"),
-                '\u{2028}' => out.push_str("\\u2028"),
-                '\u{2029}' => out.push_str("\\u2029"),
-                c if c < ' ' => {
-                    let n = c as usize;
-                    out.push_str("\\u00");
-                    out.push(char::from(HEX[n >> 4]));
-                    out.push(char::from(HEX[n & 15]));
-                }
-                c => push(out, c),
-            }
-        }
-        for _ in chunk.invalid() {
-            out.push_str("\\ufffd");
-        }
-    }
-    out.push('"');
-}
+pub use cosmos_sdk_json::{json_bytes, json_string};
 
 /// Extra transaction body fields in upstream SDK v0.53. Earlier sign
 /// modes use the default, which emits neither field.
