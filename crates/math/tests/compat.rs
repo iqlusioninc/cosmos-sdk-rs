@@ -60,3 +60,38 @@ fn rounding_matches_decimal_vectors_on_both_sides_of_zero() {
         }
     }
 }
+
+#[test]
+fn checked_errors_and_big_int_panics_have_distinct_text() {
+    use cosmos_sdk_math::{Int, LegacyDec, MathError, Uint};
+    let zero = MathError::DivideByZero;
+    assert_eq!(Int::one().checked_quo(&Int::zero()), Err(zero.clone()));
+    assert_eq!(Uint::one().checked_quo(&Uint::zero()), Err(zero.clone()));
+    assert_eq!(
+        LegacyDec::one().checked_quo(&LegacyDec::zero()),
+        Err(zero.clone())
+    );
+    assert_eq!(zero.to_string(), "divide by zero");
+    assert_eq!(zero.panic_message(), "division by zero");
+    let range = MathError::IntOverflow;
+    assert_eq!(range.panic_message(), range.to_string());
+}
+
+#[test]
+fn scaling_checks_the_exact_256_bit_boundary() -> Result<(), cosmos_sdk_math::MathError> {
+    use cosmos_sdk_math::{Int, MathError};
+    for sign in [-1, 1] {
+        let value = Int::new_with_decimal(sign, 77)?;
+        assert_eq!(value.as_bigint().bits(), 256);
+        assert_eq!(
+            Int::new_with_decimal(sign * 2, 77),
+            Err(MathError::IntOutOfRange)
+        );
+        assert_eq!(
+            Int::new_with_decimal(sign, 78),
+            Err(MathError::IntOutOfRange)
+        );
+    }
+    assert_eq!(Int::new_with_decimal(0, u32::MAX)?, Int::zero());
+    Ok(())
+}

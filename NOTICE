@@ -3,8 +3,9 @@ Copyright 2026 iqlusion
 
 The Celestia SDK version table, store keys (authz, feegrant and capability),
 address derivation, coin rules, bitset reader, gas schedules, Amino sign
-documents, numeric algorithms, snapshot file readers, multistore commitments,
-proof operations and Go fixtures adapt code from celestiaorg/celestia-rs
+documents, numeric types, arithmetic and property tests, snapshot file readers,
+multistore commitments, proof operations and Go fixtures adapt code from
+celestiaorg/celestia-rs
 (Copyright 2026 Rootul Patel, Apache-2.0 OR MIT).
 
 The token factory keys and denominations, snapshot importer, writer and IAVL adapter, verified query

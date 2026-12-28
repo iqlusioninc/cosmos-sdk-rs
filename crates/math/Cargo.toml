@@ -1,6 +1,6 @@
 [package]
 name = "cosmos-sdk-math"
-description = "Cosmos SDK integer scanning and fixed-point rounding."
+description = "Cosmos SDK Int, Uint, LegacyDec, integer scanning and fixed-point rounding."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -14,3 +14,12 @@ workspace = true
 [dependencies]
 num-bigint = "0.4"
 num-integer = "0.1"
+num-traits = "0.2"
+serde = "1"
+serde_json = "1"
+thiserror = "2"
+
+[dev-dependencies]
+flate2 = "1"
+proptest = "1"
+serde = { version = "1", features = ["derive"] }
