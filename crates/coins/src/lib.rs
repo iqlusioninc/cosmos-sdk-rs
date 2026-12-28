@@ -15,6 +15,9 @@ use std::fmt;
 
 use cosmos_sdk_math::{Int, LegacyDec, Result};
 
+/// Gas charged for each bank or staking authorization list entry visited.
+pub const LIST_GAS_PER_ITERATION: u64 = 10;
+
 /// A denomination and its 18-place fixed-point amount.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DecCoin {

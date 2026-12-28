@@ -10,6 +10,7 @@ import (
 	"cosmossdk.io/core/address"
 	"cosmossdk.io/core/store"
 	"cosmossdk.io/math"
+	meterstore "cosmossdk.io/store/types"
 	"github.com/cosmos/cosmos-sdk/codec"
 	addr "github.com/cosmos/cosmos-sdk/codec/address"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
@@ -126,3 +127,5 @@ func (m memory) track(height int64, keep uint32, validators []staking.Validator)
 	}
 	must(k.TrackHistoricalInfo(ctx))
 }
+
+var meter = meterstore.NewInfiniteGasMeter

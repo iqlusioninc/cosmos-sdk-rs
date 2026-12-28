@@ -134,6 +134,10 @@ func validatorQueue() {
 	}
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "authorization" {
+		stakeGrants()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "validator-queue" {
 		validatorQueue()
 		return
@@ -311,5 +315,56 @@ func history() {
 			}
 		}
 		fmt.Printf("%d\t%d\t%s\t%s\t%s\t%s\n", q.height, q.keep, strings.Join(existing, ","), strings.Join(trace, ","), strings.Join(ordered, ","), strings.Join(ranks, ","))
+	}
+}
+
+// StakeAuthorization.Accept charges in list order. Observe the SDK's
+// decision and meter directly for every allow/deny and limit combination.
+func stakeGrants() {
+	val := "candidate"
+	coin := func(denom string, n int64) *sdk.Coin { v := sdk.NewInt64Coin(denom, n); return &v }
+	for _, policy := range []string{"allow", "deny"} {
+		for _, members := range [][]string{nil, {"candidate", "later"}, {"other", "candidate", "later"}, {"other", "other", "candidate"}, {"other", "later"}} {
+			for _, max := range []*sdk.Coin{nil, coin("uatom", 8), coin("uatom", 9), coin("uatom", 7), coin("uosmo", 8)} {
+				ctx := sdk.Context{}.WithGasMeter(meter())
+				grant := staking.StakeAuthorization{MaxTokens: max, AuthorizationType: staking.AuthorizationType_AUTHORIZATION_TYPE_DELEGATE}
+				list := &staking.StakeAuthorization_Validators{Address: members}
+				if policy == "allow" {
+					grant.Validators = &staking.StakeAuthorization_AllowList{AllowList: list}
+				} else {
+					grant.Validators = &staking.StakeAuthorization_DenyList{DenyList: list}
+				}
+				msg := &staking.MsgDelegate{ValidatorAddress: val, Amount: *coin("uatom", 8)}
+				response, err := grant.Accept(ctx, msg)
+				result := ""
+				switch {
+				case err != nil:
+					if strings.Contains(err.Error(), "cannot delegate/undelegate") {
+						result = "denied"
+					} else {
+						result = err.Error()
+					}
+				case !response.Accept:
+					panic("unexpected refusal")
+				case response.Delete:
+					result = "delete"
+				default:
+					updated := response.Updated.(*staking.StakeAuthorization)
+					if updated.AuthorizationType != grant.AuthorizationType || updated.Validators != grant.Validators {
+						panic("changed authorization")
+					}
+					result = "rewrite"
+					if updated.MaxTokens != nil {
+						result = updated.MaxTokens.String()
+					}
+				}
+				denom, amount := "", ""
+				if max != nil {
+					denom = max.Denom
+					amount = max.Amount.String()
+				}
+				fmt.Printf("%s\t%s\t%s\t%s\t%s\t%d\n", policy, strings.Join(members, ","), denom, amount, result, ctx.GasMeter().GasConsumed())
+			}
+		}
 	}
 }
