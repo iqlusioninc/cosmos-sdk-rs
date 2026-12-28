@@ -2,7 +2,7 @@ cosmos-sdk-rs
 Copyright 2026 iqlusion
 
 The Celestia SDK version table, store keys (authz, feegrant and capability),
-address derivation, UTC timestamp encodings, coin rules, bitset reader, gas schedules, transaction gas meter, Amino sign
+address derivation and Bech32 decoding, UTC timestamp encodings, coin rules, bitset reader, gas schedules, transaction gas meter, Amino sign
 documents, numeric types, decimal coins, duration parsing and formatting, staking exchange rates, power indexes, arithmetic and property tests, snapshot file and chunk readers,
 multistore commitments, proof operations and Go fixtures adapt code from
 celestiaorg/celestia-rs

@@ -1,8 +1,8 @@
-//! SDK module addresses and ADR-028 address derivation.
+//! SDK address codecs, module addresses and ADR-028 derivation.
 //!
-//! These are raw address bytes. Implementations still supply their own
-//! Bech32 prefixes, module names and application-specific key encodings.
+//! Applications supply Bech32 prefixes, module names and key encodings.
 
+pub mod bech32;
 mod set;
 
 pub use set::{AddressSet, ListError};
