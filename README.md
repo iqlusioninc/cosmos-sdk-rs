@@ -500,6 +500,17 @@ bytes and includes the rejected bytes in its length errors. The
 [Go fixtures](conformance/wasmd/address/README.md) exercise the actual
 keeper functions separately in the two checkouts.
 
+## Wasm bank queries
+
+`cosmos_sdk_wasmd::bank::single_coin` encodes a balance or supply.
+`AllBalances` builds the array in keeper order. Its byte limit includes
+the JSON envelope, separators and Go string escapes. Each push checks
+the whole row before appending it. Propagate an error instead of returning
+a partial balance list. The caller meters the underlying bank reads.
+
+The [Go comparison](conformance/wasmd/README.md#bank-responses) covers
+both supported wasmd versions, including a 481-coin account.
+
 ## Wasm delegation queries
 
 `cosmos_sdk_wasmd::staking::all_delegations` preserves the SDK iteration

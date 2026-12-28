@@ -20,3 +20,13 @@ history item, absolute position and both secondary index prefixes and
 entries. The position uses the code ID for the height and its bitwise
 complement for the transaction index. Counter values have separate
 boundary tests in `crates/store/tests/wasmd.rs`.
+
+## Bank responses
+
+Run `bash conformance/wasmd/bank/generate.sh ../osmosis ../gaia` from
+the SDK workspace. It checks the two wasmd versions before calling
+`keeper.BankQuerier` with a mock bank. Each line records the query kind,
+the number of coins and the raw JSON. Single-denomination cases include
+the hex-encoded denomination in the first column. Invalid UTF-8 and
+special characters exercise serialization independently of SDK validation.
+The Rust tests check each list at its exact encoded size and one byte below.

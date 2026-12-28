@@ -101,6 +101,19 @@ fn quote(bytes: &[u8], invalid: &'static str, mut emit: impl FnMut(Part<'_>)) {
     emit(Part::Escape("\""));
 }
 
+/// Number of bytes written by `encode_string`, including the quotes.
+/// Applies the same escaping rules without allocating the encoded string.
+/// Saturates at `usize::MAX` on overflow.
+#[must_use]
+pub fn encoded_string_len(bytes: &[u8]) -> usize {
+    let mut len = 0usize;
+    quote(bytes, "\\ufffd", |part| {
+        let (Part::Literal(text) | Part::Escape(text)) = part;
+        len = len.saturating_add(text.len());
+    });
+    len
+}
+
 /// Append Go's quoted JSON string to a byte buffer.
 pub fn encode_string(out: &mut Vec<u8>, bytes: &[u8]) {
     encode_bytes(out, bytes, "\\ufffd");
