@@ -13,6 +13,17 @@ pub const DENOM_METADATA: u8 = 1;
 pub const BALANCES: u8 = 2;
 /// Reverse index by denomination and address.
 pub const DENOM_ADDRESS: u8 = 3;
+/// Per-denomination send overrides in the bank store.
+pub const SEND_ENABLED: u8 = 4;
+/// Modern bank parameters. Legacy v0.46 uses the parameter subspace.
+pub const PARAMS: &[u8] = &[5];
+
+/// Protobuf `BoolValue` for an explicit send override. False is a present
+/// empty value. Removing the key restores the default instead.
+#[must_use]
+pub const fn send_enabled_value(enabled: bool) -> &'static [u8] {
+    if enabled { &[0x08, 1] } else { &[] }
+}
 
 /// Supply, metadata and send-enabled keys have a terminal denomination.
 #[must_use]

@@ -171,3 +171,15 @@ fn matured_entries_preserve_completion_and_retention_order() {
         0
     );
 }
+
+#[test]
+fn bank_send_settings_use_a_terminal_denom_and_preserve_empty_values() {
+    assert_eq!(bank::PARAMS, b"\x05");
+    assert_eq!(bank::denom_key(bank::SEND_ENABLED, DENOM), b"\x04uatom");
+    assert_eq!(
+        bank::denom_key(bank::SEND_ENABLED, b"ibc/ABC"),
+        b"\x04ibc/ABC"
+    );
+    assert_eq!(bank::send_enabled_value(false), b"");
+    assert_eq!(bank::send_enabled_value(true), b"\x08\x01");
+}

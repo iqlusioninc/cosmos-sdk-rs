@@ -14,6 +14,37 @@ use core::fmt;
 use cosmos_sdk_math::{Int, MathError};
 use prost::Message;
 
+/// First denomination that the modern bank keeper disallows for sending.
+///
+/// Read parameters once for a nonempty request. Each denomination is
+/// checked in input order until the first refusal. The caller supplies
+/// the metered store reads or the corresponding authenticated queries.
+/// Only an absent override inherits the default. Legacy v0.46 keeps
+/// the entire list in a separate parameter subspace.
+///
+/// # Errors
+///
+/// Propagates an unavailable parameter or override without reading any
+/// later denominations.
+pub fn first_disabled<'a, S: ?Sized, E>(
+    state: &mut S,
+    denoms: impl IntoIterator<Item = &'a str>,
+    read_default: impl FnOnce(&mut S) -> Result<bool, E>,
+    mut read_override: impl FnMut(&mut S, &'a str) -> Result<Option<bool>, E>,
+) -> Result<Option<&'a str>, E> {
+    let mut denoms = denoms.into_iter().peekable();
+    if denoms.peek().is_none() {
+        return Ok(None);
+    }
+    let default = read_default(state)?;
+    for denom in denoms {
+        if !read_override(state, denom)?.unwrap_or(default) {
+            return Ok(Some(denom));
+        }
+    }
+    Ok(None)
+}
+
 const MAX_DIGITS: usize = 78;
 const MAX_DENOM_BYTES: usize = 128;
 // Tag and length for each field. A 128-byte denomination uses a two-byte length.
