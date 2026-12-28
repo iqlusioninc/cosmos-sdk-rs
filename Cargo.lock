@@ -280,6 +280,14 @@ name = "cosmos-sdk-gas"
 version = "0.1.0"
 
 [[package]]
+name = "cosmos-sdk-ibc"
+version = "0.1.0"
+dependencies = [
+ "hex",
+ "sha2",
+]
+
+[[package]]
 name = "cosmos-sdk-json"
 version = "0.1.0"
 dependencies = [

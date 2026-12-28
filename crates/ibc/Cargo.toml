@@ -1,0 +1,16 @@
+[package]
+name = "cosmos-sdk-ibc"
+description = "Classic IBC commitments, store keys, timeout checks and ICS-20 wire values."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+hex = { version = "0.4", default-features = false, features = ["alloc"] }
+sha2 = { version = "0.10", default-features = false }
