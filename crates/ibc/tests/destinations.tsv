@@ -1,0 +1,66 @@
+78	0	63	0	missing recipient address
+78	0	64	7324	missing recipient address
+78	0	f09f9880	8192	missing recipient address
+78	0	6d	32768	missing recipient address
+78	0	6d	32769	missing recipient address
+78	0	ff	32769	missing recipient address
+20	2049	63	0	missing recipient address
+20	2049	64	7324	missing recipient address
+20	2049	f09f9880	8192	missing recipient address
+20	2049	6d	32768	missing recipient address
+20	2049	6d	32769	missing recipient address
+20	2049	ff	32769	missing recipient address
+c2a0c285e2808ae3808009	1	63	0	missing recipient address
+c2a0c285e2808ae3808009	1	64	7324	missing recipient address
+c2a0c285e2808ae3808009	1	f09f9880	8192	missing recipient address
+c2a0c285e2808ae3808009	1	6d	32768	missing recipient address
+c2a0c285e2808ae3808009	1	6d	32769	missing recipient address
+c2a0c285e2808ae3808009	1	ff	32769	missing recipient address
+e2808b	1	63	0	ok
+e2808b	1	64	7324	ok
+e2808b	1	f09f9880	8192	ok
+e2808b	1	6d	32768	ok
+e2808b	1	6d	32769	memo must not exceed 32768 bytes
+e2808b	1	ff	32769	memo must not exceed 32768 bytes
+61	1	63	0	ok
+61	1	64	7324	ok
+61	1	f09f9880	8192	ok
+61	1	6d	32768	ok
+61	1	6d	32769	memo must not exceed 32768 bytes
+61	1	ff	32769	memo must not exceed 32768 bytes
+62	2048	63	0	ok
+62	2048	64	7324	ok
+62	2048	f09f9880	8192	ok
+62	2048	6d	32768	ok
+62	2048	6d	32769	memo must not exceed 32768 bytes
+62	2048	ff	32769	memo must not exceed 32768 bytes
+62	2049	63	0	recipient address must not exceed 2048 bytes
+62	2049	64	7324	recipient address must not exceed 2048 bytes
+62	2049	f09f9880	8192	recipient address must not exceed 2048 bytes
+62	2049	6d	32768	recipient address must not exceed 2048 bytes
+62	2049	6d	32769	recipient address must not exceed 2048 bytes
+62	2049	ff	32769	recipient address must not exceed 2048 bytes
+c3a9	1024	63	0	ok
+c3a9	1024	64	7324	ok
+c3a9	1024	f09f9880	8192	ok
+c3a9	1024	6d	32768	ok
+c3a9	1024	6d	32769	memo must not exceed 32768 bytes
+c3a9	1024	ff	32769	memo must not exceed 32768 bytes
+c3a9	1025	63	0	recipient address must not exceed 2048 bytes
+c3a9	1025	64	7324	recipient address must not exceed 2048 bytes
+c3a9	1025	f09f9880	8192	recipient address must not exceed 2048 bytes
+c3a9	1025	6d	32768	recipient address must not exceed 2048 bytes
+c3a9	1025	6d	32769	recipient address must not exceed 2048 bytes
+c3a9	1025	ff	32769	recipient address must not exceed 2048 bytes
+ff	2048	63	0	ok
+ff	2048	64	7324	ok
+ff	2048	f09f9880	8192	ok
+ff	2048	6d	32768	ok
+ff	2048	6d	32769	memo must not exceed 32768 bytes
+ff	2048	ff	32769	memo must not exceed 32768 bytes
+ff	2049	63	0	recipient address must not exceed 2048 bytes
+ff	2049	64	7324	recipient address must not exceed 2048 bytes
+ff	2049	f09f9880	8192	recipient address must not exceed 2048 bytes
+ff	2049	6d	32768	recipient address must not exceed 2048 bytes
+ff	2049	6d	32769	recipient address must not exceed 2048 bytes
+ff	2049	ff	32769	recipient address must not exceed 2048 bytes

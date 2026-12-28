@@ -322,7 +322,8 @@ omit empty fields. The input is borrowed and can contain raw Go bytes.
 
 The [Go comparison](conformance/ibc) checks 120 values, 49 transfer paths
 and 44 pairs of JSON encodings against the Celestia, Gaia and Osmosis
-module graphs. Select the IBC protocol
+module graphs. Another 66 cases check receiver and memo limits with `transfer::validate_destination`.
+Select the IBC protocol
 independently of the SDK release. The crate only handles classic IBC.
 
 ## Coin denominations
