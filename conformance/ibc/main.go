@@ -92,6 +92,10 @@ func heightRows() {
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "acknowledgements" {
+		acknowledgementRows()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "blocks" {
 		blockRows()
 		return
@@ -322,5 +326,37 @@ func hashRows() {
 	write("é")
 	for b := 0; b <= 255; b++ {
 		write(string([]byte{'1', 'A', byte(b)}))
+	}
+}
+
+// Use the ABCI error interface without registering codes a keeper owns.
+type ackError struct {
+	space string
+	code  uint32
+}
+
+func (e ackError) Error() string     { return "log omitted" }
+func (e ackError) ABCICode() uint32  { return e.code }
+func (e ackError) Codespace() string { return e.space }
+
+// Compare the exact classic acknowledgement bytes that ICS-04 commits.
+func acknowledgementRows() {
+	for _, result := range [][]byte{{}, {1}, {0xfb, 0xff}, {0, 1, 2}, []byte("contract result"), {0x00, 0x80, 0xff, 0x7f}} {
+		ack := channel.NewResultAcknowledgement(result)
+		fmt.Printf("result\t%x\t0\t%x\n", result, ack.Acknowledgement())
+	}
+	for _, test := range []struct {
+		space string
+		code  uint32
+	}{
+		{"wasm-hooks", 6}, {"wasm", 17}, {"sdk", 5}, {"transfer", 16}, {"a<&>b", 23}, {"bad\xffspace", 42}, {"x\"/\n", 0xffffffff},
+	} {
+		e := ackError{test.space, test.code}
+		fmt.Printf("code\t%x\t%d\t%x\n", test.space, test.code, channel.NewErrorAcknowledgement(e).Acknowledgement())
+		fmt.Printf("space\t%x\t%d\t%x\n", test.space, test.code, channel.NewErrorAcknowledgementWithCodespace(e).Acknowledgement())
+	}
+	for _, message := range []string{"", "failed", "<&>\"\t\\", "a\u2028b\u2029c", "\x00\x01\b\f", "bad\xffutf8", "π / 水"} {
+		ack := channel.Acknowledgement{Response: &channel.Acknowledgement_Error{Error: message}}
+		fmt.Printf("text\t%x\t0\t%x\n", message, ack.Acknowledgement())
 	}
 }

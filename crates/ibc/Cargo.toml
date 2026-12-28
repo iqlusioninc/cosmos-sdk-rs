@@ -12,6 +12,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+base64 = {version = "0.22", default-features = false, features=["alloc"]}
 cosmos-sdk-json.workspace = true
 cosmos-sdk-types.workspace = true
 hex = { version = "0.4", default-features = false, features = ["alloc"] }

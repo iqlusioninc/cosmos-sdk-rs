@@ -287,6 +287,7 @@ dependencies = [
 name = "cosmos-sdk-ibc"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "cosmos-sdk-json",
  "cosmos-sdk-types",
  "hex",
