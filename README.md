@@ -527,6 +527,8 @@ the current height of the local chain. Equality at either bound is valid.
 Both membership and non-membership checks in the three ibc-go builds
 produce the [same metadata reads and delay outcomes](crates/ibc/tests/delays.tsv).
 The proof itself still needs verification after the delay has elapsed.
+Block delay conversion uses the [Go amd64 reference](crates/ibc/tests/blocks-amd64.tsv)
+on all targets, including the out-of-range conversion at 2^64.
 
 For ICS-20, `IbcGo::V8.parse_denom` splits off
 port and channel pairs, preserving slashes in the base denomination.

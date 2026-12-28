@@ -95,6 +95,7 @@ func delayRows() {
 		{2, 0, true, false, math.MaxUint64, 0, 0},
 		{0, 2, false, true, 0, 9, math.MaxUint64},
 		{2, 2, true, true, math.MaxUint64, 9, math.MaxUint64},
+		{math.MaxUint64, 1 << 63, true, true, 1, 9, 1},
 	} {
 		var expected string
 		for _, membership := range []bool{true, false} {
@@ -108,5 +109,24 @@ func delayRows() {
 			}
 		}
 		fmt.Printf("%d\t%d\t%t\t%t\t%d\t%d\t%d\t%s\n", c.nanos, c.blocks, c.haveTime, c.haveHeight, c.processed, c.revision, c.height, expected)
+	}
+}
+
+// Use the same runtime expression as ibc-go's connection keeper. The
+// out-of-range float conversion is architecture dependent in Go.
+func blockRows() {
+	for _, tc := range [][2]uint64{
+		{0, 0}, {1, 0}, {0, 1}, {1, 5}, {10, 5}, {11, 5},
+		{1<<53 + 1, 1 << 53}, {1<<53 + 2, 1 << 53},
+		{1<<63 - 1, 1}, {1 << 63, 1}, {math.MaxUint64 - 1024, 1},
+		{math.MaxUint64 - 1023, 1}, {math.MaxUint64, 1},
+		{math.MaxUint64, 2}, {math.MaxUint64, 3}, {math.MaxUint64, math.MaxUint64},
+	} {
+		timeDelay, expectedTimePerBlock := tc[0], tc[1]
+		var blocks uint64
+		if expectedTimePerBlock != 0 {
+			blocks = uint64(math.Ceil(float64(timeDelay) / float64(expectedTimePerBlock)))
+		}
+		fmt.Printf("%d\t%d\t%d\n", timeDelay, expectedTimePerBlock, blocks)
 	}
 }

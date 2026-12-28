@@ -5,7 +5,7 @@ use cosmos_sdk_ibc::tendermint::{Delay, DelayError};
 #[test]
 fn delay_traces_match_both_client_entry_points() -> Result<(), Box<dyn std::error::Error>> {
     let cases = include_str!("delays.tsv");
-    assert_eq!(cases.lines().count(), 20);
+    assert_eq!(cases.lines().count(), 21);
     for line in cases.lines() {
         let fields = line.split('\t').collect::<Vec<_>>();
         let [
@@ -98,22 +98,21 @@ fn read_failures_stop_at_the_first_required_operation() {
 }
 
 #[test]
-fn block_delay_keeps_the_ibc_go_float_rounding() {
-    for (time, expected, blocks) in [
-        (0, 0, 0),
-        (2, 0, 0),
-        (1, 5, 1),
-        (10, 5, 2),
-        (11, 5, 3),
-        ((1 << 53) + 1, 1 << 53, 1),
-        ((1 << 53) + 2, 1 << 53, 2),
-    ] {
+fn block_delay_keeps_the_ibc_go_float_rounding() -> Result<(), Box<dyn std::error::Error>> {
+    let cases = include_str!("blocks-amd64.tsv");
+    assert_eq!(cases.lines().count(), 16);
+    for line in cases.lines() {
+        let fields = line
+            .split('\t')
+            .map(str::parse::<u64>)
+            .collect::<Result<Vec<_>, _>>()?;
+        let &[time_nanos, expected, blocks] = fields.as_slice() else {
+            return Err(format!("invalid delay inputs {line}").into());
+        };
         assert_eq!(
-            Delay::from_connection(time, expected),
-            Delay {
-                time_nanos: time,
-                blocks
-            }
+            Delay::from_connection(time_nanos, expected),
+            Delay { time_nanos, blocks }
         );
     }
+    Ok(())
 }

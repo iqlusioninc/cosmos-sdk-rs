@@ -52,6 +52,7 @@ for project in celestia osmosis gaia; do
     )
     (cd "$work" && go build -p 4 -mod=readonly -o vectors main.go receive.go history.go delay.go delay_client.go &&
         ./vectors heights >heights.tsv &&
+        ./vectors blocks >blocks.tsv &&
         ./vectors delays >delays.tsv &&
         ./vectors identifiers >identifiers.tsv &&
         ./vectors history >history.tsv &&
@@ -84,7 +85,17 @@ for project in celestia osmosis gaia; do
     cmp "$root/crates/ibc/tests/identifiers-v$version.tsv" "$work/identifiers.tsv"
     cmp "$root/crates/ibc/tests/send-v$version.tsv" "$work/send.tsv"
     cmp "$root/crates/ibc/tests/history.tsv" "$work/history.tsv"
-    test "$(wc -l <"$work/delays.tsv")" -eq 20
+    test "$(wc -l <"$work/delays.tsv")" -eq 21
+    test "$(wc -l <"$work/blocks.tsv")" -eq 16
+    reference="$root/crates/ibc/tests/blocks-amd64.tsv"
+    if [[ $(go env GOARCH) == amd64 ]]; then
+        cmp "$reference" "$work/blocks.tsv"
+    else
+        # Outside uint64, the Go conversion is implementation dependent.
+        # Exclude just those two inputs from the native comparison.
+        portable() { grep -v -E '^(18446744073709550592|18446744073709551615)[[:space:]]1[[:space:]]' "$1"; }
+        cmp <(portable "$reference") <(portable "$work/blocks.tsv")
+    fi
     cmp "$root/crates/ibc/tests/delays.tsv" "$work/delays.tsv"
     echo "$project matches"
 done

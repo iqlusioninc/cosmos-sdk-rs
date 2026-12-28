@@ -40,6 +40,7 @@ pub enum DelayError<E> {
 impl Delay {
     /// Compute the block bound with ibc-go's floating-point division.
     /// A zero expected block time disables only the block check.
+    /// The out-of-range conversion follows Go on amd64 on every Rust target.
     #[must_use]
     #[expect(
         clippy::cast_precision_loss,
@@ -55,7 +56,14 @@ impl Delay {
             // requiring a platform math library in this no_std crate.
             let ratio = time_nanos as f64 / expected_block_nanos as f64;
             let whole = ratio as u64;
-            whole.saturating_add(u64::from((whole as f64) < ratio))
+            // The largest inputs with a one-nanosecond block can round to
+            // 2^64. No f64 represents u64::MAX, so the saturated cast
+            // identifies exactly this case. Pin the Go amd64 result.
+            if whole == u64::MAX {
+                1 << 63
+            } else {
+                whole + u64::from((whole as f64) < ratio)
+            }
         };
         Self { time_nanos, blocks }
     }
