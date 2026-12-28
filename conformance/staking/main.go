@@ -82,7 +82,44 @@ func power() {
 	}
 }
 
+// Run the validator method in isolation. Even a zero deposit attempts
+// to convert at the existing exchange rate when the supply is nonzero.
+func issue(tokens int64, supply string, deposit int64) {
+	v := staking.Validator{Tokens: number(tokens), DelegatorShares: decimal(supply)}
+	fmt.Printf("%d\t%s\t%d\t", tokens, supply, deposit)
+	defer func() {
+		if cause := recover(); cause != nil {
+			if cause != staking.ErrInsufficientShares {
+				panic(cause)
+			}
+			fmt.Println("no backing")
+		}
+	}()
+	next, issued := v.AddTokensFromDel(number(deposit))
+	fmt.Printf("%s\t%s\t%s\n", issued, next.Tokens, next.DelegatorShares)
+}
+
+func issuance() {
+	for _, pool := range []struct {
+		tokens int64
+		supply string
+	}{
+		{0, "0"}, {1, "0"}, {0, "1"}, {0, "0.000000000000000001"},
+		{3, "1"}, {7, "3.141592653589793238"}, {6, "2.9"},
+		{11, "0.000000000000000003"}, {1, "123456789012345678.999999999999999999"},
+		{9223372036854775807, "9223372036854775806.999999999999999999"},
+	} {
+		for _, deposit := range []int64{0, 1, 2, 7, 11, 1_000_000, 9223372036854775807} {
+			issue(pool.tokens, pool.supply, deposit)
+		}
+	}
+}
+
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "issue" {
+		issuance()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "history" {
 		history()
 		return

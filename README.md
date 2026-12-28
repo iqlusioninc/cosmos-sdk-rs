@@ -180,7 +180,7 @@ period order. The shared routines truncate the stake after each slash.
 A final stake that exceeds the current delegation by up to three decimal
 atoms rounds down to the current stake. A larger discrepancy is an error.
 
-## Unbonding and redeeming shares
+## Issuing and redeeming delegation shares
 
 `cosmos_sdk_coins::staking::PowerReduction` converts stake to potential
 and active voting power. Inactive validators skip the conversion. The
@@ -200,6 +200,13 @@ the completion time. A partial cancellation reduces both balances by the
 requested amount, preserving earlier slashes. The caller delegates those
 tokens back before applying the change. The Go comparison runs 18 cases
 through each SDK's staking message server.
+
+The shared `ExchangeRate::add_tokens_from_delegation` method prices a deposit
+before updating either validator balance. A validator with no shares issues
+one share per token. Existing shares with zero backing produce the SDK's
+insufficient shares error, even for a zero deposit. The Go comparison calls
+the validator method on 70 inputs per release and checks the issued shares
+and both resulting balances.
 
 The Go comparison sets up a validator and delegation in memory and calls
 the staking keeper and validator on all ten SDKs. It checks both rejected
