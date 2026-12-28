@@ -3,9 +3,11 @@
 mod data;
 mod hash;
 mod receive;
+mod send;
 pub use data::PacketData;
 pub use hash::{TraceHashError, VoucherError, parse_hex_hash, voucher_hash};
 pub use receive::{ReceiveAction, ReceivedDenom};
+pub use send::SendAction;
 
 use alloc::{format, string::String, vec::Vec};
 use sha2::{Digest as _, Sha256};

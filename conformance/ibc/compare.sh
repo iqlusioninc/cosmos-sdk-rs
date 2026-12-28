@@ -26,6 +26,7 @@ for project in celestia osmosis gaia; do
     (cd "$work" && go build -p 4 -mod=readonly -o vectors main.go receive.go history.go &&
         ./vectors history >history.tsv &&
         ./vectors receive >receive.tsv &&
+        ./vectors send >send.tsv &&
         ./vectors >vectors.tsv && ./vectors traces >traces.tsv && ./vectors packets >packets.tsv &&
         ./vectors destinations >destinations.tsv &&
         ./vectors hashes >hashes.tsv && ./vectors prefix >prefix.txt)
@@ -44,6 +45,8 @@ for project in celestia osmosis gaia; do
     test "$(wc -l <"$work/vectors.tsv")" -eq 120
     cmp "$root/target/ibc-vectors/celestia/vectors.tsv" "$work/vectors.tsv"
     test "$(wc -l <"$work/history.tsv")" -eq 16
+    test "$(wc -l <"$work/send.tsv")" -eq 12
+    cmp "$root/crates/ibc/tests/send-v$version.tsv" "$work/send.tsv"
     cmp "$root/crates/ibc/tests/history.tsv" "$work/history.tsv"
     echo "$project matches"
 done

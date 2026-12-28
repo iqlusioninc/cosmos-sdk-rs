@@ -79,3 +79,12 @@ The fixture records the decision, resulting tip, client and consensus write
 order, and exact processing and iteration metadata. It covers equal times,
 hash conflicts, duplicates, gaps and both ends of the index. These checks
 start after signature verification. All states are within the trusting period.
+
+## Outgoing transfers
+
+The driver checks 12 outgoing transfers against each Go release. V8
+uses `SenderChainIsSource` on the complete path. V10 uses `Denom.HasPrefix`
+on the stored hops. The fixtures include untraced bases with a path-like
+prefix, a multi-hop voucher and a token-factory denomination. Each row
+contains the outgoing channel, trace, base, packet denomination and
+escrow address in hex. A dash in the last column denotes a burn.

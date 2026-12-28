@@ -411,6 +411,12 @@ module graphs. Another 66 cases check receiver and memo limits with `transfer::v
 Select the IBC protocol
 independently of the SDK release. The crate only handles classic IBC.
 
+For outgoing transfers, `SendAction::from_v8_path` checks the full resolved
+path. `SendAction::from_v10_hop` checks the first stored hop. An untraced
+denomination like `transfer/channel-0/uatom` can therefore produce different
+results on the two releases. Both return the destination escrow address
+when the local chain backs the packet.
+
 For an incoming classic transfer, `IbcGo::receive_denom` returns the
 local denomination and selects voucher minting or a release from channel
 escrow. A return removes exactly one hop. Other hops can remain, so the

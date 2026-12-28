@@ -18,6 +18,30 @@ import (
 )
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "send" {
+		for _, x := range []struct{ channel, path, base string }{
+			{"channel-0", "", "uatom"},
+			{"channel-19774", "", "factory/osmo1f5vfcph2dvfeqcqkhetwv75fda69z7e5c2dldm3kvgj23crkv6wqcn47a0/umilkTIA"},
+			{"channel-0", "transfer/channel-0", "uatom"},
+			{"channel-0", "transfer/channel-00", "uatom"},
+			{"channel-0", "transfer/channel-01", "uatom"},
+			{"channel-0", "other/channel-0", "uatom"},
+			{"channel-0", "transfer/channel-0/transfer/channel-8", "factory/creator/t7s"},
+			{"channel-8", "transfer/channel-0/transfer/channel-8", "uatom"},
+			{"channel-0", "", "transfer/channel-0/uatom"},
+			{"08-wasm-1369", "transfer/08-wasm-1369", "uosmo"},
+			{"08-wasm-1369", "", "transfer/08-wasm-1369/ucoin"},
+			{"channel-208", "transfer/channel-208", "uusdc"},
+		} {
+			full, returning := send(x.channel, x.path, x.base)
+			escrow := "-"
+			if !returning {
+				escrow = fmt.Sprintf("%x", []byte(transfer.GetEscrowAddress("transfer", x.channel)))
+			}
+			fmt.Printf("%s\t%s\t%s\t%s\t%s\n", x.channel, x.path, x.base, full, escrow)
+		}
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "history" {
 		historyRows()
 		return

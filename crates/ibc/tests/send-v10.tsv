@@ -1,0 +1,12 @@
+channel-0		uatom	uatom	ed23c6f4443f49c4b08f856350a5d2c65a203235
+channel-19774		factory/osmo1f5vfcph2dvfeqcqkhetwv75fda69z7e5c2dldm3kvgj23crkv6wqcn47a0/umilkTIA	factory/osmo1f5vfcph2dvfeqcqkhetwv75fda69z7e5c2dldm3kvgj23crkv6wqcn47a0/umilkTIA	f4830cbcd2180e992ac11eef2aef3d077ef1b699
+channel-0	transfer/channel-0	uatom	transfer/channel-0/uatom	-
+channel-0	transfer/channel-00	uatom	transfer/channel-00/uatom	ed23c6f4443f49c4b08f856350a5d2c65a203235
+channel-0	transfer/channel-01	uatom	transfer/channel-01/uatom	ed23c6f4443f49c4b08f856350a5d2c65a203235
+channel-0	other/channel-0	uatom	other/channel-0/uatom	ed23c6f4443f49c4b08f856350a5d2c65a203235
+channel-0	transfer/channel-0/transfer/channel-8	factory/creator/t7s	transfer/channel-0/transfer/channel-8/factory/creator/t7s	-
+channel-8	transfer/channel-0/transfer/channel-8	uatom	transfer/channel-0/transfer/channel-8/uatom	3f9a228be6c4443fac46a7a9a5f3c2cbb44e458f
+channel-0		transfer/channel-0/uatom	transfer/channel-0/uatom	ed23c6f4443f49c4b08f856350a5d2c65a203235
+08-wasm-1369	transfer/08-wasm-1369	uosmo	transfer/08-wasm-1369/uosmo	-
+08-wasm-1369		transfer/08-wasm-1369/ucoin	transfer/08-wasm-1369/ucoin	3d6854e539fff0bc5543b33694987e9f8a272a70
+channel-208	transfer/channel-208	uusdc	transfer/channel-208/uusdc	-
