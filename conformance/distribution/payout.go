@@ -17,13 +17,10 @@ import (
 	staking "github.com/cosmos/cosmos-sdk/x/staking/types"
 )
 
-type noSlashes struct{ store.Iterator }
-
-func (noSlashes) Valid() bool                                       { return false }
-func (noSlashes) Close() error                                      { return nil }
-func (noSlashes) Error() error                                      { return nil }
-func (r recording) Has(k []byte) (bool, error)                      { return r.get(k) != nil, nil }
-func (r recording) Iterator([]byte, []byte) (store.Iterator, error) { return noSlashes{}, nil }
+func (r recording) Has(k []byte) (bool, error) { return r.get(k) != nil, nil }
+func (r recording) Iterator(start, end []byte) (store.Iterator, error) {
+	return r.events(start, end), nil
+}
 
 func (accounts) AddressCodec() address.Codec                             { return addr.NewBech32Codec("cosmos") }
 func (accounts) GetAccount(context.Context, sdk.AccAddress) sdk.AccountI { return nil }
@@ -144,4 +141,32 @@ func missingStake(t *trace, present bool) error {
 	t.reads = nil
 	_, err := k.WithdrawDelegationRewards(ctx, owner, op)
 	return err
+}
+
+func calculate(t *trace, c accrual) sdk.DecCoins {
+	op := sdk.ValAddress(make([]byte, 20))
+	owner := sdk.AccAddress(make([]byte, 20))
+	one := math.LegacyOneDec()
+	val := staking.Validator{OperatorAddress: op.String(), Tokens: math.NewInt(1), DelegatorShares: one}
+
+	d := staking.Delegation{DelegatorAddress: owner.String(), ValidatorAddress: op.String(), Shares: coins(c.current)[0].Amount}
+	bank := &payoutBank{}
+	st := stakingView{val: val, del: d}
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	ctx := sdk.Context{}.WithContext(context.Background()).WithBlockHeight(7).WithEventManager(sdk.NewEventManager()).WithLogger(log.NewNopLogger())
+	k := keeper.NewKeeper(cdc, recording{trace: t}, accounts{}, bank, st, "fee_collector", "")
+
+	check(k.SetDelegatorStartingInfo(ctx, op, owner, distr.NewDelegatorStartingInfo(2, coins(c.stake)[0].Amount, 2)))
+	for i, r := range ratios {
+		check(k.SetValidatorHistoricalRewards(ctx, op, uint64(i+2), distr.NewValidatorHistoricalRewards(coins(r), 2)))
+	}
+	for i, p := range c.periods {
+		period := uint64(p - '0')
+		slash := distr.ValidatorSlashEvent{ValidatorPeriod: period, Fraction: coins(c.fraction)[0].Amount}
+		check(k.SetValidatorSlashEvent(ctx, op, uint64(i+2), period, slash))
+	}
+	t.periods = []string{}
+	result, err := k.CalculateDelegationRewards(ctx, val, d, 6)
+	check(err)
+	return result
 }
