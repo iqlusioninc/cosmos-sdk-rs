@@ -170,6 +170,8 @@ pub const UNBONDING_TYPE: u8 = 0x39;
 pub const UNBONDING_QUEUE: u8 = 0x41;
 /// Redelegation queue, ordered by SDK time.
 pub const REDELEGATION_QUEUE: u8 = 0x42;
+/// Unbonding validators ordered by completion time and starting height.
+pub const VALIDATOR_QUEUE: u8 = 0x43;
 /// Parameters in the staking store after migration from x/params.
 pub const PARAMS: &[u8] = &[0x51];
 
@@ -336,6 +338,49 @@ pub fn unbonding_queue(time: &[u8]) -> Vec<u8> {
 #[must_use]
 pub fn redelegation_queue(time: &[u8]) -> Vec<u8> {
     [&[REDELEGATION_QUEUE][..], time].concat()
+}
+
+/// Validator expiration index. The SDK prefixes the timestamp with its
+/// byte length and stores the signed height in big-endian two's complement.
+#[must_use]
+pub fn validator_queue(time: &[u8], height: i64) -> Vec<u8> {
+    [
+        &[VALIDATOR_QUEUE][..],
+        &(time.len() as u64).to_be_bytes(),
+        time,
+        &height.to_be_bytes(),
+    ]
+    .concat()
+}
+
+/// Borrowed fields of a validator expiration key.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ValidatorQueueKey<'a> {
+    /// Timestamp in the fixed-width SDK format.
+    pub time: &'a [u8],
+    /// Height when unbonding began.
+    pub height: i64,
+}
+
+impl<'a> ValidatorQueueKey<'a> {
+    /// Require the staking queue prefix, one valid SDK time and one height.
+    #[must_use]
+    pub fn parse(key: &'a [u8]) -> Option<Self> {
+        let fields = key.strip_prefix(&[VALIDATOR_QUEUE])?;
+        let (length, rest) = fields.split_at_checked(8)?;
+        let len = usize::try_from(u64::from_be_bytes(length.try_into().ok()?)).ok()?;
+        let (time, height) = rest.split_at_checked(len)?;
+        cosmos_sdk_types::time::parse_time_bytes(time)?;
+        let height = i64::from_be_bytes(height.try_into().ok()?);
+        Some(Self { time, height })
+    }
+
+    /// Compare both dimensions independently. An earlier timestamp can
+    /// still have a later height. Block time uses the same SDK encoding.
+    #[must_use]
+    pub fn is_mature(self, block_time: &[u8], block_height: i64) -> bool {
+        self.height <= block_height && self.time <= block_time
+    }
 }
 
 /// Drain mature unbonding or redelegation entries in SDK processing order.

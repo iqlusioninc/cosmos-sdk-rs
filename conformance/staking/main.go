@@ -115,7 +115,29 @@ func issuance() {
 	}
 }
 
+// Compare the queue encoding and the two-dimensional maturity check
+// from the staking keeper at the exact boundary and on either side.
+func validatorQueue() {
+	blockTime := time.Date(2026, 12, 27, 16, 1, 46, 360704710, time.UTC)
+	const blockHeight int64 = 79263517
+	for _, offset := range []time.Duration{-time.Second, -1, 0, 1, time.Second} {
+		for _, height := range []int64{-1, 0, blockHeight - 1, blockHeight, blockHeight + 1, 1<<63 - 1} {
+			due := blockTime.Add(offset)
+			key := staking.GetValidatorQueueKey(due, height)
+			t, h, err := staking.ParseValidatorQueueKey(key)
+			if err != nil || !t.Equal(due) || height != h {
+				panic("invalid queue round trip")
+			}
+			ready := h <= blockHeight && (t.Before(blockTime) || t.Equal(blockTime))
+			fmt.Printf("%s\t%d\t%x\t%t\n", sdk.FormatTimeBytes(t), h, key, ready)
+		}
+	}
+}
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "validator-queue" {
+		validatorQueue()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "issue" {
 		issuance()
 		return
