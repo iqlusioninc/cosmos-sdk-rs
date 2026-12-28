@@ -179,6 +179,14 @@ requests and the balances after redemption.
 bash conformance/staking/compare.sh ../celestia-rs/conformance ../osmosis ../gaia
 ```
 
+`cosmos_sdk_store::staking::UnbondingId` separates the v0.46 append-only
+keeper from the indexed releases. In the newer keepers the counter advances
+before lookup. The first match on creation height and exact completion
+time keeps its original ID. Only new entries receive ID and type indexes.
+The address pair is queued for every call. The staking comparison checks
+eight successive operations per Go keeper, including changes of one
+nanosecond and repeated additions to an earlier entry.
+
 ## Vesting accounts
 
 `cosmos_sdk_coins::vesting::Schedule` evaluates continuous, delayed,

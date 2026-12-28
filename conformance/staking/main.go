@@ -3,6 +3,8 @@ package main
 
 import (
 	"fmt"
+	"os"
+	"strings"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	staking "github.com/cosmos/cosmos-sdk/x/staking/types"
@@ -31,7 +33,41 @@ func run(tokens int64, shares, held string, request int64) {
 	fmt.Printf("%s\t%s\t%s\t%s\n", redeemed, payment, next.Tokens, next.DelegatorShares)
 }
 
+// Keep the owner and operator distinct in the two address indexes.
+var val = sdk.ValAddress(append([]byte{1}, make([]byte, 19)...))
+
+type request struct{ height, nanos, amount int64 }
+
+var requests = []request{
+	{12, 5, 40}, {12, 5, 3}, {13, 5, 7}, {12, 6, 11},
+	{12, 5, 9}, {13, 5, 2}, {14, 0, 1}, {14, 999999999, 2},
+}
+
+func (m memory) record(key, value []byte) {
+	m.data[string(key)] = value
+	if m.writes == nil {
+		return
+	}
+	// The adapter encodes the record and the queue. Compare the record
+	// fields below, and keep the raw index and counter values.
+	encoded := fmt.Sprintf("%x", key)
+	switch key[0] {
+	case 0x32, 0x41:
+	default:
+		encoded += fmt.Sprintf("=%x", value)
+	}
+	*m.writes = append(*m.writes, encoded)
+}
+
+func emit(q request, writes []string, entries []string, queued int) {
+	fmt.Printf("%d\t%d\t%d\t%s\t%s\t%d\n", q.height, q.nanos, q.amount, strings.Join(writes, ","), strings.Join(entries, ","), queued)
+}
+
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "unbond" {
+		unbond()
+		return
+	}
 	for _, pool := range []struct {
 		tokens       int64
 		shares, held string

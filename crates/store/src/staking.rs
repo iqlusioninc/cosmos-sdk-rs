@@ -125,8 +125,12 @@ pub const REDELEGATION: u8 = 0x34;
 pub const REDELEGATION_BY_VAL_SRC_INDEX: u8 = 0x35;
 /// Redelegations by destination validator.
 pub const REDELEGATION_BY_VAL_DST_INDEX: u8 = 0x36;
+/// Counter shared by unbonding delegations, redelegations and validators.
+pub const UNBONDING_ID: &[u8] = &[0x37];
 /// Index of the operation associated with an unbonding ID.
 pub const UNBONDING_INDEX: u8 = 0x38;
+/// Type tag of an indexed unbonding operation.
+pub const UNBONDING_TYPE: u8 = 0x39;
 /// Unbonding delegation queue, ordered by SDK time.
 pub const UNBONDING_QUEUE: u8 = 0x41;
 /// Redelegation queue, ordered by SDK time.
@@ -186,6 +190,99 @@ pub fn redelegation_by_destination(delegator: &[u8], source: &[u8], destination:
         source,
     ]
     .concat()
+}
+
+/// The operation stored under an unbonding ID, in SDK wire order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u64)]
+pub enum UnbondingKind {
+    /// Unbonding delegation.
+    Delegation = 1,
+    /// Delegation moving between validators.
+    Redelegation = 2,
+    /// Validator leaving the active set.
+    Validator = 3,
+}
+
+/// ID allocated before looking up the existing entry. A wrapped zero is
+/// still indexed, whereas a legacy entry has no associated counter.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UnbondingId {
+    /// SDK v0.46 appends each delegation entry without a counter read.
+    Legacy,
+    /// A new counter value, including on a merge.
+    Indexed(u64),
+}
+
+impl UnbondingId {
+    /// Read and advance the counter once on releases with operation IDs.
+    /// Persist the indexed value as big-endian bytes before reading entries.
+    ///
+    /// # Errors
+    /// Propagates an error reading or decoding the current counter.
+    pub fn next<E>(
+        layout: StoreLayout,
+        read: impl FnOnce(&[u8]) -> Result<Option<u64>, E>,
+    ) -> Result<Self, E> {
+        match layout {
+            StoreLayout::Legacy => Ok(Self::Legacy),
+            StoreLayout::Collections => {
+                let last = read(UNBONDING_ID)?.unwrap_or_default();
+                Ok(Self::Indexed(last.wrapping_add(1)))
+            }
+        }
+    }
+
+    /// The ID field to encode for a newly appended entry.
+    #[must_use]
+    pub const fn value(self) -> u64 {
+        match self {
+            Self::Legacy => 0,
+            Self::Indexed(id) => id,
+        }
+    }
+
+    /// Return the first entry whose creation height and completion time
+    /// match. A merge keeps the old ID and hold count. Both balances grow.
+    /// The SDK enqueues the address pair once per call, even on a merge.
+    pub fn merge_index(
+        self,
+        height: i64,
+        completion_nanos: i128,
+        entries: impl IntoIterator<Item = (i64, i128)>,
+    ) -> Option<usize> {
+        match self {
+            Self::Legacy => None,
+            Self::Indexed(_) => entries
+                .into_iter()
+                .position(|e| e == (height, completion_nanos)),
+        }
+    }
+
+    /// Index a new operation after storing its primary record. Merged
+    /// delegations keep the first operation's indexes and skip this call.
+    ///
+    /// # Errors
+    /// Stops at the first failed write, before invoking any application hook.
+    pub fn write_indexes<E>(
+        self,
+        kind: UnbondingKind,
+        primary: Vec<u8>,
+        mut set: impl FnMut(Vec<u8>, Vec<u8>) -> Result<(), E>,
+    ) -> Result<(), E> {
+        if let Self::Indexed(id) = self {
+            set(unbonding_index(id), primary)?;
+            set(unbonding_type(id), (kind as u64).to_be_bytes().to_vec())?;
+        }
+        Ok(())
+    }
+}
+
+/// Type index for a tracked operation. Completion removes the operation
+/// index while keeping this tag in the supported SDKs.
+#[must_use]
+pub fn unbonding_type(id: u64) -> Vec<u8> {
+    [&[UNBONDING_TYPE][..], &id.to_be_bytes()].concat()
 }
 
 /// SDK unbonding operation index. The operation type has a separate key.
