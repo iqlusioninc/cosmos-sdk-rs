@@ -59,6 +59,19 @@ or slash operations.
 The caller decides when to read or write so each chain retains its gas
 accounting and event order.
 
+## Transaction timeouts and memos
+
+`cosmos_sdk_types::tx::Rules` selects the two ante decorators by SDK
+release. A height equal to the timeout is valid for delivery. Gaia's SDK
+rejects equality during ordinary CheckTx and accepts it on the initial
+block. It also checks timestamps. The caller chooses the execution phase,
+supplies normalized timestamps and maps diagnostics to SDK error codes.
+
+The memo limit counts wire bytes. A callback loads the limit at most once.
+Only SDK v0.46 reads the parameter on an empty memo. The
+[Go comparison](conformance/ante) checks 144 decisions on each of the
+ten supported SDKs, including the number of parameter reads.
+
 ## Sign documents
 
 `cosmos_sdk_signing::Direct` borrows the original transaction body, chain ID
