@@ -80,6 +80,20 @@ strings can pass raw bytes so every invalid byte receives its own escape.
 The encoder produces JSON for signing. Transaction validation and
 signature verification stay in the application.
 
+## Go JSON escaping
+
+`cosmos-sdk-json` quotes raw strings for byte or text buffers.
+A malformed Go string produces one escaped replacement character per
+invalid byte. A literal replacement character stays literal. The signing
+crate re-exports the string writers for existing callers.
+
+For serialized documents, `escape_encoded` preserves whitespace, key
+order, duplicate keys and existing escapes. Use `Escaping::Go` to match
+Go's `json.HTMLEscape` for contract messages and Amino JSON.
+`Escaping::HtmlOnly` preserves the literal line separators used by
+Celestia event attributes. The [reference cases](conformance/json)
+come from the Go standard library.
+
 ## Decimal coins and validator rewards
 
 `cosmos-sdk-coins` processes canonical decimal coin sets in one pass

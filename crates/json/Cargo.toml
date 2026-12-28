@@ -1,0 +1,15 @@
+[package]
+name = "cosmos-sdk-json"
+description = "Go JSON string encoding for Cosmos SDK signing, events and Wasm requests."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+hex = "0.4"
