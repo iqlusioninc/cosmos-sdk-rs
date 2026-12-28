@@ -199,6 +199,11 @@ emits snapshot format 2. The remaining releases emit format 3. The
 transport owns descriptor and chunk verification, decompression limits
 and the choice of supported formats.
 
+The `cosmos-sdk-restore` adapter implements this sequence for the
+format-3 dump reader and IAVL database from celestia-rs. Gaia and Osmosis
+choose their own SDK revision, expected store inventory and cache
+settings. The caller can enable RocksDB on the matching `kvdb` crate.
+
 The adapter passes the decoded store boundaries, node counts and Wasm
 extension payloads to `Stage` while importing the IAVL nodes. It checks
 the computed commit with `finish`, reopens the database, and streams the
