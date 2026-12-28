@@ -45,7 +45,57 @@ func identifierRows() {
 	}
 }
 
+func heightRows() {
+	for _, raw := range []string{
+		"0-0",
+		"1-000000000000000000000000000000001",
+		"003-044",
+		"0-23",
+		"42-0",
+		"1-5",
+		"18446744073709551615-18446744073709551615",
+		"",
+		"9",
+		"--",
+		"1-2-3",
+		"-1-2",
+		"x-1-2",
+		"-",
+		"-9",
+		"+1-2",
+		" 1-2",
+		"0x10-1",
+		"18446744073709551616-1",
+		"1-",
+		"2-+1",
+		"2-1_2",
+		"1-2\n",
+		"1-٧",
+		"5-18446744073709551616",
+	} {
+		h, err := client.ParseHeight(raw)
+		result := h.String()
+		if err != nil {
+			switch {
+			case strings.Contains(err.Error(), "expected height string format"):
+				result = "format"
+			case strings.Contains(err.Error(), "invalid revision number"):
+				result = "revision"
+			case strings.Contains(err.Error(), "invalid revision height"):
+				result = "height"
+			default:
+				panic(err)
+			}
+		}
+		fmt.Printf("%x\t%s\n", raw, result)
+	}
+}
+
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "heights" {
+		heightRows()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "delays" {
 		delayRows()
 		return

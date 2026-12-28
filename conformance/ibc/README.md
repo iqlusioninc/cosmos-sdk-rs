@@ -70,6 +70,15 @@ The fixtures include malformed inputs to compare parsing in isolation.
 The keeper validates packet fields and the application decides whether
 to accept a packet before any balances change.
 
+## ICS-02 heights
+
+Each ibc-go build runs 25 strings through `clienttypes.ParseHeight`.
+The first column of `heights.tsv` is the hex input. The second column
+gives the canonical height or the first failed check (format, revision
+number or revision height). The Rust test checks the same outcomes and
+round-trips every canonical string. Zero is valid in this encoding.
+Packet verification separately requires a nonzero proof height.
+
 ## Packet delay
 
 For each of 20 inputs, `delay.go` invokes both Tendermint packet
