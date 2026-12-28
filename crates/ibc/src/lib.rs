@@ -6,6 +6,7 @@
 
 extern crate alloc;
 
+pub mod forward;
 pub mod host;
 pub mod packet;
 pub mod tendermint;

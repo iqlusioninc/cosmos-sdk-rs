@@ -333,6 +333,11 @@ v8 sorts decoded JSON keys. v10 uses the protobuf field order.
 such as Osmosis's callback hook that rewrites a packet on v8. All paths
 omit empty fields. The input is borrowed and can contain raw Go bytes.
 
+The [packet-forward comparison](conformance/forward) checks both middleware
+versions. The shared forward module derives the intermediate receiver, builds
+the refund key and handles the timeout and retry defaults. The caller keeps
+its own account prefix and stores the source packet until acknowledgement.
+
 The [Go comparison](conformance/ibc) checks 120 values, 49 transfer paths
 and 44 pairs of JSON encodings against the Celestia, Gaia and Osmosis
 module graphs. Another 66 cases check receiver and memo limits with `transfer::validate_destination`.
