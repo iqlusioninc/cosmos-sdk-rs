@@ -8,7 +8,7 @@ use ctypes::{
 };
 pub use light::verifier::now;
 
-use crate::source::{self, Source};
+use crate::source::{self, Reads, Source};
 
 /// The chain identity and upper bound on trust come from the application.
 /// Never derive them from the RPC server providing the headers.
@@ -42,6 +42,8 @@ pub struct Verified {
     /// The block.
     pub block: Block,
     /// The validators that signed the block's last commit, in its order.
+    /// Replay sets proposer priorities to zero. Only voting power and
+    /// signing keys are committed by the validator set hash.
     pub last_validators: ValidatorSet,
     previous_results: Vec<ExecTxResult>,
     previous_events: Vec<Event>,
@@ -67,6 +69,7 @@ impl Verified {
 #[derive(Debug)]
 pub struct Follower {
     config: Config,
+    reads: Reads,
     trusted: SignedHeader,
     /// The validators of the trusted header.
     validators: ValidatorSet,
@@ -103,6 +106,37 @@ impl Follower {
         trusted_hash: &[u8],
         config: Config,
     ) -> Result<Self> {
+        Self::start(network, source, height, trusted_hash, config, Reads::Full)
+    }
+
+    /// Follow signed state transitions without requesting diagnostic data.
+    ///
+    /// This mode returns empty event lists and zero proposer priorities.
+    /// Reuse the previous validator set only when the trusted header commits
+    /// to the same keys and voting powers at the next height. Skip the
+    /// previous results request only for a verified empty result root.
+    /// Every height still requires a fresh signed header and matching block.
+    ///
+    /// # Errors
+    /// Applies the same checks as [`Self::for_network`].
+    pub fn for_replay(
+        network: Network<'_>,
+        source: &dyn Source,
+        height: i64,
+        trusted_hash: &[u8],
+        config: Config,
+    ) -> Result<Self> {
+        Self::start(network, source, height, trusted_hash, config, Reads::Replay)
+    }
+
+    fn start(
+        network: Network<'_>,
+        source: &dyn Source,
+        height: i64,
+        trusted_hash: &[u8],
+        config: Config,
+        reads: Reads,
+    ) -> Result<Self> {
         ensure!(!network.chain_id.is_empty(), "missing trusted chain ID");
         ensure!(height > 0, "trust height must be positive");
         ensure!(
@@ -114,7 +148,7 @@ impl Follower {
             "trust period must be positive and below the unbonding period"
         );
         ensure!(config.max_clock_drift_ns >= 0, "negative clock drift");
-        let block = source::light_block(source, height)?;
+        let block = source::load_light_block(source, height, reads, None)?;
         block
             .validate_basic(network.chain_id)
             .map_err(|e| anyhow!("trusted block {height}: {e}"))?;
@@ -137,6 +171,7 @@ impl Follower {
         .map_err(|e| anyhow!("commit of trusted block {height}: {e}"))?;
         Ok(Self {
             config,
+            reads,
             trusted,
             validators,
             consensus_hash: Vec::new(),
@@ -173,7 +208,15 @@ impl Follower {
             .height
             .checked_add(1)
             .context("height")?;
-        let (next, validators) = split(source::light_block(source, height)?)?;
+        let trusted = self.trusted_header()?;
+        let unchanged =
+            self.reads == Reads::Replay && trusted.validators_hash == trusted.next_validators_hash;
+        let (next, validators) = split(source::load_light_block(
+            source,
+            height,
+            self.reads,
+            unchanged.then_some(&self.validators),
+        )?)?;
         light::verifier::verify_adjacent(
             &self.trusted,
             &next,
@@ -198,7 +241,12 @@ impl Follower {
 
         let block = check_block(source, height, signed_id)?;
 
-        let (results, events) = source::block_results(source, height - 1)?;
+        let (results, events) =
+            if self.reads == Reads::Replay && head.last_results_hash == ctypes::results_hash(&[]) {
+                (Vec::new(), Vec::new())
+            } else {
+                source::block_results(source, height - 1, self.reads)?
+            };
         ensure!(
             ctypes::results_hash(&results) == head.last_results_hash,
             "transaction results of block {} do not match header {height}",
