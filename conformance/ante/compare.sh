@@ -25,7 +25,7 @@ for project in celestia osmosis gaia legacy v4 v5 v6 v7 v8 v9; do
     store=store.go
     if [[ "$project" == legacy ]]; then store=legacy/store.go; fi
     cp "$root/conformance/ante/accounts/main.go" "$work/accounts.go"
-    cp "$root/conformance/ante/accounts/$store" "$work/"
+    cp "$root/conformance/ante/accounts/$store" "$root/conformance/ante/accounts/index.go" "$work/"
     (
         cd "$work"
         # Celestia has no v7 oracle. Change only the SDK in our copy of v8.
@@ -35,11 +35,14 @@ for project in celestia osmosis gaia legacy v4 v5 v6 v7 v8 v9; do
         fi
         test "$(go list -mod=readonly -m -f '{{with .Replace}}{{.Path}}@{{.Version}}{{else}}{{.Path}}@{{.Version}}{{end}}' github.com/cosmos/cosmos-sdk)" = "$version"
         go run -p 3 -mod=readonly main.go keeper.go >checks.tsv
-        go run -p 3 -mod=readonly accounts.go store.go >numbers.tsv
+        go run -p 3 -mod=readonly accounts.go store.go index.go >accounts.tsv
+        grep -v '^index' accounts.tsv >numbers.tsv
+        grep '^index' accounts.tsv | cut -f2- >indexes.tsv
     )
     test "$(wc -l <"$work/checks.tsv")" -eq 144
     test "$(wc -l <"$work/numbers.tsv")" -eq 90
-    echo "$version produced 144 ante decisions and 90 account-number traces"
+    test "$(wc -l <"$work/indexes.tsv")" -eq 36
+    echo "$version produced 144 ante decisions, 90 account-number and 36 index traces"
 done
 for project in osmosis v4 v5 v6 v7 v8 v9; do
     cmp "target/ante-vectors/$project/checks.tsv" target/ante-vectors/celestia/checks.tsv
@@ -57,4 +60,11 @@ for project in gaia v4 v5 v6 v7 v8 v9; do
 done
 for project in legacy osmosis celestia; do
     cmp "target/ante-vectors/$project/numbers.tsv" "crates/store/tests/fixtures/numbers-$project.tsv"
+done
+
+for project in osmosis gaia v4 v5 v6 v7 v8 v9; do
+    cmp "target/ante-vectors/$project/indexes.tsv" target/ante-vectors/celestia/indexes.tsv
+done
+for project in legacy celestia; do
+    cmp "target/ante-vectors/$project/indexes.tsv" "crates/store/tests/fixtures/indexes-$project.tsv"
 done

@@ -102,3 +102,70 @@ pub fn next_account_number<E>(
 fn legacy_number<E>(bytes: Option<&[u8]>) -> Result<u64, SequenceError<E>> {
     u64::decode(bytes.unwrap_or_default()).map_err(SequenceError::Legacy)
 }
+
+/// One metered operation on an account or its number index.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Write {
+    /// Set the key without checking for an existing value.
+    Set(Vec<u8>, Vec<u8>),
+    /// Require a vacant key before writing. A collision terminates the
+    /// update. Perform this check after applying any previous removal.
+    Insert(Vec<u8>, Vec<u8>),
+    /// Delete an old index reference.
+    Remove(Vec<u8>),
+}
+
+/// Plan a keeper's account update in store order. The caller supplies the
+/// encoded account and a lookup of its previous number by primary key.
+/// Apply the operations in a single cache, stopping on the first error.
+///
+/// # Errors
+///
+/// Propagates errors reading or decoding the old record for a collections
+/// keeper. The v0.46 keeper skips this read and overwrites both entries.
+pub fn account_writes<E>(
+    sdk: SdkVersion,
+    address: Vec<u8>,
+    number: u64,
+    account: Vec<u8>,
+    previous: impl FnOnce(&[u8]) -> Result<Option<u64>, E>,
+) -> Result<Vec<Write>, E> {
+    let primary = account_key(&address);
+    let index = number_key(number);
+    match sdk.store_layout() {
+        StoreLayout::Legacy => Ok(alloc::vec![
+            Write::Set(primary, account),
+            Write::Set(index, address)
+        ]),
+        StoreLayout::Collections => {
+            let mut writes = Vec::with_capacity(3);
+            if let Some(old) = previous(&primary)? {
+                // This removal is metered even when the number is unchanged.
+                writes.push(Write::Remove(number_key(old)));
+            }
+            writes.push(Write::Insert(index, address));
+            writes.push(Write::Set(primary, account));
+            Ok(writes)
+        }
+    }
+}
+
+/// The two keys to delete, in order. A missing collections account has no
+/// valid removal and returns `None`. The legacy keeper deletes both keys
+/// using the supplied number, even when the stored number differs.
+///
+/// # Errors
+///
+/// Propagates errors reading or decoding the previous account.
+pub fn removal_keys<E>(
+    sdk: SdkVersion,
+    address: &[u8],
+    number: u64,
+    previous: impl FnOnce(&[u8]) -> Result<Option<u64>, E>,
+) -> Result<Option<[Vec<u8>; 2]>, E> {
+    let primary = account_key(address);
+    match sdk.store_layout() {
+        StoreLayout::Legacy => Ok(Some([primary, number_key(number)])),
+        StoreLayout::Collections => Ok(previous(&primary)?.map(|old| [number_key(old), primary])),
+    }
+}

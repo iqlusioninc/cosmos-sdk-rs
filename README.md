@@ -182,6 +182,12 @@ when the collections counter is missing. Osmosis starts at zero in that
 case. [Go keeper traces](conformance/ante) check the read order, stored
 bytes and result against each of the ten releases.
 
+`auth::account_writes` and `auth::removal_keys` preserve the order of
+the primary account and its unique number index. Collections removes the
+previous reference before checking uniqueness even when the number is
+unchanged. SDK v0.46 writes the account first and never loads the old
+record. A failed uniqueness check rolls back with the host's cache.
+
 The `wasmd` module builds code, contract, history and secondary index
 keys and encodes the per-height transaction counter. Contract addresses
 are raw bytes. Pass the SDK length-prefixed creator to the creator index.

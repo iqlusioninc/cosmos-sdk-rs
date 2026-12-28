@@ -35,3 +35,11 @@ empty slice. The remaining columns give the allocated number (or
 `invalid` if the keeper panicked) and the ordered reads and writes.
 The script compares the modern Celestia and Gaia traces before checking
 the three distinct tables in `crates/store/tests/fixtures`.
+
+The other 36 cases per release exercise `SetAccount` and `RemoveAccount`
+on an empty store or a real Go base account. Each row lists the operation,
+old number (-1 for missing), supplied number, occupied index flag, outcome
+and ordered store calls. The account encoding is opaque to the helper,
+so `account` stands for the primary value. Number index values use the
+actual address bytes. Only known uniqueness and missing-record failures
+are recorded. Unexpected panics stop the driver.
