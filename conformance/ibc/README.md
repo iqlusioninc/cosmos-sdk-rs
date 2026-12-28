@@ -69,3 +69,13 @@ helper first extracts the structured denomination and edits its hops.
 The fixtures include malformed inputs to compare parsing in isolation.
 The keeper validates packet fields and the application decides whether
 to accept a packet before any balances change.
+
+## Tendermint history
+
+For each release, `history.go` starts with consensus states at heights 5-10
+and 5-30. It passes 16 candidates to the Tendermint client's
+`CheckForMisbehaviour` and calls `UpdateState` for accepted headers.
+The fixture records the decision, resulting tip, client and consensus write
+order, and exact processing and iteration metadata. It covers equal times,
+hash conflicts, duplicates, gaps and both ends of the index. These checks
+start after signature verification. All states are within the trusting period.

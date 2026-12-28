@@ -371,7 +371,12 @@ proof heights.
 
 `cosmos-sdk-ibc` builds ICS-24 store paths and ICS-07 iteration keys,
 orders heights by revision then block number and computes classic ICS-04
-commitments and timeouts. For ICS-20, `IbcGo::V8.parse_denom` splits off
+commitments and timeouts. The Tendermint helpers compare a verified header's
+time with adjacent consensus states, classify updates after pruning and
+produce ordered metadata writes. The application verifies the header,
+loads the neighbors and handles conflicts at occupied heights.
+
+For ICS-20, `IbcGo::V8.parse_denom` splits off
 port and channel pairs, preserving slashes in the base denomination.
 `IbcGo::V10` also recognizes client IDs such as `08-wasm-1369`.
 Both return slices of the input. Applications keep their own protobuf
@@ -395,7 +400,7 @@ versions. The shared forward module derives the intermediate receiver, builds
 the refund key and handles the timeout and retry defaults. The caller keeps
 its own account prefix and stores the source packet until acknowledgement.
 
-The [Go comparison](conformance/ibc) checks 120 values, 49 transfer paths
+The [Go comparison](conformance/ibc) checks 16 client updates, 120 values, 49 transfer paths
 and 44 pairs of JSON encodings against the Celestia, Gaia and Osmosis
 module graphs. Another 66 cases check receiver and memo limits with `transfer::validate_destination`.
 Select the IBC protocol
