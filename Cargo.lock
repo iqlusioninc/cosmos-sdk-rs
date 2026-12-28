@@ -254,6 +254,13 @@ name = "cosmos-sdk-capability"
 version = "0.1.0"
 
 [[package]]
+name = "cosmos-sdk-coins"
+version = "0.1.0"
+dependencies = [
+ "cosmos-sdk-math",
+]
+
+[[package]]
 name = "cosmos-sdk-comet"
 version = "0.1.0"
 dependencies = [

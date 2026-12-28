@@ -3,7 +3,7 @@
 Shared Rust libraries for [Celestia](https://github.com/celestiaorg/celestia-rs),
 [Gaia](https://github.com/iqlusioninc/gaia-rs) and
 [Osmosis](https://github.com/iqlusioninc/osmosis-rs). The crates cover release identity, coin validation,
-fixed-point arithmetic, missed votes, bank writes, store keys, gas accounting,
+fixed-point arithmetic, validator rewards, missed votes, bank writes, store keys, gas accounting,
 Amino sign documents, adjacent block verification, commitment proofs and snapshot imports.
 
 Each application selects the effective SDK module from the executing Go
@@ -63,6 +63,26 @@ strings can pass raw bytes so every invalid byte receives its own escape.
 
 The encoder produces JSON for signing. Transaction validation and
 signature verification stay in the application.
+
+## Decimal coins and validator rewards
+
+`cosmos-sdk-coins` processes canonical decimal coin sets in one pass
+after checking the denomination order. For repeated denominations, each
+product or quotient is rounded before accumulation. Splitting whole coins
+from change also happens before amounts of the same denomination are
+combined.
+
+`distribution::Allocation` reserves the community tax, truncates each
+validator's fraction of the total voting power and truncates the product
+again. Commission uses round-to-even multiplication. The SDK v0.46
+adapter reserves the previous proposer's share as well. The application
+controls the payout interval, validator lookups, zero-power case,
+metered reads and the transfer of any remainder to the community pool.
+
+When calculating a delegation's rewards, the keeper applies slashes in
+period order. The shared routines truncate the stake after each slash.
+A final stake that exceeds the current delegation by up to three decimal
+atoms rounds down to the current stake. A larger discrepancy is an error.
 
 ## Gas accounting
 

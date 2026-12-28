@@ -1,0 +1,100 @@
+//! Common voting-power arithmetic from the SDK distribution keeper.
+//!
+//! The caller supplies the tax and total voting power, looks up validators
+//! in commit order and sends the undistributed remainder to the community
+//! pool. A zero-power commit goes directly to that pool.
+
+use cosmos_sdk_math::{LegacyDec, Result};
+
+use crate::{DecCoin, mul_truncate};
+
+/// Voter rewards before partitioning them by consensus power.
+#[derive(Debug, Clone)]
+pub struct Allocation {
+    budget: Vec<DecCoin>,
+    total_power: LegacyDec,
+}
+
+impl Allocation {
+    /// Reserve the community tax before sharing fees among voters.
+    ///
+    /// # Errors
+    /// Returns any arithmetic error from the multiplier or the fee products.
+    pub fn new(fees: &[DecCoin], tax: &LegacyDec, total_power: i64) -> Result<Self> {
+        Self::with_proposer(fees, tax, &LegacyDec::zero(), total_power)
+    }
+
+    /// SDK v0.46 reserves the previous proposer's share before subtracting
+    /// the community tax. The caller separately credits the proposer if it
+    /// exists and reads the tax at the original point in the keeper.
+    ///
+    /// # Errors
+    /// Returns any arithmetic error from the multiplier or the fee products.
+    pub fn with_proposer(
+        fees: &[DecCoin],
+        tax: &LegacyDec,
+        proposer: &LegacyDec,
+        total_power: i64,
+    ) -> Result<Self> {
+        let multiplier = LegacyDec::one().checked_sub(proposer)?.checked_sub(tax)?;
+        Ok(Self {
+            budget: mul_truncate(fees, &multiplier)?,
+            total_power: LegacyDec::new(total_power),
+        })
+    }
+
+    /// Calculate one validator's reward. Truncate the fraction first and
+    /// then truncate each product. Combining those steps changes the result.
+    ///
+    /// # Errors
+    /// Returns a division-by-zero error for an empty voting set or an
+    /// overflow when a fraction or product is outside the SDK range.
+    pub fn reward(&self, power: i64) -> Result<Vec<DecCoin>> {
+        let share = LegacyDec::new(power).checked_quo_truncate(&self.total_power)?;
+        mul_truncate(&self.budget, &share)
+    }
+}
+
+/// Rewards accrued between two cumulative reward ratios. A negative
+/// stake or a decrease in any ratio yields None. Applications supply the
+/// corresponding keeper error and decide when the ratios can be read.
+///
+/// # Errors
+/// Returns the first overflowing difference, product or sum.
+pub fn between(
+    start: &[DecCoin],
+    end: &[DecCoin],
+    stake: &LegacyDec,
+) -> Result<Option<Vec<DecCoin>>> {
+    if stake.is_negative() {
+        return Ok(None);
+    }
+    let (delta, negative) = crate::safe_sub(end, start)?;
+    if negative {
+        return Ok(None);
+    }
+    mul_truncate(&delta, stake).map(Some)
+}
+
+/// Apply one slash, truncating before processing the next reward period.
+///
+/// # Errors
+/// Returns an overflow if the multiplier or result exceeds the SDK range.
+pub fn after_slash(stake: &LegacyDec, fraction: &LegacyDec) -> Result<LegacyDec> {
+    stake.checked_mul_truncate(&LegacyDec::one().checked_sub(fraction)?)
+}
+
+/// Compare the stake reconstructed from slash events with the current
+/// delegation. Only an excess of up to three decimal atoms is rounded
+/// down to the current stake. A larger excess yields None.
+///
+/// # Errors
+/// Returns an overflow if the SDK's upper tolerance cannot be represented.
+pub fn reconcile_stake(calculated: LegacyDec, current: &LegacyDec) -> Result<Option<LegacyDec>> {
+    if calculated <= *current {
+        return Ok(Some(calculated));
+    }
+    let tolerance = LegacyDec::smallest().checked_mul_int64(3)?;
+    let maximum = current.checked_add(&tolerance)?;
+    Ok((calculated <= maximum).then(|| current.clone()))
+}
