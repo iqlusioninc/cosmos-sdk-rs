@@ -4,6 +4,10 @@
 //! in commit order and sends the undistributed remainder to the community
 //! pool. A zero-power commit goes directly to that pool.
 
+mod period;
+
+pub use period::{Period, PeriodError, requires_history};
+
 use cosmos_sdk_math::{LegacyDec, Result};
 
 use crate::{DecCoin, mul_truncate};

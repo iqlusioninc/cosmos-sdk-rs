@@ -122,6 +122,21 @@ adapter reserves the previous proposer's share as well. The application
 controls the payout interval, validator lookups, zero-power case,
 metered reads and the transfer of any remainder to the community pool.
 
+The distribution keeper closes a validator's current period with
+`distribution::Period`. Celestia SDK v0.52.12 adds the new reward
+ratio before releasing the previous record and recovers a decimal
+overflow as a keeper error. The other supported SDKs release the old
+reference first and propagate the Go panic. SDK v0.53.9 requires
+historical records during reward calculations. A public read of an
+absent record returns the default in all ten releases.
+
+To reproduce the 250 period transitions, pass the Celestia conformance
+directory and the two application checkouts to the comparison script.
+
+```sh
+bash conformance/distribution/compare.sh ../celestia-rs/conformance ../osmosis ../gaia
+```
+
 When calculating a delegation's rewards, the keeper applies slashes in
 period order. The shared routines truncate the stake after each slash.
 A final stake that exceeds the current delegation by up to three decimal
