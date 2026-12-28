@@ -23,3 +23,10 @@ func send(channel, path, base string) (string, bool) {
 	full := transfer.DenomTrace{Path: path, BaseDenom: base}.GetFullDenomPath()
 	return full, !transfer.SenderChainIsSource("transfer", channel, full)
 }
+
+// Refunds reconstruct the original coin and reverse the packet movement.
+func refund(raw, src string) {
+	d := transfer.ParseDenomTrace(raw)
+	unescrow := transfer.SenderChainIsSource("transfer", src, raw)
+	fmt.Printf("%s\t%s\t%s\t%s\t%s\t%t\n", src, raw, d.BaseDenom, d.GetFullDenomPath(), d.IBCDenom(), unescrow)
+}

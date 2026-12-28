@@ -18,6 +18,15 @@ import (
 )
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "refund" {
+		for _, raw := range traceInputs() {
+			refund(raw, "channel-0")
+			refund(raw, "08-wasm-1369")
+		}
+		refund("transfer/channel-8/transfer/channel-212/ucrbrus", "channel-8")
+		refund("factory/issuer/umilkTIA", "channel-19774")
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "send" {
 		for _, x := range []struct{ channel, path, base string }{
 			{"channel-0", "", "uatom"},

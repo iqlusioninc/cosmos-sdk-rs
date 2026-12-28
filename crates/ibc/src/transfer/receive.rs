@@ -1,11 +1,11 @@
-//! Inbound ICS-20 denomination handling in the two keeper releases.
+//! ICS-20 receipt and refund denominations in the two keeper releases.
 
 use alloc::{format, string::String};
 
 use super::{Trace, ibc_denom, strip_source_prefix};
 use crate::IbcGo;
 
-/// Bank operation selected by a received packet.
+/// Bank operation for a receipt or a refund.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ReceiveAction {
     /// Credit new vouchers and increase their local supply.
@@ -14,10 +14,10 @@ pub enum ReceiveAction {
     Unescrow,
 }
 
-/// The denomination after crossing this hop, before any bank operations.
+/// The local denomination to credit on receipt or refund.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ReceivedDenom {
-    /// How the receiving chain should credit the amount.
+    /// How the local chain should credit the amount.
     pub action: ReceiveAction,
     /// The local trace, with no trailing slash.
     pub path: String,
@@ -43,6 +43,29 @@ impl ReceivedDenom {
 }
 
 impl IbcGo {
+    /// Restore the sender's local denomination on timeout or error acknowledgement.
+    ///
+    /// Pass the original packet's source port, source channel and wire denomination.
+    /// Refunds reverse the outgoing movement and keep every hop. The caller
+    /// verifies the packet and invokes its bank keeper for the returned action.
+    #[must_use]
+    pub fn refund_denom(self, source: (&str, &str), raw: &str) -> ReceivedDenom {
+        let trace = self.parse_denom(raw);
+        let escrowed = match self {
+            Self::V8 => super::sender_chain_is_source(source.0, source.1, raw),
+            Self::V10 => trace.hops().next() != Some(source),
+        };
+        ReceivedDenom {
+            action: if escrowed {
+                ReceiveAction::Unescrow
+            } else {
+                ReceiveAction::Mint
+            },
+            path: trace.path.into(),
+            base: trace.base.into(),
+        }
+    }
+
     /// Convert the wire denomination for a received classic transfer.
     ///
     /// Supply the source and destination (port, channel) pairs from the

@@ -88,3 +88,12 @@ on the stored hops. The fixtures include untraced bases with a path-like
 prefix, a multi-hop voucher and a token-factory denomination. Each row
 contains the outgoing channel, trace, base, packet denomination and
 escrow address in hex. A dash in the last column denotes a burn.
+
+## Refunds
+
+The refund driver reads the original packet denomination and the source
+channel. It records the base, full path, local bank denomination and whether
+the keeper releases escrow. The alternative action mints the voucher that
+was burned on send. Both releases keep the entire packet trace on refund.
+The 100 rows per application include the same paths as the receive driver,
+a multi-hop return and a native token from a token factory.

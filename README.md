@@ -417,6 +417,12 @@ denomination like `transfer/channel-0/uatom` can therefore produce different
 results on the two releases. Both return the destination escrow address
 when the local chain backs the packet.
 
+For a timeout or failed acknowledgement, pass the packet's source and
+original wire denomination to `IbcGo::refund_denom`. The keeper credits the
+sender using the whole original trace. A burned voucher is minted again.
+An escrowed token comes from the sending channel's balance. The Go
+comparisons cover 100 refunds per application.
+
 For an incoming classic transfer, `IbcGo::receive_denom` returns the
 local denomination and selects voucher minting or a release from channel
 escrow. A return removes exactly one hop. Other hops can remain, so the

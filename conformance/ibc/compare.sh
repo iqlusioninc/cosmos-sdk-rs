@@ -27,6 +27,7 @@ for project in celestia osmosis gaia; do
         ./vectors history >history.tsv &&
         ./vectors receive >receive.tsv &&
         ./vectors send >send.tsv &&
+        ./vectors refund >refund.tsv &&
         ./vectors >vectors.tsv && ./vectors traces >traces.tsv && ./vectors packets >packets.tsv &&
         ./vectors destinations >destinations.tsv &&
         ./vectors hashes >hashes.tsv && ./vectors prefix >prefix.txt)
@@ -37,6 +38,8 @@ for project in celestia osmosis gaia; do
     test "$(wc -l <"$work/hashes.tsv")" -eq 274
     cmp "$root/crates/ibc/tests/hashes.tsv" "$work/hashes.tsv"
     test "$(wc -l <"$work/receive.tsv")" -eq 100
+    test "$(wc -l <"$work/refund.tsv")" -eq 100
+    cmp "$root/crates/ibc/tests/refund-v$version.tsv" "$work/refund.tsv"
     prefix=02
     if [[ $version == 10 ]]; then prefix=03; fi
     test "$(cat "$work/prefix.txt")" = "$prefix"
