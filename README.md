@@ -706,6 +706,16 @@ line of the list cases uses six validator positions at Osmosis height
 79,258,586. Single-position cases also supply the incoming redelegation
 flag and the decimal rewards from the distribution keeper.
 
+## Wasm errors
+
+`cosmos_sdk_wasmd::errors` exposes the ABCI codespace and descriptions
+that wasmd v0.54.12 and v0.60.11 share. A contract that returns an error
+from execute or reply uses `EXECUTE_FAILED`. The host distinguishes this
+case from VM failures and handles submessage replies before reporting the
+transaction result. Unknown codes return `None`. Run
+`bash conformance/wasmd/errors/generate.sh ../osmosis ../gaia`
+to compare the registered errors with and without keeper context.
+
 ## Compiled Wasm modules
 
 The shared `events` module normalizes contract attributes and custom event

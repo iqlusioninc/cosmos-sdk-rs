@@ -1,0 +1,52 @@
+wasm	2		create wasm contract failed
+wasm	2	call: details	call: details: create wasm contract failed
+wasm	3		contract account already exists
+wasm	3	call: details	call: details: contract account already exists
+wasm	4		instantiate wasm contract failed
+wasm	4	call: details	call: details: instantiate wasm contract failed
+wasm	5		execute wasm contract failed
+wasm	5	call: details	call: details: execute wasm contract failed
+wasm	6		insufficient gas
+wasm	6	call: details	call: details: insufficient gas
+wasm	7		invalid genesis
+wasm	7	call: details	call: details: invalid genesis
+wasm	8		not found
+wasm	8	call: details	call: details: not found
+wasm	9		query wasm contract failed
+wasm	9	call: details	call: details: query wasm contract failed
+wasm	10		invalid CosmosMsg from the contract
+wasm	10	call: details	call: details: invalid CosmosMsg from the contract
+wasm	11		migrate wasm contract failed
+wasm	11	call: details	call: details: migrate wasm contract failed
+wasm	12		empty
+wasm	12	call: details	call: details: empty
+wasm	13		exceeds limit
+wasm	13	call: details	call: details: exceeds limit
+wasm	14		invalid
+wasm	14	call: details	call: details: invalid
+wasm	15		duplicate
+wasm	15	call: details	call: details: duplicate
+wasm	16		max transfer channels
+wasm	16	call: details	call: details: max transfer channels
+wasm	17		unsupported for this contract
+wasm	17	call: details	call: details: unsupported for this contract
+wasm	18		pinning contract failed
+wasm	18	call: details	call: details: pinning contract failed
+wasm	19		unpinning contract failed
+wasm	19	call: details	call: details: unpinning contract failed
+wasm	20		unknown message from the contract
+wasm	20	call: details	call: details: unknown message from the contract
+wasm	21		invalid event
+wasm	21	call: details	call: details: invalid event
+wasm	22		no such contract
+wasm	22	call: details	call: details: no such contract
+wasm	27		max query stack size exceeded
+wasm	27	call: details	call: details: max query stack size exceeded
+wasm	28		no such code
+wasm	28	call: details	call: details: no such code
+wasm	29		wasmvm error
+wasm	29	call: details	call: details: wasmvm error
+wasm	30		max call depth exceeded
+wasm	30	call: details	call: details: max call depth exceeded
+wasm	31		syncing pinned codes failed
+wasm	31	call: details	call: details: syncing pinned codes failed
