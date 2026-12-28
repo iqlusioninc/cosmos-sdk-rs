@@ -1,5 +1,8 @@
 //! ICS-20 wire identifiers, store keys and denomination traces.
 
+mod data;
+pub use data::PacketData;
+
 use alloc::{format, string::String, vec::Vec};
 use sha2::{Digest as _, Sha256};
 

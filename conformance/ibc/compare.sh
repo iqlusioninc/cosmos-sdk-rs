@@ -2,13 +2,16 @@
 set -euo pipefail
 # Run from the SDK workspace. Never modify an application's module files.
 root="$PWD"
-export GOWORK=off GOMAXPROCS=4 GOMEMLIMIT=8GiB
+export GOWORK=off GOMAXPROCS=4 GOMEMLIMIT=8GiB GOEXPERIMENT=nojsonv2
+# Use each application's Go 1.26 encoder. JSON v2 writes a different
+# representation of invalid UTF-8 in the unsorted struct encoding.
 mkdir -p "$root/target/ibc-vectors"
 for project in celestia osmosis gaia; do
+    export GOTOOLCHAIN=go1.26.10
     case "$project" in
         celestia) dir="$1" ;;
         osmosis) dir="$2" ;;
-        gaia) dir="$3" ;;
+        gaia) dir="$3"; export GOTOOLCHAIN=go1.26.11 ;;
     esac
     work="$root/target/ibc-vectors/$project"
     mkdir -p "$work"
@@ -18,10 +21,12 @@ for project in celestia osmosis gaia; do
         sed -i 's|ibc-go/v8/|ibc-go/v10/|g;s/CommitPacket(nil, p)/CommitPacket(p)/;s/d.BaseDenom/d.Base/g;s/d.GetFullDenomPath()/d.Path()/g' "$work/main.go"
     fi
     (cd "$work" && go build -p 4 -mod=readonly -o vectors main.go &&
-        ./vectors >vectors.tsv && ./vectors traces >traces.tsv)
+        ./vectors >vectors.tsv && ./vectors traces >traces.tsv && ./vectors packets >packets.tsv)
     test "$(wc -l <"$work/traces.tsv")" -eq 49
+    test "$(wc -l <"$work/packets.tsv")" -eq 44
     version=8
     if [[ $project == gaia ]]; then version=10; fi
+    cmp "$root/crates/ibc/tests/packets-v$version.tsv" "$work/packets.tsv"
     cmp "$root/crates/ibc/tests/traces-v$version.tsv" "$work/traces.tsv"
     test "$(wc -l <"$work/vectors.tsv")" -eq 120
     cmp "$root/target/ibc-vectors/celestia/vectors.tsv" "$work/vectors.tsv"

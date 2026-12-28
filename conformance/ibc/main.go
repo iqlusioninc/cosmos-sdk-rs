@@ -2,6 +2,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"os"
@@ -14,6 +15,10 @@ import (
 )
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "packets" {
+		packetRows()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "traces" {
 		traceRows()
 		return
@@ -80,5 +85,37 @@ func traceRows() {
 		fmt.Printf("%s\t%s\t%s\t%s\t%t\t%t\n", raw, d.BaseDenom, d.GetFullDenomPath(), d.IBCDenom(),
 			transfer.ReceiverChainIsSource("transfer", "channel-0", raw),
 			transfer.SenderChainIsSource("transfer", "channel-0", raw))
+	}
+}
+
+// Compare packet commitments' input bytes with the JSON obtained by
+// marshaling the struct directly, including empty fields and Go strings.
+func packetRows() {
+	emit := func(data transfer.FungibleTokenPacketData) {
+		raw, err := json.Marshal(data)
+		if err != nil {
+			panic(err)
+		}
+		fmt.Printf("%x\t%x\t%x\t%x\t%x\t%x\t%x\n", data.Denom, data.Amount,
+			data.Sender, data.Receiver, data.Memo, data.GetBytes(), raw)
+	}
+	for mask := 0; mask < 32; mask++ {
+		fields := []string{"transfer/channel-3/factory/osmo1abc/alloyed/allBTC", "1200", "osmo1sender", "cosmos1receiver", "{\"forward\":{}}"}
+		for i := range fields {
+			if mask&(1<<i) == 0 {
+				fields[i] = ""
+			}
+		}
+		emit(transfer.FungibleTokenPacketData{
+			Denom: fields[0], Amount: fields[1], Sender: fields[2], Receiver: fields[3], Memo: fields[4],
+		})
+	}
+	for _, s := range []string{
+		"\b\f\t\r\n", "\x00\x01\x0b\x1f\x7f", "\"\\/", "<a>&", "\u2028\u2029",
+		"𐐀ĩ水", "\ufffd", "\\ufffd", "\xff", "\xe2\x82", "\xc0\xaf", "a\xed\xa0\x80b",
+	} {
+		emit(transfer.FungibleTokenPacketData{
+			Denom: "ibc/" + s, Amount: "1", Sender: s, Receiver: "x" + s, Memo: s + "/memo",
+		})
 	}
 }

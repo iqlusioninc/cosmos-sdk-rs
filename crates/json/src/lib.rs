@@ -76,7 +76,7 @@ enum Part<'a> {
     Escape(&'static str),
 }
 
-fn quote(bytes: &[u8], mut emit: impl FnMut(Part<'_>)) {
+fn quote(bytes: &[u8], invalid: &'static str, mut emit: impl FnMut(Part<'_>)) {
     emit(Part::Escape("\""));
     for chunk in bytes.utf8_chunks() {
         let text = chunk.valid();
@@ -95,7 +95,7 @@ fn quote(bytes: &[u8], mut emit: impl FnMut(Part<'_>)) {
         }
         // Go consumes one invalid byte at a time, including truncated runes.
         for _ in chunk.invalid() {
-            emit(Part::Escape("\\ufffd"));
+            emit(Part::Escape(invalid));
         }
     }
     emit(Part::Escape("\""));
@@ -103,14 +103,25 @@ fn quote(bytes: &[u8], mut emit: impl FnMut(Part<'_>)) {
 
 /// Append Go's quoted JSON string to a byte buffer.
 pub fn encode_string(out: &mut Vec<u8>, bytes: &[u8]) {
-    quote(bytes, |part| match part {
+    encode_bytes(out, bytes, "\\ufffd");
+}
+
+/// Append a quoted string as it appears after Go decodes and marshals the
+/// JSON again. The SDK's `MustSortJSON` step turns each invalid byte's escape
+/// into a literal replacement character. A literal backslash remains escaped.
+pub fn encode_sorted_string(out: &mut Vec<u8>, bytes: &[u8]) {
+    encode_bytes(out, bytes, "\u{fffd}");
+}
+
+fn encode_bytes(out: &mut Vec<u8>, bytes: &[u8], invalid: &'static str) {
+    quote(bytes, invalid, |part| match part {
         Part::Literal(s) | Part::Escape(s) => out.extend_from_slice(s.as_bytes()),
     });
 }
 
 /// Append a valid UTF-8 string to the document, including quotes.
 pub fn json_string(out: &mut String, value: &str) {
-    quote(value.as_bytes(), |part| match part {
+    quote(value.as_bytes(), "\\ufffd", |part| match part {
         Part::Literal(s) | Part::Escape(s) => out.push_str(s),
     });
 }
@@ -118,7 +129,7 @@ pub fn json_string(out: &mut String, value: &str) {
 /// Append a Go string, passing only unescaped characters through the
 /// caller's string representation. Each invalid byte becomes `\ufffd`.
 pub fn json_bytes(out: &mut String, bytes: &[u8], push: fn(&mut String, char)) {
-    quote(bytes, |part| match part {
+    quote(bytes, "\\ufffd", |part| match part {
         Part::Literal(s) => {
             for c in s.chars() {
                 push(out, c);
