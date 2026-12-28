@@ -14,6 +14,7 @@ pub mod packet;
 pub mod tendermint;
 pub mod transfer;
 
+pub use cosmos_sdk_version::IbcVersion;
 pub use height::{Height, HeightError};
 
 /// Effective ibc-go release family, independent of the Cosmos SDK.
@@ -23,4 +24,40 @@ pub enum IbcGo {
     V8,
     /// Gaia v29 also recognizes client identifiers in denomination paths.
     V10,
+}
+
+impl IbcGo {
+    /// Select shared host rules for an exact module revision. The legacy
+    /// v6 driver has no matching v8 or v10 host implementation.
+    #[must_use]
+    pub const fn for_release(release: IbcVersion) -> Option<Self> {
+        match release {
+            IbcVersion::CelestiaV6_3_0 => None,
+            IbcVersion::UpstreamV8_7_0
+            | IbcVersion::CelestiaV8_7_2
+            | IbcVersion::UpstreamV8_8_0 => Some(Self::V8),
+            IbcVersion::UpstreamV10_7_0 => Some(Self::V10),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn legacy_ibc_has_no_modern_host_default() {
+        assert_eq!(IbcGo::for_release(IbcVersion::CelestiaV6_3_0), None);
+        for v in [
+            IbcVersion::UpstreamV8_7_0,
+            IbcVersion::CelestiaV8_7_2,
+            IbcVersion::UpstreamV8_8_0,
+        ] {
+            assert_eq!(IbcGo::for_release(v), Some(IbcGo::V8));
+        }
+        assert_eq!(
+            IbcGo::for_release(IbcVersion::UpstreamV10_7_0),
+            Some(IbcGo::V10)
+        );
+    }
 }

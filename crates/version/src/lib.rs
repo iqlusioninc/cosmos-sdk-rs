@@ -5,6 +5,9 @@
 //! a version. A fork's tag alone is not a cross-fork ordering.
 #![no_std]
 
+mod modules;
+pub use modules::{IbcVersion, ModuleVersions, WasmdVersion};
+
 /// SDK versions used by the Celestia release table. These names preserve
 /// the existing Rust API. Ordering is meaningful within this fork only.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]

@@ -25,14 +25,7 @@ const HUMANIZE: u64 = 5 * GAS_MULTIPLIER;
 const CANONICALIZE: u64 = 4 * GAS_MULTIPLIER;
 const VALIDATE: u64 = HUMANIZE + CANONICALIZE;
 
-/// Versions of wasmd whose host behavior is covered by the Go fixtures.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Version {
-    /// Charge both conversions even if decoding fails.
-    V0_54_12,
-    /// Charge just canonicalization when decoding fails.
-    V0_60_11,
-}
+pub use cosmos_sdk_version::WasmdVersion as Version;
 
 /// Application verifier installed in the SDK configuration.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

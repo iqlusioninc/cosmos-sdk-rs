@@ -1,0 +1,65 @@
+//! Compare effective module versions from the pinned Go application checkouts.
+use cosmos_sdk_version::{CelestiaSdk, IbcVersion, ModuleVersions, SdkVersion, WasmdVersion};
+
+fn pair(s: &str) -> Result<(&str, &str), &'static str> {
+    s.split_once('@').ok_or("missing module tag")
+}
+
+#[test]
+fn read_exact_replacements_from_the_release_checkouts() -> Result<(), &'static str> {
+    let rows = include_str!("modules.tsv");
+    assert_eq!(rows.lines().count(), 10);
+    for row in rows.lines() {
+        let fields = row.split('\t').collect::<Vec<_>>();
+        let [label, sdk, ibc, wasm] = fields.as_slice() else {
+            return Err("bad release row");
+        };
+        let contract = if *wasm == "-" {
+            None
+        } else {
+            Some(pair(wasm)?)
+        };
+        let versions = ModuleVersions::from_modules(pair(sdk)?, pair(ibc)?, contract)
+            .ok_or("unrecognized module")?;
+        assert_eq!((versions.sdk.module(), versions.sdk.tag()), pair(sdk)?);
+        assert_eq!((versions.ibc.module(), versions.ibc.tag()), pair(ibc)?);
+        assert_eq!(versions.wasmd.map(|v| (v.module(), v.tag())), contract);
+        match *label {
+            "celestia-v1" => {
+                assert_eq!(versions.sdk, SdkVersion::Celestia(CelestiaSdk::V0_46));
+                assert_eq!(versions.ibc, IbcVersion::CelestiaV6_3_0);
+            }
+            "celestia-v4" | "celestia-v5" => assert_eq!(versions.ibc, IbcVersion::UpstreamV8_7_0),
+            "celestia-v6" | "celestia-v8" | "celestia-v9" | "celestia-v10" | "celestia-v11" => {
+                assert_eq!(versions.ibc, IbcVersion::CelestiaV8_7_2);
+            }
+            "osmosis-v33" => {
+                assert_eq!(versions.sdk, SdkVersion::OsmosisV0_50_14V30);
+                assert_eq!(versions.ibc, IbcVersion::UpstreamV8_8_0);
+                assert_eq!(versions.wasmd, Some(WasmdVersion::V0_54_12));
+            }
+            "gaia-v29" => {
+                assert_eq!(versions.sdk, SdkVersion::UpstreamV0_53_9);
+                assert_eq!(versions.ibc, IbcVersion::UpstreamV10_7_0);
+                assert_eq!(versions.wasmd, Some(WasmdVersion::V0_60_11));
+            }
+            _ => return Err("unknown application"),
+        }
+        if label.starts_with("celestia-") {
+            assert!(versions.wasmd.is_none());
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn unknown_forks_and_local_replacements_do_not_select_a_default() {
+    let sdk = ("github.com/cosmos/cosmos-sdk", "v0.53.9");
+    let ibc = ("github.com/cosmos/ibc-go/v10", "v10.7.0");
+    let unknown = ("../fork", "");
+    let mismatched = ("github.com/cosmos/ibc-go/v8", "v8.7.2");
+    assert_eq!(ModuleVersions::from_modules(unknown, ibc, None), None);
+    assert_eq!(ModuleVersions::from_modules(sdk, mismatched, None), None);
+    assert_eq!(ModuleVersions::from_modules(sdk, ibc, Some(unknown)), None);
+    assert!(ModuleVersions::from_modules(sdk, ibc, None).is_some());
+}
