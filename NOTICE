@@ -2,12 +2,15 @@ cosmos-sdk-rs
 Copyright 2026 iqlusion
 
 The Celestia SDK version table, store keys (including authz and feegrant),
-address derivation, coin rules, bitset reader, gas schedules, numeric
-algorithms, snapshot file readers, multistore commitments, proof operations and Go fixtures adapt code from
-celestiaorg/celestia-rs
+address derivation, coin rules, bitset reader, gas schedules, Amino sign
+documents, numeric algorithms, snapshot file readers, multistore commitments,
+proof operations and Go fixtures adapt code from celestiaorg/celestia-rs
 (Copyright 2026 Rootul Patel, Apache-2.0 OR MIT).
-The token factory keys and denominations, snapshot importer, verified query reader,\nblock gas accounting, vote tracking and tests adapt iqlusioninc/gaia-rs and
-iqlusioninc/osmosis-rs (Copyright 2026 iqlusion, Apache-2.0 OR MIT).
+
+The token factory keys and denominations, snapshot importer, verified query
+reader, block gas accounting, vote tracking and tests adapt code from
+iqlusioninc/gaia-rs and iqlusioninc/osmosis-rs
+(Copyright 2026 iqlusion, Apache-2.0 OR MIT).
 
 Behavior follows the Go Cosmos SDK and the Celestia and Osmosis forks.
 The supported module versions are listed in README.md.

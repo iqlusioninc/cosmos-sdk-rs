@@ -1,0 +1,12 @@
+[package]
+name = "cosmos-sdk-signing"
+description = "Cosmos SDK legacy Amino JSON sign document encoding."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
