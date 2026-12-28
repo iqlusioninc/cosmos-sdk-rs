@@ -30,6 +30,34 @@ a `Replace` entry, use that entry's path and version instead. Unknown
 pairs and local paths return `None`. The caller can enumerate supported
 pairs through `SdkVersion::SUPPORTED`.
 
+## Selecting modules for one binary
+
+`ModuleVersions` records the SDK, ibc-go and optional wasmd revisions
+independently. An application can keep one such value per executing
+release. For example, the Osmosis v33 pins are
+
+```rust
+use cosmos_sdk_version::{IbcVersion, ModuleVersions, SdkVersion, WasmdVersion};
+
+const MODULES: ModuleVersions = ModuleVersions {
+    sdk: SdkVersion::OsmosisV0_50_14V30,
+    ibc: IbcVersion::UpstreamV8_8_0,
+    wasmd: Some(WasmdVersion::V0_54_12),
+};
+```
+
+For a checkout, `ModuleVersions::from_modules` accepts effective Go
+module paths and tags. An unrecognized replacement returns `None`.
+The [module comparison](conformance/modules.sh) checks the pinned
+applications. Run `bash conformance/modules.sh ../celestia-rs/conformance ../osmosis ../gaia`
+from this workspace.
+
+`cosmos_sdk_ibc::IbcGo::for_release` selects the v8 or v10 host rules.
+It returns `None` for Celestia's legacy v6 module. That binary has a
+separate execution driver. `cosmos_sdk_wasmd::Version` reexports
+`WasmdVersion`, so callers can pass the selected release to host calls
+without translating it again.
+
 ## Using the crates
 
 ```rust
