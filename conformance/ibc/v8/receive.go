@@ -17,3 +17,9 @@ func receive(raw, src, dst string) {
 	d := transfer.ParseDenomTrace(local)
 	fmt.Printf("%s\t%s\t%s\t%s\t%s\t%s\t%t\n", src, dst, raw, d.BaseDenom, d.GetFullDenomPath(), d.IBCDenom(), returning)
 }
+
+// V8 decides from the complete packet denomination.
+func send(channel, path, base string) (string, bool) {
+	full := transfer.DenomTrace{Path: path, BaseDenom: base}.GetFullDenomPath()
+	return full, !transfer.SenderChainIsSource("transfer", channel, full)
+}

@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 
 	transfer "github.com/cosmos/ibc-go/v10/modules/apps/transfer/types"
 )
@@ -16,4 +17,16 @@ func receive(raw, src, dst string) {
 		d.Trace = append([]transfer.Hop{transfer.NewHop("transfer", dst)}, d.Trace...)
 	}
 	fmt.Printf("%s\t%s\t%s\t%s\t%s\t%s\t%t\n", src, dst, raw, d.Base, d.Path(), d.IBCDenom(), returning)
+}
+
+// V10 checks the first stored hop, even when the base contains slashes.
+func send(channel, path, base string) (string, bool) {
+	d := transfer.Denom{Base: base}
+	if path != "" {
+		parts := strings.Split(path, "/")
+		for i := 0; i < len(parts); i += 2 {
+			d.Trace = append(d.Trace, transfer.NewHop(parts[i], parts[i+1]))
+		}
+	}
+	return d.Path(), d.HasPrefix("transfer", channel)
 }
