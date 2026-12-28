@@ -271,6 +271,14 @@ the current record and then the flat cost, including when the iterator is
 created. All ten SDK versions agree on the order and cost of these steps
 in the [store comparison](conformance/gas).
 
+The `ante` module charges transaction bytes and incomplete signatures
+during simulation. The application chooses the per-byte rate, loads the
+key and calls the meter in decorator order. The SDK uses wrapping
+multiplication here. The [Go comparison](conformance/ante) also checks
+signature charges and error order. All supported releases charge for
+Ed25519. Only the upstream v0.53.9 gas consumer accepts it. Signature
+verification and multisig traversal remain in the application.
+
 The staking `ExchangeRate` converts between delegated tokens and shares.
 A new validator starts at one share per base unit. Updating a delegation
 uses the validator's rate before the transfer. Recording the next reward

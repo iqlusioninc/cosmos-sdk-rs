@@ -5,6 +5,7 @@
 //! and the point at which writes are committed stay with the caller.
 #![no_std]
 
+pub mod ante;
 mod store;
 mod transaction;
 pub use store::StoreCharge;

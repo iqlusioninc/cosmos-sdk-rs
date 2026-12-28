@@ -43,3 +43,20 @@ and ordered store calls. The account encoding is opaque to the helper,
 so `account` stands for the primary value. Number index values use the
 actual address bytes. Only known uniqueness and missing-record failures
 are recorded. Unexpected panics stop the driver.
+
+## Ante gas
+
+```sh
+bash conformance/ante/gas/compare.sh ../celestia-rs/conformance ../osmosis ../gaia
+cargo test --locked -p cosmos-sdk-gas --test ante
+```
+
+The gas driver runs `DefaultSigVerificationGasConsumer` for Ed25519,
+secp256k1 and secp256r1 at four cost settings. Each row includes the
+charged amount and descriptor plus the rejection flags for the forks and
+upstream v0.53.9. The driver also calls `ConsumeTxSizeGasDecorator` with
+a missing signature for two single keys and a multisig. The 27 size rows
+per release include the Amino key length, multisig flag, signature limit,
+rate, transaction length, base charge and simulation charge. Rates and
+limits include zero and the maximum uint64 value. The caller still owns
+the choice of rate and key for chain-specific decorators.

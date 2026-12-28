@@ -279,6 +279,9 @@ dependencies = [
 [[package]]
 name = "cosmos-sdk-gas"
 version = "0.1.0"
+dependencies = [
+ "cosmos-sdk-version",
+]
 
 [[package]]
 name = "cosmos-sdk-ibc"
