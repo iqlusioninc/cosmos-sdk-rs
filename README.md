@@ -308,6 +308,16 @@ permission to mint and any transfer hooks.
 
 ## Addresses
 
+The Bech32 decoders in `cosmos_sdk_types::address::bech32` take raw
+bytes and a per-call prefix. `Codec::Sdk("osmo")` and
+`Codec::Auth("cosmos")` use the default SDK length check of 1 to 255
+decoded bytes. They preserve the two different error categories for a
+prefix mismatch. Applications with a custom verifier can use
+`decode_and_convert` and check the returned prefix and bytes. The SDK
+accepts encoded strings up to 1,023 bytes. `decode_to_base256` follows
+btcutil's 90-byte limit and returns its original errors. See the
+[Go comparison](conformance/address/README.md) for reference versions.
+
 `cosmos_sdk_types::address::module` derives the 20-byte traditional
 module account. `module_with_key` derives a 32-byte subaccount, even
 when the single key is empty. The common [SDK derivation](https://github.com/cosmos/cosmos-sdk/blob/v0.53.9/types/address/hash.go)
