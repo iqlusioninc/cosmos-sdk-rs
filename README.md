@@ -264,6 +264,15 @@ format-3 dump reader and IAVL database from celestia-rs. Gaia and Osmosis
 choose their own SDK revision, expected store inventory and cache
 settings. The caller can enable RocksDB on the matching `kvdb` crate.
 
+The input can be an unpacked directory or the original gzip-compressed
+tar file produced by the SDK's `snapshots dump` command. The archive
+reader expects `_snapshot` first and then each numbered chunk in order.
+It accepts regular files, verifies both archive trailers and stages the
+chunks in the private import directory. It never uses archive paths to
+create files. Allow room for the numbered chunks and the new database.
+The chunks are discarded before publication. The offline archive test uses
+a six-chunk fixture packaged by the Cosmos SDK v0.53.9 dump command.
+
 The adapter passes the decoded store boundaries, node counts and Wasm
 extension payloads to `Stage` while importing the IAVL nodes. It checks
 the computed commit with `finish`, reopens the database, and streams the

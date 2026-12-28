@@ -187,6 +187,10 @@ pub struct Incoming {
 }
 
 impl Incoming {
+    pub(super) fn path(&self) -> &Path {
+        self.dump.path()
+    }
+
     /// First chunk index still needed.
     #[must_use]
     pub fn next_index(&self) -> u32 {

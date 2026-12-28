@@ -18,11 +18,11 @@ use anyhow::{Context as _, Result, ensure};
 use cosmos_sdk_version::SdkVersion;
 use tempfile::TempDir;
 
-pub use chunks::{ChunkHashes, ChunkWriter};
+pub use chunks::{CHUNK_SIZE, ChunkHashes, ChunkWriter, chunk_matches, read_chunk};
 pub use code::{
     CODE_BYTES_MAX, CODE_EXTENSIONS, code_hash, code_range, read_code, read_code_with_limit,
 };
-pub use files::{decode_gzip_extension, read_snapshot_file};
+pub use files::{decode_gzip_extension, open_snapshot_file, read_snapshot_file};
 
 /// Maximum decoded bytes accepted by the offline SDK dump adapters.
 pub const DECODED_BYTES_MAX: u64 = 256 << 30;

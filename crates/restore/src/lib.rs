@@ -4,6 +4,7 @@
 //! and storage options. The database is reopened and checked before it
 //! becomes visible at the requested destination.
 
+mod archive;
 pub mod export;
 pub mod sync;
 
@@ -37,6 +38,8 @@ pub struct Restored {
 
 /// Adapt the format-3 SDK dump reader and IAVL database to a chain's
 /// SDK release. The caller supplies its own trusted root and store list.
+/// Accept a dump directory or a gzip-compressed tar archive written by
+/// the SDK. Archive chunks are staged privately until the import ends.
 ///
 /// # Errors
 /// Rejects inconsistent descriptors, chunks, stores, nodes, code and
@@ -59,11 +62,14 @@ pub fn restore_for_sdk(
         destination,
     )?;
     let commit = {
-        let mut items = snapshots::SnapshotItems::open_dump(
-            snapshot,
-            u64::try_from(height)?,
-            DECODED_BYTES_MAX,
-        )?;
+        let expected = u64::try_from(height)?;
+        let incoming = if snapshot.symlink_metadata()?.is_file() {
+            Some(archive::receive(sdk, snapshot, expected, stage.path())?)
+        } else {
+            None
+        };
+        let dir = incoming.as_ref().map_or(snapshot, sync::Incoming::path);
+        let mut items = snapshots::SnapshotItems::open_dump(dir, expected, DECODED_BYTES_MAX)?;
         let mut store = mount(stage.path(), stores, options)?;
         let mut restorer = store.restore(height)?;
         while let Some(item) = items.next_item()? {
@@ -84,6 +90,9 @@ pub fn restore_for_sdk(
                 Item::Extension(e) => stage.start_extension(&e.name, e.format)?,
                 Item::ExtensionPayload(p) => stage.add_payload(&p.payload)?,
             }
+        }
+        if let Some(incoming) = incoming {
+            incoming.discard()?;
         }
         restorer.finish()?
     };

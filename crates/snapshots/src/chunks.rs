@@ -6,6 +6,31 @@ use std::io::{self, BufWriter, Write};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+/// Size in bytes of a full Cosmos SDK snapshot chunk.
+pub const CHUNK_SIZE: usize = 10_000_000;
+
+/// Check a chunk's size and SHA-256 digest against its descriptor.
+#[must_use]
+pub fn chunk_matches(bytes: &[u8], expected: &[u8]) -> bool {
+    (1..=CHUNK_SIZE).contains(&bytes.len()) && Sha256::digest(bytes).as_slice() == expected
+}
+
+/// Read a numbered chunk from a snapshot directory. Check its size and
+/// checksum before handing it to the importer or peer transport.
+///
+/// # Errors
+/// Returns an error for an invalid file, I/O failure or digest mismatch.
+pub fn read_chunk(dir: &Path, index: usize, expected: &[u8]) -> io::Result<Vec<u8>> {
+    let bytes = crate::read_snapshot_file(&dir.join(index.to_string()), CHUNK_SIZE)?;
+    if !chunk_matches(&bytes, expected) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("chunk {index} hash mismatch"),
+        ));
+    }
+    Ok(bytes)
+}
+
 /// Digests of the exact bytes emitted by a completed writer.
 #[derive(Debug, PartialEq, Eq)]
 pub struct ChunkHashes {
