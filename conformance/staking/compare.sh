@@ -12,6 +12,8 @@ for project in "${sdk_projects[@]}"; do
     (
         cd "$work"
         go build -p 3 -mod=readonly -o vectors main.go keeper.go
+        ./vectors records >records.tsv
+        test "$(wc -l <records.tsv)" -eq 4
         ./vectors redelegate >redelegate.tsv
         test "$(wc -l <redelegate.tsv)" -eq 6
         ./vectors queue-times >queue-times.tsv
@@ -33,7 +35,7 @@ for project in "${sdk_projects[@]}"; do
         test "$(wc -l <unbond.tsv)" -eq 8
         test "$(wc -l <accounts.tsv)" -eq 80
     )
-    echo "$version produced 6 redelegation cases, 48 time parses, 50 authorization cases, 30 validator queue cases, 70 share issues, 80 redemptions, 8 unbonding traces, 18 cancellations, 9 history traces and 126 power conversions"
+    echo "$version produced 4 record traces, 6 redelegation cases, 48 time parses, 50 authorization cases, 30 validator queue cases, 70 share issues, 80 redemptions, 8 unbonding traces, 18 cancellations, 9 history traces and 126 power conversions"
 done
 for project in "${sdk_projects[@]}"; do
     if [[ $project != legacy && $project != gaia ]]; then
@@ -47,6 +49,7 @@ for project in "${sdk_projects[@]}"; do
     cmp "$out/$project/queue-times.tsv" "$out/osmosis/queue-times.tsv"
     cmp "$out/$project/validator-queue.tsv" "$out/osmosis/validator-queue.tsv"
     cmp "$out/$project/cancel.tsv" "$out/osmosis/cancel.tsv"
+    cmp "$out/$project/records.tsv" "$out/osmosis/records.tsv"
     cmp "$out/$project/power.tsv" "$out/osmosis/power.tsv"
     cmp "$out/$project/issuance.tsv" "$out/osmosis/issuance.tsv"
     cmp "$out/$project/accounts.tsv" "$out/osmosis/accounts.tsv"
@@ -66,3 +69,4 @@ cmp "$out/osmosis/queue-times.tsv" crates/store/tests/fixtures/queue-times.tsv
 cmp "$out/osmosis/redelegate.tsv" crates/store/tests/fixtures/redelegate.tsv
 cmp "$out/gaia/redelegate.tsv" crates/store/tests/fixtures/redelegate-gaia.tsv
 cmp "$out/legacy/redelegate.tsv" crates/store/tests/fixtures/redelegate-legacy.tsv
+cmp "$out/osmosis/records.tsv" crates/store/tests/fixtures/staking-records.tsv
