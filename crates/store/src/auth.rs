@@ -3,6 +3,8 @@
 use alloc::vec::Vec;
 use cosmos_sdk_version::{SdkVersion, StoreLayout};
 
+/// Collections auth parameters. SDK v0.46 uses its x/params subspace.
+pub const PARAMS: &[u8] = &[0];
 /// Accounts use the entire suffix for the raw address.
 pub const ACCOUNTS: u8 = 1;
 /// Unique index of addresses by account number.

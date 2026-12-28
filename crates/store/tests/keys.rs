@@ -89,6 +89,7 @@ fn delegation_order_and_period_endianness_are_key_specific() {
 #[test]
 fn account_addresses_are_terminal_and_the_index_survives_sequence_updates() {
     let address = [7; 20];
+    assert_eq!(auth::PARAMS, &[0]);
     let primary = auth::account_key(&address);
     assert_eq!(primary, [&[1][..], &address].concat());
     assert_eq!(auth::account_key(&[5; 32]).len(), 33);
