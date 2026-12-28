@@ -177,6 +177,13 @@ request against a delegation. Use the returned share count with
 new balances. A partial withdrawal can return fewer tokens than the
 request. The last share holder receives any remaining tokens.
 
+`cosmos_sdk_coins::staking::cancel_unbonding` takes entries in stored order.
+It checks the first matching creation height and permits cancellation at
+the completion time. A partial cancellation reduces both balances by the
+requested amount, preserving earlier slashes. The caller delegates those
+tokens back before applying the change. The Go comparison runs 18 cases
+through each SDK's staking message server.
+
 The Go comparison sets up a validator and delegation in memory and calls
 the staking keeper and validator on all ten SDKs. It checks both rejected
 requests and the balances after redemption.

@@ -26,10 +26,17 @@ func (m memory) Set(key, value []byte) { m.record(key, value) }
 
 type stores struct {
 	store.MultiStore
-	kv memory
+	kv        memory
+	transient memory
 }
 
-func (s stores) GetKVStore(store.StoreKey) store.KVStore { return s.kv }
+func (s stores) GetKVStore(key store.StoreKey) store.KVStore {
+	// x/params marks changed keys in the transient store with empty values.
+	if _, ok := key.(*store.TransientStoreKey); ok {
+		return s.transient
+	}
+	return s.kv
+}
 
 func check(v staking.Validator, d staking.Delegation, n int64) (sdk.Dec, error) {
 	ctx := sdk.Context{}.WithMultiStore(stores{kv: memory{data: make(map[string][]byte)}}).WithGasMeter(store.NewInfiniteGasMeter())
@@ -62,4 +69,24 @@ func unbond() {
 		}
 		emit(q, writes, entries, len(queue))
 	}
+}
+
+func (m memory) Delete(key []byte)   { delete(m.data, string(key)) }
+func (m memory) Has(key []byte) bool { _, ok := m.data[string(key)]; return ok }
+
+func cancel(q request, v staking.Validator, u staking.UnbondingDelegation, msg staking.MsgCancelUnbondingDelegation) ([]staking.UnbondingDelegationEntry, error) {
+	ctx := sdk.Context{}.WithMultiStore(stores{kv: memory{data: make(map[string][]byte)}, transient: memory{data: make(map[string][]byte)}}).WithGasMeter(store.NewInfiniteGasMeter())
+	ctx = ctx.WithBlockTime(deadline(q.nanos)).WithEventManager(sdk.NewEventManager())
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	key := store.NewKVStoreKey("staking")
+	ps := params.NewSubspace(cdc, codec.NewLegacyAmino(), key, store.NewTransientStoreKey("t"), "staking")
+	k := keeper.NewKeeper(cdc, key, accounts{}, nil, ps)
+	k.SetParams(ctx, staking.DefaultParams())
+	k.SetValidator(ctx, v)
+	k.SetUnbondingDelegation(ctx, u)
+	if _, err := keeper.NewMsgServerImpl(k).CancelUnbondingDelegation(sdk.WrapSDKContext(ctx), &msg); err != nil {
+		return nil, err
+	}
+	updated, _ := k.GetUnbondingDelegation(ctx, owner, val)
+	return updated.Entries, nil
 }

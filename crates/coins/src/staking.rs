@@ -1,9 +1,12 @@
-//! Staking exchange rates from the Cosmos SDK validator type.
+//! Cosmos SDK staking exchange rates, voting power and delegation changes.
 //!
 //! Share and token arithmetic is checked at each SDK operation. In
 //! particular, multiplying before dividing can overflow even when the
 //! final result would fit.
 
+mod cancellation;
+
+pub use cancellation::{Cancellation, CancellationError, UnbondingEntry, cancel_unbonding};
 use cosmos_sdk_math::{Int, LegacyDec, MathError, Result};
 
 /// Default number of base token units per consensus power unit.
