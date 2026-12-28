@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"fmt"
+	"time"
 
 	"cosmossdk.io/core/address"
 	"cosmossdk.io/core/store"
@@ -21,12 +23,13 @@ func (accounts) AddressCodec() address.Codec { return addr.NewBech32Codec("cosmo
 
 type memory struct {
 	store.KVStore
-	data map[string][]byte
+	data   map[string][]byte
+	writes *[]string
 }
 
 func (m memory) OpenKVStore(context.Context) store.KVStore { return m }
 func (m memory) Get(key []byte) ([]byte, error)            { return m.data[string(key)], nil }
-func (m memory) Set(key, value []byte) error               { m.data[string(key)] = value; return nil }
+func (m memory) Set(key, value []byte) error               { m.record(key, value); return nil }
 
 func check(v staking.Validator, d staking.Delegation, n int64) (math.LegacyDec, error) {
 	ctx := sdk.Context{}
@@ -40,4 +43,33 @@ func check(v staking.Validator, d staking.Delegation, n int64) (math.LegacyDec, 
 		panic(err)
 	}
 	return k.ValidateUnbondAmount(ctx, owner, operator, number(n))
+}
+
+func unbond() {
+	var writes []string
+	storeMemory := memory{data: make(map[string][]byte), writes: &writes}
+	ctx := sdk.Context{}
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	k := keeper.NewKeeper(cdc, storeMemory, accounts{}, nil, owner.String(),
+		addr.NewBech32Codec("cosmosvaloper"), addr.NewBech32Codec("cosmosvalcons"))
+	for _, q := range requests {
+		writes = nil
+		when := time.Unix(1720000000, q.nanos).UTC()
+		ubd, err := k.SetUnbondingDelegationEntry(ctx, owner, val, q.height, when, number(q.amount))
+		if err != nil {
+			panic(err)
+		}
+		if err := k.InsertUBDQueue(ctx, ubd, when); err != nil {
+			panic(err)
+		}
+		queue, err := k.GetUBDQueueTimeSlice(ctx, when)
+		if err != nil {
+			panic(err)
+		}
+		var entries []string
+		for _, e := range ubd.Entries {
+			entries = append(entries, fmt.Sprintf("%d:%d:%s:%s:%d", e.CreationHeight, e.CompletionTime.Nanosecond(), e.InitialBalance, e.Balance, e.UnbondingId))
+		}
+		emit(q, writes, entries, len(queue))
+	}
 }
