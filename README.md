@@ -299,11 +299,13 @@ proof heights.
 
 `cosmos-sdk-ibc` builds ICS-24 store paths and ICS-07 iteration keys,
 orders heights by revision then block number and computes classic ICS-04
-commitments and timeouts. Its ICS-20 helpers accept an already parsed
-path and base denomination. Applications keep their own protobuf types,
-channel and proof checks, and packet handling.
+commitments and timeouts. For ICS-20, `IbcGo::V8.parse_denom` splits off
+port and channel pairs, preserving slashes in the base denomination.
+`IbcGo::V10` also recognizes client IDs such as `08-wasm-1369`.
+Both return slices of the input. Applications keep their own protobuf
+types, identifier validation, proof checks and packet handling.
 
-The [Go comparison](conformance/ibc) checks 120 values against the
+The [Go comparison](conformance/ibc) checks 120 values and 49 transfer paths against the
 Celestia, Gaia and Osmosis module graphs. Select the IBC protocol
 independently of the SDK release. The crate only handles classic IBC.
 

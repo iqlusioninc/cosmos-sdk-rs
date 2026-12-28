@@ -1,0 +1,49 @@
+				false	true
+/	/	/	/	false	true
+//	//	//	//	false	true
+uosmo	uosmo	uosmo	uosmo	false	true
+gamm/pool/1	gamm/pool/1	gamm/pool/1	gamm/pool/1	false	true
+factory/osmo1example/sub/denom	factory/osmo1example/sub/denom	factory/osmo1example/sub/denom	factory/osmo1example/sub/denom	false	true
+transfer/channel-0	transfer/channel-0	transfer/channel-0	transfer/channel-0	false	true
+transfer/channel-0/		transfer/channel-0/	ibc/AC64FD65731C63C968A7BB1E711DB157BE85F7538F128FDA3363EDDD170FABF1	true	false
+transfer/channel-0/uatom	uatom	transfer/channel-0/uatom	ibc/27394FB092D2ECCD56123C74F36E4C1F926001CEADA9CA97EA622B25F41E5EB2	true	false
+transfer/channel-0/transfer/channel-20		transfer/channel-0/transfer/channel-20/	ibc/0DBDE26ED155A4F14B61C71D779B7FABD40AA56E0FBC3975673B98E02A4B6ADA	true	false
+transfer/channel-0/transfer/channel-20/		transfer/channel-0/transfer/channel-20/	ibc/0DBDE26ED155A4F14B61C71D779B7FABD40AA56E0FBC3975673B98E02A4B6ADA	true	false
+transfer/channel-0/transfer/channel-11/gamm/pool/8	gamm/pool/8	transfer/channel-0/transfer/channel-11/gamm/pool/8	ibc/2D12E8E586FED7D09C1282A435F95199E78A2C289B22B490DF717568F900F26B	true	false
+transfer/channel-0/transfer/08-wasm-1369/0xabc	transfer/08-wasm-1369/0xabc	transfer/channel-0/transfer/08-wasm-1369/0xabc	ibc/5D336AACA7A85D70C7EF0B042EB737EFF53B440AEB17D99ED5A0CE0D44BC7EC5	true	false
+transfer/08-wasm-1369/0xabc	transfer/08-wasm-1369/0xabc	transfer/08-wasm-1369/0xabc	transfer/08-wasm-1369/0xabc	false	true
+transfer/07-tendermint-17/uatom	transfer/07-tendermint-17/uatom	transfer/07-tendermint-17/uatom	transfer/07-tendermint-17/uatom	false	true
+transfer/09-localhost/coin	transfer/09-localhost/coin	transfer/09-localhost/coin	transfer/09-localhost/coin	false	true
+transfer/09-localhost-9/coin	transfer/09-localhost-9/coin	transfer/09-localhost-9/coin	transfer/09-localhost-9/coin	false	true
+transfer/channel-0//abc	/abc	transfer/channel-0//abc	ibc/C6736BBF6F6825D775FDFC2136E66504407A86C2D84617D7E614E06404713A2B	true	false
+/channel-0/coin	coin	/channel-0/coin	ibc/B09BF3669B1AEA199E98C8D2446558B44E977E274F3CDD289A027855191D226F	false	true
+transfer//coin	transfer//coin	transfer//coin	transfer//coin	false	true
+transfer/channel-0/μcoin	μcoin	transfer/channel-0/μcoin	ibc/710B8B411391DBB7C6E3146D51F69145C13ECF90547C39868AFC7176B263F0B4	true	false
+transfer/channel-0/工場/owner/name	工場/owner/name	transfer/channel-0/工場/owner/name	ibc/6A9792F26A84150EE456D19C1E03F7B308D844400518FB89A15CD1494FFC56B5	true	false
+transfer/channel-0/transfer/channel-02/transfer/08-wasm-0001//test	transfer/08-wasm-0001//test	transfer/channel-0/transfer/channel-02/transfer/08-wasm-0001//test	ibc/57EF9541F04C734FE865B298DB901061432F635AAFD83BA1348EAD8C51F2106B	true	false
+transfer/channel-0/transfer/channel-02/transfer/channel-9		transfer/channel-0/transfer/channel-02/transfer/channel-9/	ibc/70E7C0ABFC138063BBB72C82DF2F024F983B8B71F90A8C86A73A6A760D23CC6A	true	false
+p/channel-1/coin	coin	p/channel-1/coin	ibc/68E5FB531D7A81857DE9C687F376D1281FC37D6233B03D12661D2F0308BAFCBB	false	true
+p/channel-00/coin	coin	p/channel-00/coin	ibc/1B083AF443DD36725DFB7FF2F8170CF5152307E10E809B29BEE8E82DAEB5A06D	false	true
+p/channel-18446744073709551615/coin	coin	p/channel-18446744073709551615/coin	ibc/D4FA5156E71E1CC9ACF22C647399B394CB4CD49E32B1BB1ECC1981BC5A584BA3	false	true
+p/channel-18446744073709551616/coin	p/channel-18446744073709551616/coin	p/channel-18446744073709551616/coin	p/channel-18446744073709551616/coin	false	true
+p/channel-000000000000000000000/coin	p/channel-000000000000000000000/coin	p/channel-000000000000000000000/coin	p/channel-000000000000000000000/coin	false	true
+p/channel-+1/coin	p/channel-+1/coin	p/channel-+1/coin	p/channel-+1/coin	false	true
+p/channel--1/coin	p/channel--1/coin	p/channel--1/coin	p/channel--1/coin	false	true
+p/channel-/coin	p/channel-/coin	p/channel-/coin	p/channel-/coin	false	true
+p/channel-١/coin	p/channel-١/coin	p/channel-١/coin	p/channel-١/coin	false	true
+p/channel-1.0/coin	p/channel-1.0/coin	p/channel-1.0/coin	p/channel-1.0/coin	false	true
+p/channel--a-1/coin	p/channel--a-1/coin	p/channel--a-1/coin	p/channel--a-1/coin	false	true
+p/-abc-1/coin	p/-abc-1/coin	p/-abc-1/coin	p/-abc-1/coin	false	true
+p/abc--1/coin	p/abc--1/coin	p/abc--1/coin	p/abc--1/coin	false	true
+p/a--b-1/coin	p/a--b-1/coin	p/a--b-1/coin	p/a--b-1/coin	false	true
+p/a_b-1/coin	p/a_b-1/coin	p/a_b-1/coin	p/a_b-1/coin	false	true
+p/_-000/coin	p/_-000/coin	p/_-000/coin	p/_-000/coin	false	true
+p/07-tendermint-18446744073709551615/coin	p/07-tendermint-18446744073709551615/coin	p/07-tendermint-18446744073709551615/coin	p/07-tendermint-18446744073709551615/coin	false	true
+p/08-wasm-18446744073709551616/coin	p/08-wasm-18446744073709551616/coin	p/08-wasm-18446744073709551616/coin	p/08-wasm-18446744073709551616/coin	false	true
+p/wasm-0/coin	p/wasm-0/coin	p/wasm-0/coin	p/wasm-0/coin	false	true
+p/a-1/coin	p/a-1/coin	p/a-1/coin	p/a-1/coin	false	true
+p/a-b-1/coin	p/a-b-1/coin	p/a-b-1/coin	p/a-b-1/coin	false	true
+p/a.b-1/coin	p/a.b-1/coin	p/a.b-1/coin	p/a.b-1/coin	false	true
+p/é-1/coin	p/é-1/coin	p/é-1/coin	p/é-1/coin	false	true
+p/a+1-8/coin	p/a+1-8/coin	p/a+1-8/coin	p/a+1-8/coin	false	true
+p/09-localhost/coin	p/09-localhost/coin	p/09-localhost/coin	p/09-localhost/coin	false	true

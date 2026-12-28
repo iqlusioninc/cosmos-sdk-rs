@@ -4,6 +4,7 @@ package main
 import (
 	"fmt"
 	"math"
+	"os"
 
 	transfer "github.com/cosmos/ibc-go/v8/modules/apps/transfer/types"
 	client "github.com/cosmos/ibc-go/v8/modules/core/02-client/types"
@@ -13,6 +14,10 @@ import (
 )
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "traces" {
+		traceRows()
+		return
+	}
 	const id, port, ch = "07-tendermint-12", "transfer", "channel-141"
 	const max = math.MaxUint64
 	for i, v := range [][4]uint64{{0, 0, 0, 0}, {0, 1, 1, 1}, {4, 10, 1798466495198840600, 4667860}, {9, 0, 0, 10}, {1, max, max, 12345}, {max, max, max, max}} {
@@ -41,5 +46,39 @@ func main() {
 		put("denomHash", []byte(d.Hash()))
 		put("escrow", []byte(transfer.GetEscrowAddress(port, ch)))
 		put("total", transfer.TotalEscrowForDenomKey(d.IBCDenom()))
+	}
+}
+
+// The same inputs exercise the two transfer path grammars. Keep the
+// original base denomination intact, including slashes and empty parts.
+func traceRows() {
+	denoms := []string{
+		"", "/", "//", "uosmo", "gamm/pool/1", "factory/osmo1example/sub/denom",
+		"transfer/channel-0", "transfer/channel-0/", "transfer/channel-0/uatom",
+		"transfer/channel-0/transfer/channel-20", "transfer/channel-0/transfer/channel-20/",
+		"transfer/channel-0/transfer/channel-11/gamm/pool/8",
+		"transfer/channel-0/transfer/08-wasm-1369/0xabc",
+		"transfer/08-wasm-1369/0xabc", "transfer/07-tendermint-17/uatom",
+		"transfer/09-localhost/coin", "transfer/09-localhost-9/coin",
+		"transfer/channel-0//abc", "/channel-0/coin", "transfer//coin",
+		"transfer/channel-0/μcoin", "transfer/channel-0/工場/owner/name",
+		"transfer/channel-0/transfer/channel-02/transfer/08-wasm-0001//test",
+		"transfer/channel-0/transfer/channel-02/transfer/channel-9",
+	}
+	for _, id := range []string{
+		"channel-1", "channel-00", "channel-18446744073709551615",
+		"channel-18446744073709551616", "channel-000000000000000000000",
+		"channel-+1", "channel--1", "channel-", "channel-١", "channel-1.0",
+		"channel--a-1", "-abc-1", "abc--1", "a--b-1", "a_b-1", "_-000",
+		"07-tendermint-18446744073709551615", "08-wasm-18446744073709551616",
+		"wasm-0", "a-1", "a-b-1", "a.b-1", "é-1", "a+1-8", "09-localhost",
+	} {
+		denoms = append(denoms, "p/"+id+"/coin")
+	}
+	for _, raw := range denoms {
+		d := transfer.ParseDenomTrace(raw)
+		fmt.Printf("%s\t%s\t%s\t%s\t%t\t%t\n", raw, d.BaseDenom, d.GetFullDenomPath(), d.IBCDenom(),
+			transfer.ReceiverChainIsSource("transfer", "channel-0", raw),
+			transfer.SenderChainIsSource("transfer", "channel-0", raw))
 	}
 }

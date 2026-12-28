@@ -11,6 +11,15 @@ pub mod packet;
 pub mod tendermint;
 pub mod transfer;
 
+/// Effective ibc-go release family, independent of the Cosmos SDK.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum IbcGo {
+    /// Celestia v11 and Osmosis v33 use classic channel identifiers.
+    V8,
+    /// Gaia v29 also recognizes client identifiers in denomination paths.
+    V10,
+}
+
 /// An ICS-02 height, compared by revision number and then revision height.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Height {
