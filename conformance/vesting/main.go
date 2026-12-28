@@ -3,6 +3,7 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"time"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -71,7 +72,32 @@ func run(kind string, total, now, refund int64) {
 	fmt.Printf("\t%s\n", amount(base.OriginalVesting))
 }
 
+// Record ordered coin sets before and after repeated refunds. Denominations
+// can occur on either side, both sides, or neither side.
+func refunds() {
+	coin := sdk.NewInt64Coin
+	vests := sdk.NewCoins(coin("aaa", 31), coin("uosmo", 17), coin("zzz", 7))
+	free := sdk.NewCoins(coin("bbb", 5), coin("uosmo", 4), coin("zzz", 9))
+	base := v.BaseVestingAccount{DelegatedVesting: vests, DelegatedFree: free}
+	for _, amount := range []sdk.Coins{
+		sdk.NewCoins(coin("uosmo", 3)),
+		sdk.NewCoins(coin("aaa", 2), coin("bbb", 5), coin("uosmo", 5), coin("zzz", 9)),
+		sdk.NewCoins(coin("missing", 100)),
+		sdk.NewCoins(coin("uosmo", 13), coin("zzz", 8)),
+		sdk.NewCoins(coin("aaa", 99)),
+	} {
+		fmt.Printf("%s\t%s\t%s\t", base.DelegatedVesting, base.DelegatedFree, amount)
+		base.TrackUndelegation(amount)
+		fmt.Printf("%s\t%s\t%d\n", base.DelegatedVesting, base.DelegatedFree, len(base.DelegatedVesting)+len(base.DelegatedFree))
+	}
+}
+
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "refunds" {
+		refunds()
+		return
+	}
+
 	for _, kind := range []string{"continuous", "delayed", "periodic", "permanent"} {
 		for _, total := range []int64{5, 99, 101, 9_007_199_254_740_993} {
 			for t := int64(99); t <= 107; t++ {

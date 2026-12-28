@@ -212,8 +212,13 @@ original grant. The legacy Celestia, Osmosis and upstream Gaia SDKs leave
 the original amount unchanged. Osmosis clawback accounts have a separate
 schedule and are outside this API.
 
-The [Go comparison](conformance/vesting) runs 432 traces per SDK. To
-reproduce it, use the same three checkouts as the distribution tests.
+`DelegatedCoins` applies changes in order across the two delegated
+balances. A refund consumes free coins before delegated vesting coins. Nonzero
+balances return in SDK denomination order. Applications provide their
+own coin encoding and keep the account unchanged on a failed update.
+
+The [Go comparison](conformance/vesting) runs 432 traces and five refund
+sequences per SDK. Use the same three checkouts as the distribution tests.
 
 ```sh
 bash conformance/vesting/compare.sh ../celestia-rs/conformance ../osmosis ../gaia

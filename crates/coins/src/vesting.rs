@@ -1,8 +1,9 @@
 //! Standard vesting accounts in x/auth. The application owns validation,
-//! storage and denomination ordering. All times are Unix seconds.
+//! storage and coin encoding. All times are Unix seconds.
 
 use cosmos_sdk_math::{Int, LegacyDec, MathError, Result};
 use cosmos_sdk_version::{CelestiaSdk, SdkVersion};
+use std::collections::BTreeMap;
 use std::fmt;
 
 /// Timing of an account's original coins.
@@ -210,5 +211,54 @@ impl Delegated {
                 .vesting
                 .checked_sub(std::cmp::min(&remaining, &self.vesting))?,
         })
+    }
+}
+
+/// Delegated vesting and free balances indexed together by denomination.
+/// The application decodes its coin type once and only installs the new
+/// lists when every requested change has succeeded.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DelegatedCoins(BTreeMap<String, Delegated>);
+
+impl DelegatedCoins {
+    /// Apply changes in input order to the decoded SDK balances. Each change
+    /// observes earlier updates to its denomination. The caller validates the
+    /// original SDK coin lists and supplies the per-denomination accounting.
+    ///
+    /// # Errors
+    /// Returns the first tracking error, discarding any staged updates.
+    pub fn track<'a, T, E>(
+        vesting: impl IntoIterator<Item = (String, Int)>,
+        free: impl IntoIterator<Item = (String, Int)>,
+        changes: impl IntoIterator<Item = (&'a str, T)>,
+        mut apply: impl FnMut(&Delegated, T) -> std::result::Result<Delegated, E>,
+    ) -> std::result::Result<Self, E> {
+        let mut tracked = BTreeMap::<String, Delegated>::new();
+        for (denom, value) in vesting {
+            tracked.entry(denom).or_default().vesting = value;
+        }
+        for (denom, value) in free {
+            tracked.entry(denom).or_default().free = value;
+        }
+        for (denom, change) in changes {
+            let state = tracked.entry(denom.to_owned()).or_default();
+            *state = apply(state, change)?;
+        }
+        Ok(Self(tracked))
+    }
+
+    /// Return vesting, then free coins in SDK order, omitting zero entries.
+    pub fn into_coins<C>(self, mut coin: impl FnMut(String, Int) -> C) -> (Vec<C>, Vec<C>) {
+        let mut vesting = Vec::new();
+        let mut free = Vec::new();
+        for (denom, state) in self.0 {
+            if !state.vesting.is_zero() {
+                vesting.push(coin(denom.clone(), state.vesting));
+            }
+            if !state.free.is_zero() {
+                free.push(coin(denom, state.free));
+            }
+        }
+        (vesting, free)
     }
 }
