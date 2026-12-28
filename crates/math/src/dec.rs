@@ -280,12 +280,7 @@ impl LegacyDec {
     /// # Errors
     /// Fails on division by zero or a quotient outside the decimal range.
     pub fn checked_quo(&self, other: &Self) -> Result<Self> {
-        if other.is_zero() {
-            return Err(MathError::DivideByZero);
-        }
-        let p = precision();
-        let q = &self.0 * &p * &p / &other.0;
-        Self::checked(Precision::Legacy.round(&q))
+        Self::checked(Precision::Legacy.quotient(&self.0, &other.0)?)
     }
 
     /// Go `QuoTruncate`: quotient truncated toward zero.
