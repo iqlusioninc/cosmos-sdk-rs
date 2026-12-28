@@ -390,6 +390,14 @@ transaction data root used by Gaia and Osmosis. Celestia's data
 availability root and its block encoding stay with its own verifier.
 Only this adapter needs the pinned `ctypes` and `light` crates.
 
+For block sync, `Follower::trusted_block` returns the last signed header and
+validator set. Proposer priorities remain unauthenticated. A node with its
+own validator set can fetch `source::signed_header`, verify the commit, then
+use `chain::signed_block` to get the checked block and its original parts.
+`chain::data_hash` takes the full encoded bytes of each transaction.
+Compare those roots with both Go applications using
+`bash conformance/comet/compare.sh ../osmosis ../gaia`.
+
 For a rate-limited archive, wrap the RPC client in
 `cosmos_sdk_comet::source::Paced` and pass that same source to the
 follower and proof queries. It spaces the start of each logical request,

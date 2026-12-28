@@ -131,28 +131,39 @@ pub fn light_block(source: &dyn Source, height: i64) -> Result<LightBlock> {
     load_light_block(source, height, Reads::Full, None)
 }
 
-pub(crate) fn load_light_block(
-    source: &dyn Source,
-    height: i64,
-    reads: Reads,
-    unchanged: Option<&ValidatorSet>,
-) -> Result<LightBlock> {
+/// Read a signed header at the requested height, without fetching the
+/// validator set. Callers must verify the signatures against their own set.
+///
+/// # Errors
+/// Rejects an RPC or decoding failure, or a header or commit for a
+/// different height.
+pub fn signed_header(source: &dyn Source, height: i64) -> Result<SignedHeader> {
     let signed = &source.get(&format!("/commit?height={height}"))?["signed_header"];
     let header = header_from_json(&signed["header"]).map_err(|e| anyhow!("header: {e:?}"))?;
     if header.height != height {
         bail!("asked for header {height}, got {}", header.height);
     }
     let commit = commit_from_json(&signed["commit"]).map_err(|e| anyhow!("commit: {e:?}"))?;
+    ensure!(commit.height == height, "wrong commit height");
+    Ok(SignedHeader {
+        header: Some(header),
+        commit: Some(commit),
+    })
+}
 
+pub(crate) fn load_light_block(
+    source: &dyn Source,
+    height: i64,
+    reads: Reads,
+    unchanged: Option<&ValidatorSet>,
+) -> Result<LightBlock> {
+    let signed = signed_header(source, height)?;
     let validator_set = match unchanged {
         Some(previous) => previous.clone(),
         None => validators_at(source, height, reads)?,
     };
     Ok(LightBlock {
-        signed_header: Some(SignedHeader {
-            header: Some(header),
-            commit: Some(commit),
-        }),
+        signed_header: Some(signed),
         validator_set: Some(validator_set),
     })
 }

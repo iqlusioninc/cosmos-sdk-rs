@@ -4,7 +4,7 @@ use anyhow::{Context as _, Result, anyhow, bail, ensure};
 pub use ctypes::Time;
 use ctypes::proto::abci::{Event, ExecTxResult};
 use ctypes::{
-    BLOCK_PART_SIZE_BYTES, Block, BlockId, Header, LightBlock, SignedHeader, ValidatorSet,
+    BLOCK_PART_SIZE_BYTES, Block, BlockId, Header, LightBlock, PartSet, SignedHeader, ValidatorSet,
 };
 pub use light::verifier::now;
 
@@ -186,6 +186,17 @@ impl Follower {
         header(&self.trusted)
     }
 
+    /// Copy the checkpoint or most recently verified signed header and set.
+    /// Signatures and the validator set commitment do not authenticate
+    /// proposer priorities. Replay mode sets those priorities to zero.
+    #[must_use]
+    pub fn trusted_block(&self) -> LightBlock {
+        LightBlock {
+            signed_header: Some(self.trusted.clone()),
+            validator_set: Some(self.validators.clone()),
+        }
+    }
+
     /// Fetches and verifies the next block. On an error the follower stays
     /// at its last verified height.
     ///
@@ -239,7 +250,7 @@ impl Follower {
         ensure!(head.app_hash.len() == 32, "invalid app hash at {height}");
         let signed_id = &next.commit.as_ref().context("no commit")?.block_id;
 
-        let block = check_block(source, height, signed_id)?;
+        let (block, _) = signed_block(source, height, signed_id)?;
 
         let (results, events) =
             if self.reads == Reads::Replay && head.last_results_hash == ctypes::results_hash(&[]) {
@@ -276,14 +287,33 @@ impl Follower {
     }
 }
 
-/// Checks the block at `height` against the ID its validators signed.
-fn check_block(source: &dyn Source, height: i64, signed_id: &BlockId) -> Result<Block> {
+/// `CometBFT` v0.38 `Txs.Hash`. Each leaf commits to the hash of the entire
+/// transaction on the wire. Celestia's wrapper handling belongs to its
+/// separate data availability verifier.
+#[must_use]
+pub fn data_hash<'a>(txs: impl IntoIterator<Item = &'a [u8]>) -> Vec<u8> {
+    use sha2::{Digest, Sha256};
+    let hashes: Vec<_> = txs.into_iter().map(Sha256::digest).collect();
+    ctypes::merkle_proof::hash_from_byte_slices(&hashes)
+}
+
+/// Read a block and its original parts against an independently verified
+/// commit ID. The caller must verify the commit signatures.
+///
+/// # Errors
+/// Rejects failed reads, mismatched heights, block IDs or part sets, and
+/// blocks that fail basic validation or have the wrong header hash.
+pub fn signed_block(
+    source: &dyn Source,
+    height: i64,
+    signed_id: &BlockId,
+) -> Result<(Block, PartSet)> {
     let (reported_id, mut block) = source::block(source, height)?;
     if reported_id != *signed_id {
         bail!("server reports another ID for block {height} than its commit signs");
     }
-    // Before `validate_basic`, which memoizes `Data.hash` and so changes the
-    // encoding (a celestia-core field).
+    // Save the original parts before filling the celestia-core Data.hash
+    // field. CometBFT omits that field on the wire.
     let parts = block
         .make_part_set(BLOCK_PART_SIZE_BYTES)
         .map_err(|e| anyhow!("block {height}: {e}"))?;
@@ -291,6 +321,7 @@ fn check_block(source: &dyn Source, height: i64, signed_id: &BlockId) -> Result<
         parts.header() == signed_id.part_set_header,
         "block {height} does not encode to the signed part set"
     );
+    block.data.hash = Some(data_hash(block.data.txs.iter().map(|tx| tx.0.as_slice())));
     block
         .validate_basic()
         .map_err(|e| anyhow!("block {height}: {e}"))?;
@@ -298,5 +329,5 @@ fn check_block(source: &dyn Source, height: i64, signed_id: &BlockId) -> Result<
         block.hash().as_deref() == Some(signed_id.hash.as_slice()),
         "block {height} does not have the signed hash"
     );
-    Ok(block)
+    Ok((block, parts))
 }
