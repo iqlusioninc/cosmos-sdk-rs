@@ -8,6 +8,7 @@ extern crate alloc;
 
 mod cache;
 pub mod events;
+pub mod staking;
 pub use cache::ModuleCache;
 
 use alloc::format;
@@ -86,12 +87,15 @@ impl AddressApi<'_> {
             .map_err(|error| error.to_string())
     }
 
+    fn decode(self, input: &[u8]) -> Result<Vec<u8>, String> {
+        Codec::Sdk(self.prefix)
+            .decode_with(input, |raw| self.verifier.check(raw))
+            .map_err(|error| error.0)
+    }
+
     /// Convert a possibly uppercase address to raw address bytes.
     pub fn canonicalize(self, input: &[u8]) -> Call<Vec<u8>> {
-        let result = Codec::Sdk(self.prefix)
-            .decode_with(input, |raw| self.verifier.check(raw))
-            .map_err(|error| error.0);
-        (result, CANONICALIZE)
+        (self.decode(input), CANONICALIZE)
     }
 
     /// Verify the raw address before encoding it as lowercase Bech32.

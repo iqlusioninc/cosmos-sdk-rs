@@ -455,6 +455,22 @@ bytes and includes the rejected bytes in its length errors. The
 [Go fixtures](conformance/wasmd/address/README.md) exercise the actual
 keeper functions separately in the two checkouts.
 
+## Wasm delegation queries
+
+`cosmos_sdk_wasmd::staking::all_delegations` preserves the SDK iteration
+order, validates both stored addresses and emits the wasmvm JSON fields
+in Go order. Each row performs a validator lookup. Callers bound or
+meter the scan, load the bond denomination once after the scan, and
+convert shares with `ExchangeRate::tokens_from_shares` before taking
+the integer part. The decimal rounding can change that integer.
+
+Run `bash conformance/wasmd/staking/generate.sh ../osmosis ../gaia`
+to compare v0.54.12 and v0.60.11. Each input line gives a hex account,
+a denomination and a list of operator, tokens, total shares and delegated
+shares. Share values use the SDK's 18-place scaled integers. The final
+line uses the six validator positions held by a contract at Osmosis
+height 79,258,586.
+
 ## Compiled Wasm modules
 
 The shared `events` module normalizes contract attributes and custom event
