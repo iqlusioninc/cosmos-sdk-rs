@@ -43,3 +43,10 @@ Cases include disabled timeouts, revision changes, large integers,
 native denominations and traced denominations with slashes in the base.
 These tests cover classic IBC packets in all three releases. IBC v2
 packet commitments use a separate encoding.
+
+The 66 rows in `destinations.tsv` compare transfer destination checks
+with `MsgTransfer.ValidateBasic`. Each pair of hex bytes and a repetition
+count builds one field. The first pair is the receiver and the second
+is the memo. The last column is either `ok` or the first error message
+without its SDK error category. The rows cover the 2,048 and 32,768
+byte limits, Unicode spaces, invalid bytes and error precedence.

@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"strings"
+
+	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	transfer "github.com/cosmos/ibc-go/v8/modules/apps/transfer/types"
 	client "github.com/cosmos/ibc-go/v8/modules/core/02-client/types"
@@ -15,6 +18,10 @@ import (
 )
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "destinations" {
+		destinationRows()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "packets" {
 		packetRows()
 		return
@@ -117,5 +124,34 @@ func packetRows() {
 		emit(transfer.FungibleTokenPacketData{
 			Denom: "ibc/" + s, Amount: "1", Sender: s, Receiver: "x" + s, Memo: s + "/memo",
 		})
+	}
+}
+
+func destinationRows() {
+	sender := sdk.AccAddress([]byte("01234567890123456789")).String()
+	for _, receiver := range []struct {
+		pattern string
+		count   int
+	}{
+		{"x", 0}, {"\x20", 2049}, {"\u00a0\u0085\u200a\u3000\t", 1}, {"\u200b", 1}, {"a", 1},
+		{"b", 2048}, {"b", 2049}, {"é", 1024}, {"é", 1025}, {"\xff", 2048}, {"\xff", 2049},
+	} {
+		for _, memo := range []struct {
+			pattern string
+			count   int
+		}{{"c", 0}, {"d", 7324}, {"😀", 8192}, {"m", 32768}, {"m", 32769}, {"\xff", 32769}} {
+			msg := transfer.MsgTransfer{
+				SourcePort: "transfer", SourceChannel: "channel-0",
+				Sender: sender, Token: sdk.NewInt64Coin("uatom", 1),
+				Receiver:      strings.Repeat(receiver.pattern, receiver.count),
+				Memo:          strings.Repeat(memo.pattern, memo.count),
+				TimeoutHeight: client.NewHeight(1, 1),
+			}
+			result := "ok"
+			if err := msg.ValidateBasic(); err != nil {
+				result, _, _ = strings.Cut(err.Error(), ":")
+			}
+			fmt.Printf("%x\t%d\t%x\t%d\t%s\n", receiver.pattern, receiver.count, memo.pattern, memo.count, result)
+		}
 	}
 }

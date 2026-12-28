@@ -6,6 +6,57 @@ pub use data::PacketData;
 use alloc::{format, string::String, vec::Vec};
 use sha2::{Digest as _, Sha256};
 
+/// Maximum ICS-20 recipient length in bytes.
+pub const MAX_RECEIVER_BYTES: usize = 2048;
+/// Maximum ICS-20 memo length in bytes, including forwarding instructions.
+pub const MAX_MEMO_BYTES: usize = 32_768;
+
+/// Errors in the common destination checks of v8 and v10 `MsgTransfer`.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum DestinationError {
+    /// No non-whitespace recipient bytes.
+    MissingReceiver,
+    /// Recipient exceeds the wire limit.
+    ReceiverTooLong,
+    /// Memo exceeds the wire limit.
+    MemoTooLong,
+}
+
+impl core::fmt::Display for DestinationError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::MissingReceiver => f.write_str("missing recipient address"),
+            Self::ReceiverTooLong => write!(
+                f,
+                "recipient address must not exceed {MAX_RECEIVER_BYTES} bytes"
+            ),
+            Self::MemoTooLong => write!(f, "memo must not exceed {MAX_MEMO_BYTES} bytes"),
+        }
+    }
+}
+
+impl core::error::Error for DestinationError {}
+
+/// Check the receiver and memo of an outgoing transfer using Go string bytes.
+/// Address syntax is chain-specific. The sender and coin are checked by the caller.
+///
+/// # Errors
+/// A blank receiver takes priority over the receiver length and then the memo
+/// length. An invalid UTF-8 byte behaves as a non-space rune in Go's `TrimSpace`
+/// and contributes exactly one byte to the length.
+pub fn validate_destination(receiver: &[u8], memo: &[u8]) -> Result<(), DestinationError> {
+    if core::str::from_utf8(receiver).is_ok_and(|s| s.trim().is_empty()) {
+        return Err(DestinationError::MissingReceiver);
+    }
+    if receiver.len() > MAX_RECEIVER_BYTES {
+        return Err(DestinationError::ReceiverTooLong);
+    }
+    if memo.len() > MAX_MEMO_BYTES {
+        return Err(DestinationError::MemoTooLong);
+    }
+    Ok(())
+}
+
 /// Default port ID.
 pub const PORT_ID: &str = "transfer";
 /// ICS-20 version.
