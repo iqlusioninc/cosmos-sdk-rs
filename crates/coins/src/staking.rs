@@ -137,6 +137,17 @@ impl ExchangeRate<'_> {
     }
 }
 
+/// Shares issued by a delegation and both updated validator balances.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Issuance {
+    /// New shares to add to the delegator's position.
+    pub issued: LegacyDec,
+    /// Backing tokens after the deposit.
+    pub tokens: Int,
+    /// Total shares after the deposit.
+    pub shares: LegacyDec,
+}
+
 /// Result of removing shares from a validator.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Redemption {
@@ -150,7 +161,7 @@ pub struct Redemption {
 
 /// Failures distinguished by the staking keeper.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum RedemptionError {
+pub enum ExchangeError {
     /// The validator has no tokens to convert into shares.
     NoBacking,
     /// Even the truncated share request exceeds the delegation.
@@ -161,13 +172,16 @@ pub enum RedemptionError {
     Arithmetic(cosmos_sdk_math::MathError),
 }
 
-impl From<cosmos_sdk_math::MathError> for RedemptionError {
+/// The original name for the errors returned by share redemption.
+pub use ExchangeError as RedemptionError;
+
+impl From<cosmos_sdk_math::MathError> for ExchangeError {
     fn from(value: cosmos_sdk_math::MathError) -> Self {
         Self::Arithmetic(value)
     }
 }
 
-impl std::fmt::Display for RedemptionError {
+impl std::fmt::Display for ExchangeError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::NoBacking => f.write_str("insufficient delegation shares"),
@@ -180,9 +194,33 @@ impl std::fmt::Display for RedemptionError {
     }
 }
 
-impl std::error::Error for RedemptionError {}
+impl std::error::Error for ExchangeError {}
 
 impl ExchangeRate<'_> {
+    /// Like `AddTokensFromDel`, price the deposit at the original
+    /// exchange rate, then add tokens and shares in keeper order. The
+    /// caller validates the deposit and applies all changes together.
+    ///
+    /// # Errors
+    /// Returns `NoBacking` for an existing supply without tokens. If any
+    /// arithmetic fails, no partially updated validator is returned.
+    pub fn add_tokens_from_delegation(
+        self,
+        amount: &Int,
+    ) -> std::result::Result<Issuance, ExchangeError> {
+        if self.tokens.is_zero() && !self.shares.is_zero() {
+            return Err(ExchangeError::NoBacking);
+        }
+        let issued = self.issued(amount)?;
+        let tokens = self.tokens.checked_add(amount)?;
+        let shares = self.shares.checked_add(&issued)?;
+        Ok(Issuance {
+            issued,
+            tokens,
+            shares,
+        })
+    }
+
     /// `ValidateUnbondAmount`. Keep both SDK divisions and the order of
     /// their range checks. An accepted request is capped at the shares
     /// actually held by the delegator.
@@ -193,13 +231,13 @@ impl ExchangeRate<'_> {
         self,
         amount: &Int,
         held: &LegacyDec,
-    ) -> std::result::Result<LegacyDec, RedemptionError> {
+    ) -> std::result::Result<LegacyDec, ExchangeError> {
         if self.tokens.is_zero() {
-            return Err(RedemptionError::NoBacking);
+            return Err(ExchangeError::NoBacking);
         }
         let requested = self.shares_from_tokens(amount)?;
         if self.shares_from_tokens_truncated(amount)? > *held {
-            return Err(RedemptionError::ExceedsDelegation);
+            return Err(ExchangeError::ExceedsDelegation);
         }
         Ok(requested.min(held.clone()))
     }
@@ -213,7 +251,7 @@ impl ExchangeRate<'_> {
     pub fn remove_shares(
         self,
         redeemed: &LegacyDec,
-    ) -> std::result::Result<Redemption, RedemptionError> {
+    ) -> std::result::Result<Redemption, ExchangeError> {
         let shares = self.shares.checked_sub(redeemed)?;
         if shares.is_zero() {
             return Ok(Redemption {
@@ -225,7 +263,7 @@ impl ExchangeRate<'_> {
         let payout = self.tokens_from_shares(redeemed)?.truncate_int();
         let tokens = self.tokens.checked_sub(&payout)?;
         if tokens.is_negative() {
-            return Err(RedemptionError::ExceedsValidator);
+            return Err(ExchangeError::ExceedsValidator);
         }
         Ok(Redemption {
             payout,
