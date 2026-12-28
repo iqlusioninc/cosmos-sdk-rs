@@ -4,11 +4,11 @@ use std::{fs, path::Path};
 use anyhow::{Context as _, Result};
 use cosmos_sdk_restore::sync::{self, Added, Refusal};
 use cosmos_sdk_restore::{open_with_options, restore_for_sdk};
+use cosmos_sdk_snapshots::wire::proto::Metadata;
 use cosmos_sdk_version::{CelestiaSdk, SdkVersion};
 use multistore::StoreOptions;
 use prost::Message as _;
 use sha2::{Digest as _, Sha256};
-use snapshots::proto::Metadata;
 
 mod common;
 use common::{STORES, dump};

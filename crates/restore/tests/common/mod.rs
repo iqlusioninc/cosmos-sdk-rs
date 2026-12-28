@@ -3,11 +3,11 @@ use std::{fs, io::Write as _, path::Path};
 
 use anyhow::Result;
 use cosmos_sdk_restore::DESCRIPTOR_FILE;
+use cosmos_sdk_snapshots::wire::proto::{Metadata, Snapshot};
 use flate2::{Compression, write::ZlibEncoder};
 use multistore::{CommitId, Store, StoreKind};
 use prost::Message as _;
 use sha2::{Digest as _, Sha256};
-use snapshots::proto::{Metadata, Snapshot};
 
 pub(super) const STORES: &[&str] = &["bank", "params"];
 
@@ -24,7 +24,7 @@ pub(super) fn dump(path: &Path) -> Result<CommitId> {
     }
     let commit = store.commit()?;
     let mut items = Vec::new();
-    snapshots::write_items(&store, 1, &mut items)?;
+    cosmos_sdk_restore::export::write_items(&store, 1, &mut items)?;
     let mut output = ZlibEncoder::new(Vec::new(), Compression::new(7));
     output.write_all(&items)?;
     let compressed = output.finish()?;

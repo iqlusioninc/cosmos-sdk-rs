@@ -3,7 +3,7 @@ Copyright 2026 iqlusion
 
 The Celestia SDK version table, store keys (authz, feegrant and capability),
 address derivation and Bech32 decoding, UTC timestamp encodings, coin rules, bitset reader, gas schedules, transaction gas meter, Amino sign
-documents, numeric types, decimal coins, duration parsing and formatting, staking exchange rates, power indexes, arithmetic and property tests, snapshot file and chunk readers,
+documents, numeric types, decimal coins, duration parsing and formatting, staking exchange rates, power indexes, arithmetic and property tests, snapshot descriptors, protobuf messages, file, chunk and stream readers, IAVL export and tests,
 multistore commitments, proof operations and Go fixtures adapt code from
 celestiaorg/celestia-rs
 (Copyright 2026 Rootul Patel, Apache-2.0 OR MIT).

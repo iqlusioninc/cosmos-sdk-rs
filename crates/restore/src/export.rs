@@ -7,13 +7,15 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use anyhow::{Result, ensure};
+use cosmos_sdk_snapshots::wire::proto::snapshot_item::Item;
+use cosmos_sdk_snapshots::wire::proto::{
+    SnapshotExtensionMeta, SnapshotExtensionPayload, SnapshotIavlItem, SnapshotStoreItem,
+};
+use cosmos_sdk_snapshots::wire::{COMPRESSION_LEVEL, CURRENT_FORMAT, Snapshot, write_item};
 use flate2::Compression;
 use flate2::write::{GzEncoder, ZlibEncoder};
 use multistore::{Store, VersionPin};
 use prost::Message as _;
-use snapshots::proto::snapshot_item::Item;
-use snapshots::proto::{SnapshotExtensionMeta, SnapshotExtensionPayload, SnapshotItem};
-use snapshots::{COMPRESSION_LEVEL, CURRENT_FORMAT, Snapshot};
 
 use crate::DESCRIPTOR_FILE;
 use cosmos_sdk_snapshots::{
@@ -73,7 +75,7 @@ impl Source {
         let zlib = ZlibEncoder::new(chunks, Compression::new(COMPRESSION_LEVEL));
         // The nodes are small.
         let mut out = BufWriter::with_capacity(1 << 16, zlib);
-        snapshots::write_items(&self.view, self.height, &mut out)?;
+        write_items(&self.view, self.height, &mut out)?;
         for name in CODE_EXTENSIONS {
             if self.view.has_store(name) {
                 self.write_code(name, state, &mut out, cancel)?;
@@ -101,20 +103,13 @@ impl Source {
         out: &mut impl Write,
         cancel: &AtomicBool,
     ) -> Result<()> {
-        let mut write = |item| {
-            let item = SnapshotItem { item: Some(item) };
-            if item.encoded_len() > snapshots::MAX_ITEM_SIZE {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    "oversized snapshot item",
-                ));
-            }
-            out.write_all(&item.encode_length_delimited_to_vec())
-        };
-        write(Item::Extension(SnapshotExtensionMeta {
-            name: name.to_owned(),
-            format: CODE_FORMAT,
-        }))?;
+        write_item(
+            out,
+            Item::Extension(SnapshotExtensionMeta {
+                name: name.to_owned(),
+                format: CODE_FORMAT,
+            }),
+        )?;
         // Several Wasm IDs may reference the same binary. Match the SDK
         // importer's reference set and emit each checksum exactly once.
         let (lower, upper) = code_range(name)?;
@@ -131,8 +126,38 @@ impl Source {
             let mut gzip = GzEncoder::new(Vec::new(), Compression::default());
             gzip.write_all(&code)?;
             let payload = gzip.finish()?;
-            write(Item::ExtensionPayload(SnapshotExtensionPayload { payload }))?;
+            write_item(
+                out,
+                Item::ExtensionPayload(SnapshotExtensionPayload { payload }),
+            )?;
         }
         Ok(())
     }
+}
+
+/// Write the SDK store boundaries and post-order IAVL nodes, uncompressed.
+/// The caller appends any application extensions to this stream.
+///
+/// # Errors
+/// Reports an unavailable tree version, bad node, oversized item or I/O error.
+pub fn write_items(store: &Store, height: u64, out: &mut impl Write) -> Result<u64> {
+    let version = i64::try_from(height)?;
+    let mut nodes = 0_u64;
+    for (name, exporter) in store.export(version)? {
+        write_item(out, Item::Store(SnapshotStoreItem { name }))?;
+        for node in exporter {
+            let node = node?;
+            write_item(
+                out,
+                Item::Iavl(SnapshotIavlItem {
+                    key: node.key,
+                    value: node.value,
+                    version: node.version,
+                    height: i32::from(node.height),
+                }),
+            )?;
+            nodes += 1;
+        }
+    }
+    Ok(nodes)
 }

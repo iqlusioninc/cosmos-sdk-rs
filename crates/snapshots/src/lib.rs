@@ -9,6 +9,7 @@
 mod chunks;
 mod code;
 mod files;
+pub mod wire;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;

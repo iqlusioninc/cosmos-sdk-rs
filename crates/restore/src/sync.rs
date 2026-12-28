@@ -9,10 +9,10 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Result, ensure};
 use cosmos_sdk_snapshots::PendingDump;
+use cosmos_sdk_snapshots::wire::{CURRENT_FORMAT, Snapshot};
 use cosmos_sdk_version::SdkVersion;
 use multistore::StoreOptions;
 use prost::Message as _;
-use snapshots::{CURRENT_FORMAT, Snapshot};
 
 use crate::{DESCRIPTOR_FILE, Restored, restore_for_sdk};
 
@@ -129,7 +129,7 @@ impl Description {
         if self.format != CURRENT_FORMAT || self.format != sdk.snapshot_format() {
             return Err(Refusal::Format(self.format));
         }
-        let invalid = |err: snapshots::Error| Refusal::Invalid(err.to_string());
+        let invalid = |err: cosmos_sdk_snapshots::wire::Error| Refusal::Invalid(err.to_string());
         let snapshot = Snapshot::from_abci(
             self.height,
             self.format,

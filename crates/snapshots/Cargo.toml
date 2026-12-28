@@ -14,7 +14,7 @@ workspace = true
 [dependencies]
 anyhow = "1"
 cosmos-sdk-version.workspace = true
-flate2 = "1"
+flate2 = { version = "=1.1.2", default-features = false, features = ["rust_backend"] }
 hex = "0.4"
 prost = "0.13"
 sha2 = "0.10"

@@ -390,11 +390,17 @@ for values that lie just beyond a halfway point.
 `cosmos-sdk-snapshots` accepts the store list, destination and trusted
 height and app hash from the importing chain. The legacy Celestia SDK
 emits snapshot format 2. The remaining releases emit format 3. The
-transport owns descriptor and chunk verification, decompression limits
-and the choice of supported formats.
+application chooses the supported formats and decompression budget.
 
-The `cosmos-sdk-restore` adapter implements this sequence for the
-format-3 dump reader and IAVL database from celestia-rs. Gaia and Osmosis
+`cosmos_sdk_snapshots::wire` reads and writes SDK descriptors and
+length-delimited protobuf items without linking an application or database.
+It checks each numbered chunk, the hash of the concatenated chunks, the
+zlib trailer and the optional duplicate Adler-32 used by Go. Read through
+the final `Ok(None)` before trusting the stream. The descriptor alone
+cannot authenticate the restored state.
+
+The `cosmos-sdk-restore` adapter uses this format-3 reader and the IAVL
+database from celestia-rs. Gaia and Osmosis
 choose their own SDK revision, expected store inventory and cache
 settings. The caller can enable RocksDB on the matching `kvdb` crate.
 
