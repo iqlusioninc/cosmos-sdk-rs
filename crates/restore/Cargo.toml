@@ -23,6 +23,7 @@ snapshots = { git = "https://github.com/celestiaorg/celestia-rs", rev = "72a72f8
 flate2 = "1"
 prost = "0.13"
 sha2 = "0.10"
+tar = { version = "0.4.47", default-features = false }
 
 [dev-dependencies]
 tempfile = "3"

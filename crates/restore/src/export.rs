@@ -13,11 +13,11 @@ use multistore::{Store, VersionPin};
 use prost::Message as _;
 use snapshots::proto::snapshot_item::Item;
 use snapshots::proto::{SnapshotExtensionMeta, SnapshotExtensionPayload, SnapshotItem};
-use snapshots::{CHUNK_SIZE, COMPRESSION_LEVEL, CURRENT_FORMAT, Snapshot};
+use snapshots::{COMPRESSION_LEVEL, CURRENT_FORMAT, Snapshot};
 
 use crate::DESCRIPTOR_FILE;
 use cosmos_sdk_snapshots::{
-    CODE_EXTENSIONS, ChunkWriter, code_hash, code_range, read_code, write_dump,
+    CHUNK_SIZE, CODE_EXTENSIONS, ChunkWriter, code_hash, code_range, read_code, write_dump,
 };
 use cosmos_sdk_version::SdkVersion;
 

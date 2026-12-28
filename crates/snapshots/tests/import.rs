@@ -216,3 +216,21 @@ fn occupied_destination_takes_precedence_over_bad_inputs() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn disk_and_peer_chunks_have_the_same_bounds_and_digest() -> Result<()> {
+    use cosmos_sdk_snapshots::{CHUNK_SIZE, chunk_matches, read_chunk};
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("3");
+    let digest = Sha256::digest(CODE);
+    fs::write(&path, CODE)?;
+    assert!(chunk_matches(CODE, &digest));
+    assert_eq!(read_chunk(dir.path(), 3, &digest)?, CODE);
+    assert!(!chunk_matches(CLIENT, &digest));
+    assert!(read_chunk(dir.path(), 3, &Sha256::digest(CLIENT)).is_err());
+    assert!(!chunk_matches(&[], &Sha256::digest([])));
+    let file = fs::File::create(path)?;
+    file.set_len(u64::try_from(CHUNK_SIZE)? + 1)?;
+    assert!(read_chunk(dir.path(), 3, &digest).is_err());
+    Ok(())
+}
