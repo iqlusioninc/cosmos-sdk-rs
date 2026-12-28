@@ -14,7 +14,15 @@ From the repository root, pass the directories containing each application's
 `go.mod` and `go.sum` to the comparison script. It copies the module files
 to `target/ibc-vectors` and runs the Go generator in read-only module mode.
 For v10 it selects the v10 import paths and the packet commitment
-signature without a codec argument.
+signature without a codec argument. It reads the v10 denomination base
+and path through the v10 API.
+
+The trace comparison covers 49 additional cases per release. Columns
+record the input, base denomination, reconstructed path, local name,
+and the receiver and sender source flags for transfer/channel-0.
+The two v8 graphs reproduce the same trace file. Gaia has its own v10
+file because v10 also treats client identifiers as hops. This changes
+which components are stored as the base in 15 cases.
 
 ```sh
 bash conformance/ibc/compare.sh \

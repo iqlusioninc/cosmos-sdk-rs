@@ -15,9 +15,14 @@ for project in celestia osmosis gaia; do
     cp "$dir/go.mod" "$dir/go.sum" "$work/"
     cp "$root/conformance/ibc/main.go" "$work/"
     if [[ $project == gaia ]]; then
-        sed -i 's|ibc-go/v8/|ibc-go/v10/|g;s/CommitPacket(nil, p)/CommitPacket(p)/' "$work/main.go"
+        sed -i 's|ibc-go/v8/|ibc-go/v10/|g;s/CommitPacket(nil, p)/CommitPacket(p)/;s/d.BaseDenom/d.Base/g;s/d.GetFullDenomPath()/d.Path()/g' "$work/main.go"
     fi
-    (cd "$work" && go run -p 4 -mod=readonly main.go >vectors.tsv)
+    (cd "$work" && go build -p 4 -mod=readonly -o vectors main.go &&
+        ./vectors >vectors.tsv && ./vectors traces >traces.tsv)
+    test "$(wc -l <"$work/traces.tsv")" -eq 49
+    version=8
+    if [[ $project == gaia ]]; then version=10; fi
+    cmp "$root/crates/ibc/tests/traces-v$version.tsv" "$work/traces.tsv"
     test "$(wc -l <"$work/vectors.tsv")" -eq 120
     cmp "$root/target/ibc-vectors/celestia/vectors.tsv" "$work/vectors.tsv"
     echo "$project matches"

@@ -69,3 +69,95 @@ pub fn ibc_denom(path: &str, base: &str) -> String {
     let hex = hex::encode_upper(denom_trace_hash(path, base));
     format!("{DENOM_PREFIX}/{hex}")
 }
+
+/// A borrowed ICS-20 trace. The port/channel path excludes its final slash.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Trace<'a> {
+    /// Pairs of port IDs and channel or client IDs.
+    pub path: &'a str,
+    /// Remainder after the last recognized pair. It can itself contain slashes.
+    pub base: &'a str,
+}
+
+impl<'a> Trace<'a> {
+    /// The pairs in wire order, without allocating a list.
+    pub fn hops(self) -> impl Iterator<Item = (&'a str, &'a str)> {
+        let mut parts = self.path.split('/');
+        core::iter::from_fn(move || Some((parts.next()?, parts.next()?)))
+    }
+}
+
+fn sequence(text: &str) -> bool {
+    (1..=20).contains(&text.len())
+        && text.as_bytes().iter().all(u8::is_ascii_digit)
+        && text.parse::<u64>().is_ok()
+}
+
+/// Whether the channel ID has the canonical prefix and an unsigned sequence.
+/// Leading zeroes are accepted within the 20 digit limit.
+#[must_use]
+pub fn is_valid_channel_id(id: &str) -> bool {
+    id.strip_prefix("channel-").is_some_and(sequence)
+}
+
+/// Recognize the client identifiers used in ibc-go v10 transfer paths,
+/// including the sentinel for the localhost client.
+#[must_use]
+pub fn is_valid_client_id(id: &str) -> bool {
+    if id == "09-localhost" {
+        return true;
+    }
+    let Some((name, number)) = id.rsplit_once('-') else {
+        return false;
+    };
+    let word = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    name.starts_with(word)
+        && name.ends_with(word)
+        && name.chars().all(|c| word(c) || c == '-')
+        && sequence(number)
+}
+
+impl crate::IbcGo {
+    /// Split the full denomination using the configured ibc-go release.
+    /// Identifier validation for a packet is a separate application step.
+    #[must_use]
+    pub fn parse_denom(self, raw: &str) -> Trace<'_> {
+        let mut base = raw;
+        let mut end = 0;
+        while let Some((_, rest)) = base.split_once('/') {
+            // Go checks the original component count. A second or later
+            // hop can therefore consume the last two fields, leaving no base.
+            let (id, after) = match rest.split_once('/') {
+                Some(pair) => pair,
+                None if end != 0 => (rest, ""),
+                None => break,
+            };
+            if !(is_valid_channel_id(id) || self == Self::V10 && is_valid_client_id(id)) {
+                break;
+            }
+            end = raw.len() - rest.len() + id.len();
+            base = after;
+        }
+        Trace {
+            path: &raw[..end],
+            base,
+        }
+    }
+}
+
+/// Whether a classic ICS-20 packet is returning to its source chain.
+/// Test the literal prefix, including both separators.
+#[must_use]
+pub fn receiver_chain_is_source(port: &str, channel: &str, denom: &str) -> bool {
+    denom
+        .strip_prefix(port)
+        .and_then(|suffix| suffix.strip_prefix('/'))
+        .and_then(|suffix| suffix.strip_prefix(channel))
+        .is_some_and(|suffix| suffix.starts_with('/'))
+}
+
+/// Whether the classic ICS-20 sender is the source for this hop.
+#[must_use]
+pub fn sender_chain_is_source(port: &str, channel: &str, denom: &str) -> bool {
+    !receiver_chain_is_source(port, channel, denom)
+}
