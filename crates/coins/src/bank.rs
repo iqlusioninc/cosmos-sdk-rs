@@ -4,9 +4,11 @@
 //! to a plain integer. The denomination for the returned amount comes
 //! from the store key. Only stored balances allow a legacy Coin.
 
+mod authorization;
 mod multisend;
 mod send;
 
+pub use authorization::{RemainingLimit, SendDecision, SpendError};
 pub use multisend::{MultiSendStep, RecipientText, multi_send};
 pub use send::{SendStep, send_coins};
 

@@ -79,3 +79,27 @@ pub fn authorization_expiry(
     ]
     .concat()
 }
+
+/// Gas charged for each visited message type in an authz expiry entry.
+pub const QUEUE_GAS_PER_ITERATION: u64 = 20;
+
+/// Remove a grant's message type by replacing it with the final entry.
+/// Return true when the caller must store the changed list, even if empty.
+/// A missing queue key is a separate keeper error.
+///
+/// # Errors
+/// Returns the first meter error without modifying the queue.
+pub fn remove_from_queue<T: AsRef<str>, E>(
+    urls: &mut Vec<T>,
+    target: &str,
+    mut charge: impl FnMut(u64) -> Result<(), E>,
+) -> Result<bool, E> {
+    for (index, url) in urls.iter().enumerate() {
+        charge(QUEUE_GAS_PER_ITERATION)?;
+        if url.as_ref() == target {
+            urls.swap_remove(index);
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}

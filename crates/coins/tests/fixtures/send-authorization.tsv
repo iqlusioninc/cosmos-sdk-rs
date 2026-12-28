@@ -1,0 +1,108 @@
+8uatom	1uatom		A	update	7uatom	0
+8uatom	1uatom		C	update	7uatom	0
+8uatom	1uatom		X	update	7uatom	0
+8uatom	1uatom	A	A	update	7uatom	10
+8uatom	1uatom	A	C	denied		10
+8uatom	1uatom	A	X	denied		10
+8uatom	1uatom	B,C	A	denied		20
+8uatom	1uatom	B,C	C	update	7uatom	20
+8uatom	1uatom	B,C	X	denied		20
+8uatom	1uatom	A,B,A,C	A	update	7uatom	10
+8uatom	1uatom	A,B,A,C	C	update	7uatom	40
+8uatom	1uatom	A,B,A,C	X	denied		40
+8uatom	8uatom		A	delete		0
+8uatom	8uatom		C	delete		0
+8uatom	8uatom		X	delete		0
+8uatom	8uatom	A	A	delete		10
+8uatom	8uatom	A	C	denied		10
+8uatom	8uatom	A	X	denied		10
+8uatom	8uatom	B,C	A	denied		20
+8uatom	8uatom	B,C	C	delete		20
+8uatom	8uatom	B,C	X	denied		20
+8uatom	8uatom	A,B,A,C	A	delete		10
+8uatom	8uatom	A,B,A,C	C	delete		40
+8uatom	8uatom	A,B,A,C	X	denied		40
+8uatom	9uatom		A	exceeded		0
+8uatom	9uatom		C	exceeded		0
+8uatom	9uatom		X	exceeded		0
+8uatom	9uatom	A	A	exceeded		0
+8uatom	9uatom	A	C	exceeded		0
+8uatom	9uatom	A	X	exceeded		0
+8uatom	9uatom	B,C	A	exceeded		0
+8uatom	9uatom	B,C	C	exceeded		0
+8uatom	9uatom	B,C	X	exceeded		0
+8uatom	9uatom	A,B,A,C	A	exceeded		0
+8uatom	9uatom	A,B,A,C	C	exceeded		0
+8uatom	9uatom	A,B,A,C	X	exceeded		0
+8uatom	1uosmo		A	exceeded		0
+8uatom	1uosmo		C	exceeded		0
+8uatom	1uosmo		X	exceeded		0
+8uatom	1uosmo	A	A	exceeded		0
+8uatom	1uosmo	A	C	exceeded		0
+8uatom	1uosmo	A	X	exceeded		0
+8uatom	1uosmo	B,C	A	exceeded		0
+8uatom	1uosmo	B,C	C	exceeded		0
+8uatom	1uosmo	B,C	X	exceeded		0
+8uatom	1uosmo	A,B,A,C	A	exceeded		0
+8uatom	1uosmo	A,B,A,C	C	exceeded		0
+8uatom	1uosmo	A,B,A,C	X	exceeded		0
+8uatom,4uosmo	8uatom		A	update	4uosmo	0
+8uatom,4uosmo	8uatom		C	update	4uosmo	0
+8uatom,4uosmo	8uatom		X	update	4uosmo	0
+8uatom,4uosmo	8uatom	A	A	update	4uosmo	10
+8uatom,4uosmo	8uatom	A	C	denied		10
+8uatom,4uosmo	8uatom	A	X	denied		10
+8uatom,4uosmo	8uatom	B,C	A	denied		20
+8uatom,4uosmo	8uatom	B,C	C	update	4uosmo	20
+8uatom,4uosmo	8uatom	B,C	X	denied		20
+8uatom,4uosmo	8uatom	A,B,A,C	A	update	4uosmo	10
+8uatom,4uosmo	8uatom	A,B,A,C	C	update	4uosmo	40
+8uatom,4uosmo	8uatom	A,B,A,C	X	denied		40
+8uatom,4uosmo	3uatom,2uosmo		A	update	5uatom,2uosmo	0
+8uatom,4uosmo	3uatom,2uosmo		C	update	5uatom,2uosmo	0
+8uatom,4uosmo	3uatom,2uosmo		X	update	5uatom,2uosmo	0
+8uatom,4uosmo	3uatom,2uosmo	A	A	update	5uatom,2uosmo	10
+8uatom,4uosmo	3uatom,2uosmo	A	C	denied		10
+8uatom,4uosmo	3uatom,2uosmo	A	X	denied		10
+8uatom,4uosmo	3uatom,2uosmo	B,C	A	denied		20
+8uatom,4uosmo	3uatom,2uosmo	B,C	C	update	5uatom,2uosmo	20
+8uatom,4uosmo	3uatom,2uosmo	B,C	X	denied		20
+8uatom,4uosmo	3uatom,2uosmo	A,B,A,C	A	update	5uatom,2uosmo	10
+8uatom,4uosmo	3uatom,2uosmo	A,B,A,C	C	update	5uatom,2uosmo	40
+8uatom,4uosmo	3uatom,2uosmo	A,B,A,C	X	denied		40
+8uatom,4uosmo	8uatom,4uosmo		A	delete		0
+8uatom,4uosmo	8uatom,4uosmo		C	delete		0
+8uatom,4uosmo	8uatom,4uosmo		X	delete		0
+8uatom,4uosmo	8uatom,4uosmo	A	A	delete		10
+8uatom,4uosmo	8uatom,4uosmo	A	C	denied		10
+8uatom,4uosmo	8uatom,4uosmo	A	X	denied		10
+8uatom,4uosmo	8uatom,4uosmo	B,C	A	denied		20
+8uatom,4uosmo	8uatom,4uosmo	B,C	C	delete		20
+8uatom,4uosmo	8uatom,4uosmo	B,C	X	denied		20
+8uatom,4uosmo	8uatom,4uosmo	A,B,A,C	A	delete		10
+8uatom,4uosmo	8uatom,4uosmo	A,B,A,C	C	delete		40
+8uatom,4uosmo	8uatom,4uosmo	A,B,A,C	X	denied		40
+8uatom,4uosmo	8uatom,5uosmo		A	exceeded		0
+8uatom,4uosmo	8uatom,5uosmo		C	exceeded		0
+8uatom,4uosmo	8uatom,5uosmo		X	exceeded		0
+8uatom,4uosmo	8uatom,5uosmo	A	A	exceeded		0
+8uatom,4uosmo	8uatom,5uosmo	A	C	exceeded		0
+8uatom,4uosmo	8uatom,5uosmo	A	X	exceeded		0
+8uatom,4uosmo	8uatom,5uosmo	B,C	A	exceeded		0
+8uatom,4uosmo	8uatom,5uosmo	B,C	C	exceeded		0
+8uatom,4uosmo	8uatom,5uosmo	B,C	X	exceeded		0
+8uatom,4uosmo	8uatom,5uosmo	A,B,A,C	A	exceeded		0
+8uatom,4uosmo	8uatom,5uosmo	A,B,A,C	C	exceeded		0
+8uatom,4uosmo	8uatom,5uosmo	A,B,A,C	X	exceeded		0
+3uatom,5uatom,4uosmo	8uatom		A	update	4uosmo	0
+3uatom,5uatom,4uosmo	8uatom		C	update	4uosmo	0
+3uatom,5uatom,4uosmo	8uatom		X	update	4uosmo	0
+3uatom,5uatom,4uosmo	8uatom	A	A	update	4uosmo	10
+3uatom,5uatom,4uosmo	8uatom	A	C	denied		10
+3uatom,5uatom,4uosmo	8uatom	A	X	denied		10
+3uatom,5uatom,4uosmo	8uatom	B,C	A	denied		20
+3uatom,5uatom,4uosmo	8uatom	B,C	C	update	4uosmo	20
+3uatom,5uatom,4uosmo	8uatom	B,C	X	denied		20
+3uatom,5uatom,4uosmo	8uatom	A,B,A,C	A	update	4uosmo	10
+3uatom,5uatom,4uosmo	8uatom	A,B,A,C	C	update	4uosmo	40
+3uatom,5uatom,4uosmo	8uatom	A,B,A,C	X	denied		40
