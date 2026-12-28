@@ -22,7 +22,16 @@ func (r *records) read(key []byte) []byte {
 }
 
 func (r *records) write(key, value []byte) {
-	r.log = append(r.log, fmt.Sprintf("set(%x,%x)", key, value))
+	// Keep primary account bytes opaque. The trace checks the operation
+	// order and the raw address stored in the number index.
+	if len(key) == 21 && key[0] == 1 {
+		if len(value) == 0 {
+			panic("empty account encoding")
+		}
+		r.log = append(r.log, fmt.Sprintf("set(%x,account)", key))
+	} else {
+		r.log = append(r.log, fmt.Sprintf("set(%x,%x)", key, value))
+	}
 	r.values[string(key)] = value
 }
 
@@ -61,4 +70,5 @@ func main() {
 			fmt.Printf("%s\t%s\t%s\t%s\n", encoded(p), encoded(l), first, strings.Join(r.log, ","))
 		}
 	}
+	indexes()
 }
