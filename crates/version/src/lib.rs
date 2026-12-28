@@ -125,6 +125,16 @@ impl SdkVersion {
         }
     }
 
+    /// Whether a missing collections account number triggers a read of
+    /// the v0.46 protobuf key. Osmosis uses the collections default instead.
+    #[must_use]
+    pub const fn has_account_number_fallback(self) -> bool {
+        match self {
+            Self::Celestia(CelestiaSdk::V0_46) | Self::OsmosisV0_50_14V30 => false,
+            Self::Celestia(_) | Self::UpstreamV0_53_9 => true,
+        }
+    }
+
     /// Whether the registered direct-auxiliary handler signs the tip.
     /// The original x/auth handler includes it. The x/tx handler drops it.
     #[must_use]
