@@ -78,27 +78,35 @@ struct CodeInfo {
     code_hash: Vec<u8>,
 }
 
+/// Decode one code reference from the application's IAVL store. Both export
+/// and import use this check so the sets of required binaries agree.
+///
+/// # Errors
+/// Rejects unknown stores, bad key prefixes and malformed hash values.
+pub fn code_hash(name: &str, key: &[u8], value: &[u8]) -> Result<[u8; 32]> {
+    let (prefix, _) = code_range(name)?;
+    let suffix = key
+        .strip_prefix(&prefix)
+        .context("invalid code key prefix")?;
+    let hash: [u8; 32] = if name == "wasm" {
+        CodeInfo::decode(value)?.code_hash.as_slice().try_into()
+    } else {
+        suffix.try_into()
+    }
+    .with_context(|| format!("{name}: malformed code hash"))?;
+    Ok(hash)
+}
+
 pub(super) fn compare(
     name: &str,
     expected: &BTreeSet<[u8; 32]>,
     entries: impl IntoIterator<Item = Result<(Vec<u8>, Vec<u8>)>>,
 ) -> Result<()> {
-    let (prefix, _) = code_range(name)?;
+    code_range(name)?;
     let mut seen = BTreeSet::new();
     for entry in entries {
         let (key, value) = entry?;
-        let suffix = key
-            .strip_prefix(&prefix)
-            .context("invalid code key prefix")?;
-        let hash: [u8; 32] = if name == "wasm" {
-            CodeInfo::decode(value.as_slice())?
-                .code_hash
-                .as_slice()
-                .try_into()
-        } else {
-            suffix.try_into()
-        }
-        .with_context(|| format!("{name}: malformed code hash"))?;
+        let hash = code_hash(name, &key, &value)?;
         ensure!(expected.contains(&hash), "missing {name} code");
         seen.insert(hash);
     }

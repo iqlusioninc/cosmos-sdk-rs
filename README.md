@@ -217,6 +217,14 @@ on failure. Atomic publication without replacement is supported on
 Linux, Android and Apple platforms. Other targets return an error when
 asked to publish. Local code reads recheck the digest and byte limits.
 
+For format 3, `cosmos_sdk_restore::export::Source` pins the committed height
+while a node continues processing blocks. It streams the IAVL records into
+10 MB compressed chunks. Each mounted Wasm extension gets one payload per
+distinct code hash in sorted order. The writer and importer use the same
+code reference parser and checked file reader. Cancellation, missing code
+or a conflicting destination leaves the new dump unpublished. Applications
+choose the snapshot directory, retention and network advertisement policy.
+
 ## Verification
 
 Run `cargo test --locked --workspace` to check the wire vectors and release

@@ -1,8 +1,10 @@
-//! Adapt format-3 SDK dumps and the IAVL backend to the staged importer.
+//! Export committed IAVL views and restore format-3 SDK dumps.
 //!
 //! Each application supplies its SDK release, store list, trusted root
 //! and storage options. The database is reopened and checked before it
 //! becomes visible at the requested destination.
+
+pub mod export;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;

@@ -20,8 +20,9 @@ kvdb = { git = "https://github.com/celestiaorg/celestia-rs", rev = "72a72f81466e
 multistore = { git = "https://github.com/celestiaorg/celestia-rs", rev = "72a72f81466eddf1e15832c422040ae2e82bb297" }
 snapshots = { git = "https://github.com/celestiaorg/celestia-rs", rev = "72a72f81466eddf1e15832c422040ae2e82bb297" }
 
-[dev-dependencies]
 flate2 = "1"
 prost = "0.13"
 sha2 = "0.10"
+
+[dev-dependencies]
 tempfile = "3"
