@@ -163,6 +163,32 @@ period order. The shared routines truncate the stake after each slash.
 A final stake that exceeds the current delegation by up to three decimal
 atoms rounds down to the current stake. A larger discrepancy is an error.
 
+## Vesting accounts
+
+`cosmos_sdk_coins::vesting::Schedule` evaluates continuous, delayed,
+periodic and permanently locked accounts at a Unix second. A continuous
+release uses the SDK's decimal quotient and then rounds each coin to the
+nearest even integer at a tie. A periodic release tells the keeper how many
+periods to sum. The keeper can leave later payments undecoded.
+
+`Delegated` tracks one denomination. Delegation consumes locked coins
+first. A refund consumes delegated free coins first and can exceed the
+tracked total after an exchange-rate change. The caller still owns the
+account representation and validates coin ordering and amounts.
+
+The seven Celestia SDKs from v1.29.4-sdk-v0.50.14 onward extend unexpired
+continuous and delayed schedules when a reward uses a denomination in the
+original grant. The legacy Celestia, Osmosis and upstream Gaia SDKs leave
+the original amount unchanged. Osmosis clawback accounts have a separate
+schedule and are outside this API.
+
+The [Go comparison](conformance/vesting) runs 432 traces per SDK. To
+reproduce it, use the same three checkouts as the distribution tests.
+
+```sh
+bash conformance/vesting/compare.sh ../celestia-rs/conformance ../osmosis ../gaia
+```
+
 ## Gas accounting
 
 `cosmos-sdk-gas` provides the SDK's persistent and transient store costs

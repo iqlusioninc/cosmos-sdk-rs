@@ -8,6 +8,7 @@ pub mod bank;
 pub mod distribution;
 pub mod feegrant;
 pub mod staking;
+pub mod vesting;
 
 use std::collections::BTreeMap;
 use std::fmt;
