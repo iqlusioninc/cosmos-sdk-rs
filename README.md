@@ -258,6 +258,12 @@ key bytes. Additional keys use the previous address as the type passed
 to `address::hash`. Several slices of one logical key can be hashed without
 allocating a concatenated buffer. Applications handle address presentation.
 
+`address::AddressSet` reads an embedded list through the application's
+address decoder. It rejects an empty list, duplicate decoded addresses
+and invalid lines. It stores 20-byte and 32-byte addresses separately.
+Each application supplies its own lists, activation conditions and
+transfer rules.
+
 ## Numeric operations
 
 `cosmos-sdk-math` supplies the SDK's `Int`, `Uint` and `LegacyDec` types.

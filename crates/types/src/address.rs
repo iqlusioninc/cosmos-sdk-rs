@@ -3,6 +3,10 @@
 //! These are raw address bytes. Implementations still supply their own
 //! Bech32 prefixes, module names and application-specific key encodings.
 
+mod set;
+
+pub use set::{AddressSet, ListError};
+
 use sha2::{Digest as _, Sha256};
 
 /// Traditional 20-byte module account from `address.Module(name)`.
