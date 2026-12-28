@@ -214,6 +214,12 @@ swap removal and per-entry charge when a grant expires or is spent.
 The [authorization comparison](conformance/authz) covers 108 decisions,
 remaining balances and gas totals on each of the three SDKs.
 
+`feegrant::all_message_types_allowed` meters the configured entries and then
+the requested messages through the first denial. A borrowed set keeps
+membership checks independent of list length. `feegrant::period_denoms_covered`
+walks the two validated lists once. The [fee grant comparison](conformance/feegrant)
+checks 358 cases against the v0.1.1 and v0.2.0 modules.
+
 Account keys use the raw address as the terminal field. Updating the
 account also rewrites its `accountNumber` index. Staking stores the list of
 validator updates even when that list is empty. Rewriting a value affects
