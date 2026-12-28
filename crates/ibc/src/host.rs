@@ -1,8 +1,111 @@
-//! ICS-24 keys for the IBC store. Callers validate identifiers separately.
+//! ICS-24 host identifiers and store keys. Key construction assumes validated inputs.
 
 use crate::Height;
 use alloc::string::String;
 use alloc::{format, vec::Vec};
+
+/// Default upper bound for ICS-24 identifiers other than ports, in bytes.
+pub const DEFAULT_MAX_CHARACTER_LENGTH: usize = 64;
+/// Default upper bound for port identifiers, in bytes.
+pub const DEFAULT_MAX_PORT_CHARACTER_LENGTH: usize = 128;
+
+/// Host validation category. Module-specific sequence formats are checked separately.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Identifier {
+    /// Client identifier. Its lower length bound changed in ibc-go v10.
+    Client,
+    /// Connection identifier.
+    Connection,
+    /// Channel identifier.
+    Channel,
+    /// Port identifier, including ports owned by remote contracts.
+    Port,
+}
+
+/// The first failed ICS-24 check. Callers supply the SDK error envelope.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum IdentifierError {
+    /// Empty or all whitespace.
+    Blank,
+    /// Contains the store path separator.
+    Separator,
+    /// Outside the inclusive byte length bounds.
+    Length {
+        /// Original byte length before any UTF-8 conversion.
+        actual: usize,
+        /// Minimum size accepted by the host.
+        min: usize,
+        /// Maximum size accepted by the host.
+        max: usize,
+    },
+    /// Contains a byte outside the host alphabet.
+    Character,
+}
+
+impl IdentifierError {
+    /// Go's log prefix, with the application's representation of the input.
+    #[must_use]
+    pub fn log(self, id: &str) -> String {
+        match self {
+            Self::Blank => String::from("identifier cannot be blank"),
+            Self::Separator => format!("identifier {id} cannot contain separator '/'"),
+            Self::Length { actual, min, max } => format!(
+                "identifier {id} has invalid length: {actual}, must be between {min}-{max} characters"
+            ),
+            Self::Character => format!(
+                "identifier {id} must contain only alphanumeric or the following characters: '.', '_', '+', '-', '#', '[', ']', '<', '>'"
+            ),
+        }
+    }
+}
+
+/// The nonempty host alphabet without identifier-specific length limits.
+#[must_use]
+pub fn is_valid_id(id: &[u8]) -> bool {
+    !id.is_empty()
+        && id
+            .iter()
+            .all(|b| b.is_ascii_alphanumeric() || b".+_-#[]<>".contains(b))
+}
+
+impl crate::IbcGo {
+    /// Apply the host's ordered checks to the original Go string bytes.
+    ///
+    /// # Errors
+    ///
+    /// Returns the first violation, including separator errors before length errors.
+    pub fn validate_identifier(self, kind: Identifier, id: &[u8]) -> Result<(), IdentifierError> {
+        let (min, max) = match kind {
+            Identifier::Client => (
+                match self {
+                    Self::V8 => 9,
+                    Self::V10 => 4,
+                },
+                DEFAULT_MAX_CHARACTER_LENGTH,
+            ),
+            Identifier::Connection => (10, DEFAULT_MAX_CHARACTER_LENGTH),
+            Identifier::Channel => (8, DEFAULT_MAX_CHARACTER_LENGTH),
+            Identifier::Port => (2, DEFAULT_MAX_PORT_CHARACTER_LENGTH),
+        };
+        if core::str::from_utf8(id).is_ok_and(|s| s.trim().is_empty()) {
+            return Err(IdentifierError::Blank);
+        }
+        if id.contains(&b'/') {
+            return Err(IdentifierError::Separator);
+        }
+        if !(min..=max).contains(&id.len()) {
+            return Err(IdentifierError::Length {
+                actual: id.len(),
+                min,
+                max,
+            });
+        }
+        if !is_valid_id(id) {
+            return Err(IdentifierError::Character);
+        }
+        Ok(())
+    }
+}
 
 /// `KeyClientStorePrefix`.
 pub const KEY_CLIENT_STORE_PREFIX: &str = "clients";

@@ -50,6 +50,7 @@ for project in celestia osmosis gaia; do
         cmp "$root/crates/ibc/tests/amount-v$version.tsv" amount.tsv
     )
     (cd "$work" && go build -p 4 -mod=readonly -o vectors main.go receive.go history.go &&
+        ./vectors identifiers >identifiers.tsv &&
         ./vectors history >history.tsv &&
         ./vectors receive >receive.tsv &&
         ./vectors send >send.tsv &&
@@ -75,6 +76,8 @@ for project in celestia osmosis gaia; do
     cmp "$root/target/ibc-vectors/celestia/vectors.tsv" "$work/vectors.tsv"
     test "$(wc -l <"$work/history.tsv")" -eq 16
     test "$(wc -l <"$work/send.tsv")" -eq 12
+    test "$(wc -l <"$work/identifiers.tsv")" -eq 28
+    cmp "$root/crates/ibc/tests/identifiers-v$version.tsv" "$work/identifiers.tsv"
     cmp "$root/crates/ibc/tests/send-v$version.tsv" "$work/send.tsv"
     cmp "$root/crates/ibc/tests/history.tsv" "$work/history.tsv"
     echo "$project matches"

@@ -17,7 +17,39 @@ import (
 	tm "github.com/cosmos/ibc-go/v8/modules/light-clients/07-tendermint"
 )
 
+func identifierRows() {
+	// Keep the host validators distinct from client and channel sequence parsing.
+	inputs := []string{
+		"", "a", "ab", "abc", "a-01", "channel", "transfer", "channel-0",
+		"07-tendermint-1", "connection-0", "wasm.juno1" + strings.Repeat("x", 58),
+		"a01A._+-#[]<>", " ", "\u0085\u3000", "/", "foo/bar", "a:",
+		"é", "channel-١", "transfer\n", "\x00x", "\xffa",
+	}
+	for _, length := range []int{9, 10, 64, 65, 128, 129} {
+		inputs = append(inputs, strings.Repeat("x", length))
+	}
+	for _, id := range inputs {
+		fmt.Printf("%x\t%t", id, host.IsValidID(id))
+		for _, check := range []func(string) error{
+			host.ClientIdentifierValidator, host.ConnectionIdentifierValidator,
+			host.ChannelIdentifierValidator, host.PortIdentifierValidator,
+		} {
+			fmt.Print("\t")
+			if err := check(id); err != nil {
+				fmt.Printf("%x", err.Error())
+			} else {
+				fmt.Print("-")
+			}
+		}
+		fmt.Println()
+	}
+}
+
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "identifiers" {
+		identifierRows()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "refund" {
 		for _, raw := range traceInputs() {
 			refund(raw, "channel-0")
