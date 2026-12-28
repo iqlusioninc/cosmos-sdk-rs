@@ -13,3 +13,6 @@ workspace = true
 
 [dependencies]
 cosmos-sdk-version.workspace = true
+
+[dev-dependencies]
+hex = "0.4"

@@ -1,0 +1,22 @@
+# wasmd store keys
+
+The offline fixture records the common layout in wasmd v0.54.12
+(Osmosis v33) and v0.60.11 (Gaia). The two modules generate identical
+bytes for the cases covered here. The chain selects its own wasmd version
+independently of its Cosmos SDK version.
+
+Run this in either Go checkout with `shared` set to the absolute path of
+this repository.
+
+```sh
+GOWORK=off go run -mod=readonly "$shared/conformance/wasmd/main.go" > wasmd.tsv
+diff -u "$shared/crates/store/tests/fixtures/wasmd.tsv" wasmd.tsv
+```
+
+Each row starts with a decimal code ID, a contract and a creator. The
+remaining fields are hex values for the Go code key, contract metadata,
+storage prefix, pinned code, transaction counter key, history prefix,
+history item, absolute position and both secondary index prefixes and
+entries. The position uses the code ID for the height and its bitwise
+complement for the transaction index. Counter values have separate
+boundary tests in `crates/store/tests/wasmd.rs`.
