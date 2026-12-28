@@ -11,15 +11,19 @@ import (
 	"strings"
 
 	"cosmossdk.io/math"
+	store "cosmossdk.io/store/types"
 	"github.com/CosmWasm/wasmd/x/wasm/keeper"
 	wasm "github.com/CosmWasm/wasmd/x/wasm/types"
 	vm "github.com/CosmWasm/wasmvm/v2/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	distr "github.com/cosmos/cosmos-sdk/x/distribution/types"
 	staking "github.com/cosmos/cosmos-sdk/x/staking/types"
 )
 
 type snapshot struct {
 	wasm.StakingKeeper
+	receiving  bool
+	rewards    sdk.DecCoins
 	denom      string
 	owner      sdk.AccAddress
 	rows       []staking.Delegation
@@ -66,6 +70,60 @@ func dec(text string) math.LegacyDec {
 	return d
 }
 
+type branch struct{ store.MultiStore }
+
+func (branch) CacheMultiStore() store.CacheMultiStore { return nil }
+
+type distribution struct {
+	wasm.DistributionKeeper
+	s *snapshot
+}
+
+func (d distribution) DelegationRewards(_ context.Context, req *distr.QueryDelegationRewardsRequest) (*distr.QueryDelegationRewardsResponse, error) {
+	if req.DelegatorAddress != d.s.owner.String() || req.ValidatorAddress != d.s.rows[0].ValidatorAddress {
+		panic("wrong reward query")
+	}
+	d.s.reads = append(d.s.reads, "rewards")
+	return &distr.QueryDelegationRewardsResponse{Rewards: d.s.rewards}, nil
+}
+
+func (s *snapshot) GetDelegation(_ context.Context, owner sdk.AccAddress, operator sdk.ValAddress) (staking.Delegation, error) {
+	s.reads = append(s.reads, "delegation")
+	if !bytes.Equal(s.owner, owner) {
+		panic("wrong owner")
+	}
+	if len(s.rows) == 0 {
+		return staking.Delegation{}, staking.ErrNoDelegation
+	}
+	if s.rows[0].ValidatorAddress != operator.String() {
+		panic("wrong operator")
+	}
+	return s.rows[0], nil
+}
+
+func (s *snapshot) HasReceivingRedelegation(_ context.Context, owner sdk.AccAddress, operator sdk.ValAddress) (bool, error) {
+	if !bytes.Equal(s.owner, owner) || s.rows[0].ValidatorAddress != operator.String() {
+		panic("wrong redelegation key")
+	}
+	s.reads = append(s.reads, "receiving")
+	return s.receiving, nil
+}
+
+func (s *snapshot) one(fields []string) ([]byte, error) {
+	s.receiving = fields[3] == "1"
+	if fields[4] != "-" {
+		for _, item := range strings.Split(fields[4], ";") {
+			amount := strings.Split(item, ",")
+			s.rewards = append(s.rewards, sdk.DecCoin{Denom: amount[0], Amount: dec(amount[1])})
+		}
+	}
+	op := sdk.ValAddress(raw(strings.Split(fields[2], ",")[0]))
+	query := keeper.StakingQuerier(s, distribution{s: s})
+	return query(sdk.Context{}.WithMultiStore(branch{}), &vm.StakingQuery{
+		Delegation: &vm.DelegationQuery{Delegator: s.owner.String(), Validator: op.String()},
+	})
+}
+
 func main() {
 	prefix := os.Args[1]
 	sdk.GetConfig().SetBech32PrefixForAccount(prefix, prefix+"pub")
@@ -73,7 +131,7 @@ func main() {
 	input := bufio.NewScanner(os.Stdin)
 	for input.Scan() {
 		fields := strings.Split(input.Text(), "\t")
-		if len(fields) != 3 {
+		if len(fields) != 3 && len(fields) != 5 {
 			panic("want owner, denom and positions")
 		}
 		s := &snapshot{owner: sdk.AccAddress(raw(fields[0])), denom: fields[1], validators: map[string]staking.Validator{}}
@@ -83,6 +141,9 @@ func main() {
 			}
 			parts := strings.Split(pos, ",")
 			operator := sdk.ValAddress(raw(parts[0])).String()
+			if parts[1] == "-" {
+				continue
+			}
 			tokens, ok := math.NewIntFromString(parts[1])
 			if !ok {
 				panic("invalid tokens")
@@ -90,8 +151,14 @@ func main() {
 			s.rows = append(s.rows, staking.Delegation{DelegatorAddress: s.owner.String(), ValidatorAddress: operator, Shares: dec(parts[3])})
 			s.validators[parts[0]] = staking.Validator{OperatorAddress: operator, Tokens: tokens, DelegatorShares: dec(parts[2])}
 		}
-		query := keeper.StakingQuerier(s, nil)
-		resp, err := query(sdk.Context{}, &vm.StakingQuery{AllDelegations: &vm.AllDelegationsQuery{Delegator: s.owner.String()}})
+		var resp []byte
+		var err error
+		if len(fields) == 5 {
+			resp, err = s.one(fields)
+		} else {
+			query := keeper.StakingQuerier(s, nil)
+			resp, err = query(sdk.Context{}, &vm.StakingQuery{AllDelegations: &vm.AllDelegationsQuery{Delegator: s.owner.String()}})
+		}
 		if err != nil {
 			panic(err)
 		}

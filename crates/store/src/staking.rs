@@ -169,6 +169,13 @@ pub fn redelegation_by_source(delegator: &[u8], source: &[u8], destination: &[u8
     .concat()
 }
 
+/// Prefix for the SDK receiving-redelegation check. Both address fields
+/// include their length byte. Any source under this prefix blocks a move.
+#[must_use]
+pub fn receiving_redelegations(delegator: &[u8], destination: &[u8]) -> Vec<u8> {
+    redelegation_by_destination(delegator, &[], destination)
+}
+
 /// Secondary index ordered by destination, delegator, source.
 #[must_use]
 pub fn redelegation_by_destination(delegator: &[u8], source: &[u8], destination: &[u8]) -> Vec<u8> {
