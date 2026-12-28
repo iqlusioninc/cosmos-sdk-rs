@@ -57,6 +57,7 @@ for project in celestia osmosis gaia; do
         ./vectors delays >delays.tsv &&
         ./vectors identifiers >identifiers.tsv &&
         ./vectors history >history.tsv &&
+        ./vectors pruning >pruning.tsv &&
         ./vectors receive >receive.tsv &&
         ./vectors send >send.tsv &&
         ./vectors refund >refund.tsv &&
@@ -88,6 +89,8 @@ for project in celestia osmosis gaia; do
     cmp "$root/crates/ibc/tests/identifiers-v$version.tsv" "$work/identifiers.tsv"
     cmp "$root/crates/ibc/tests/send-v$version.tsv" "$work/send.tsv"
     cmp "$root/crates/ibc/tests/history.tsv" "$work/history.tsv"
+    test "$(wc -l <"$work/pruning.tsv")" -eq 18
+    cmp "$root/crates/ibc/tests/pruning.tsv" "$work/pruning.tsv"
     test "$(wc -l <"$work/delays.tsv")" -eq 21
     test "$(wc -l <"$work/blocks.tsv")" -eq 16
     reference="$root/crates/ibc/tests/blocks-amd64.tsv"

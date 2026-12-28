@@ -86,3 +86,46 @@ func historyRows() {
 		fmt.Printf("%d\t%d\t%t\t%s\t%s\t%s\n", c.height, c.nanos, c.conflict, status, latest, trace)
 	}
 }
+
+type pruneStore struct {
+	*logStore
+	deleted []string
+}
+
+func (s *pruneStore) Delete(key []byte) {
+	if len(s.writes) != 0 {
+		panic("pruning after update writes")
+	}
+	s.deleted = append(s.deleted, fmt.Sprintf("%x", host.FullClientKey("07-tendermint-9", key)))
+	s.KVStore.Delete(key)
+}
+
+// Exercise UpdateState with a duplicate of the oldest state, a duplicate of
+// the tip, and a new tip. Even with both entries expired it prunes one.
+func pruningRows() {
+	registry := codectypes.NewInterfaceRegistry()
+	tm.RegisterInterfaces(registry)
+	cdc := codec.NewProtoCodec(registry)
+	ctx := sdk.Context{}.WithBlockHeight(64).WithChainID("host-9").WithBlockTime(time.Unix(0, 0).UTC())
+	for _, height := range []int64{10, 30, 40} {
+		for _, now := range []int64{99, 149, 150, 151, 350, 500} {
+			store := mem.NewStore()
+			cs := tm.ClientState{ChainId: "remote-5", TrustingPeriod: 50 * time.Nanosecond}
+			for _, h := range []int64{10, 30} {
+				cs.LatestHeight = client.NewHeight(5, uint64(h))
+				cs.UpdateState(ctx, cdc, store, headerAt(h, h*10))
+			}
+			update := headerAt(height, height*10)
+			wrapped := &pruneStore{logStore: &logStore{KVStore: store, stateKey: host.ConsensusStateKey(update.GetHeight())}}
+			block := ctx.WithBlockTime(time.Unix(0, now).UTC())
+			expired := cs.IsExpired(time.Unix(0, 100).UTC(), block.BlockTime())
+			cs.UpdateState(block, cdc, wrapped, update)
+			keys := strings.Join(wrapped.deleted, ",")
+			if keys == "" {
+				keys = "-"
+			}
+			latest := client.MustUnmarshalClientState(cdc, store.Get(host.ClientStateKey())).(*tm.ClientState).LatestHeight
+			fmt.Printf("%d\t%d\t%t\t%s\t%d\t%s\n", height, now, expired, latest, len(wrapped.writes), keys)
+		}
+	}
+}

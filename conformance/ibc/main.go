@@ -145,6 +145,10 @@ func main() {
 		}
 		return
 	}
+	if len(os.Args) == 2 && os.Args[1] == "pruning" {
+		pruningRows()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "history" {
 		historyRows()
 		return
