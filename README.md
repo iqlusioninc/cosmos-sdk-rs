@@ -23,6 +23,13 @@ the application. Two applications can select different SDKs in one process.
 These are revisions supported by the listed components. The crates do
 not implement a complete ABCI application.
 
+To identify the SDK in a Go checkout, run
+`go list -m -json github.com/cosmos/cosmos-sdk` and pass the resulting
+`Path` and `Version` to `SdkVersion::from_module`. If the dependency has
+a `Replace` entry, use that entry's path and version instead. Unknown
+pairs and local paths return `None`. The caller can enumerate supported
+pairs through `SdkVersion::SUPPORTED`.
+
 ## Using the crates
 
 ```rust
@@ -153,6 +160,10 @@ debit. Celestia credits each output before looking up its account. Gaia's
 upstream SDK prepares all recipients before the debit. Applications supply
 the cache, events and hooks, validate totals and enforce recipient limits.
 The first error stops the operation, so the caller can discard the cache.
+
+[Go bank fixtures](conformance/bank/README.md) record keeper calls, event
+order and balances for all three applications. Run the comparison with
+`cargo test --locked -p cosmos-sdk-coins --test bank`.
 
 Account keys use the raw address as the terminal field. Updating the
 account also rewrites its `accountNumber` index. Staking stores the list of
