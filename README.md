@@ -205,6 +205,15 @@ The first error stops the operation, so the caller can discard the cache.
 order and balances for all three applications. Run the comparison with
 `cargo test --locked -p cosmos-sdk-coins --test bank`.
 
+`bank::RemainingLimit::subtract` merges sorted spend limits and payments,
+retains signed differences and checks the SDK integer bounds on every
+operation. Its `authorize` method checks available funds before metering
+the recipient list. The application maps the decision to its own errors,
+grant update or deletion. `grants::remove_from_queue` handles the SDK's
+swap removal and per-entry charge when a grant expires or is spent.
+The [authorization comparison](conformance/authz) covers 108 decisions,
+remaining balances and gas totals on each of the three SDKs.
+
 Account keys use the raw address as the terminal field. Updating the
 account also rewrites its `accountNumber` index. Staking stores the list of
 validator updates even when that list is empty. Rewriting a value affects

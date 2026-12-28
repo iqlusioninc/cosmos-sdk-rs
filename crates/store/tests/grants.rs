@@ -49,3 +49,32 @@ fn matches_osmosis_poolmanager_grant() -> Result<(), core::num::TryFromIntError>
     assert_eq!(key, b"\x01\x14\x57\x52\x6f\x57\x79\x23\xe8\xd0\xff\xf6\x34\x3a\x0c\x9a\xe4\xcf\xe5\x05\xcf\x8c\x14\x10\x84\x21\x08\x42\x5b\xbc\x4d\x1d\xd1\x52\x96\x82\x50\x7e\x1c\x88\x38\xe5\xcc/osmosis.poolmanager.v1beta1.MsgSwapExactAmountIn");
     Ok(())
 }
+
+#[test]
+fn removing_an_expired_or_spent_type_preserves_the_sdk_queue_order() -> Result<(), &'static str> {
+    let mut entries = vec!["a", "b", "c", "d"];
+    let mut used = 0;
+    assert!(grants::remove_from_queue(&mut entries, "b", |gas| {
+        used += gas;
+        Ok(())
+    })?);
+    assert_eq!(used, 40);
+    assert_eq!(entries, ["a", "d", "c"]);
+    let mut used = 0;
+    assert!(!grants::remove_from_queue(
+        &mut entries,
+        "missing",
+        |gas| {
+            used += gas;
+            Ok(())
+        }
+    )?);
+    assert_eq!(used, 60);
+    let rejected = grants::remove_from_queue(&mut entries, "a", |_| Err("out of gas"));
+    assert_eq!(rejected, Err("out of gas"));
+    assert_eq!(entries, ["a", "d", "c"]);
+    let mut last = vec!["only"];
+    assert!(grants::remove_from_queue(&mut last, "only", |_| Ok(()))?);
+    assert_eq!(last, Vec::<&str>::new());
+    Ok(())
+}
