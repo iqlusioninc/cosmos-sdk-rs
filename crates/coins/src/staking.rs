@@ -81,3 +81,101 @@ impl ExchangeRate<'_> {
         self.shares_from_tokens(amount)
     }
 }
+
+/// Result of removing shares from a validator.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Redemption {
+    /// Whole tokens returned to the delegator or moved to the next validator.
+    pub payout: Int,
+    /// Tokens remaining on the validator.
+    pub tokens: Int,
+    /// Shares remaining on the validator.
+    pub shares: LegacyDec,
+}
+
+/// Failures distinguished by the staking keeper.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RedemptionError {
+    /// The validator has no tokens to convert into shares.
+    NoBacking,
+    /// Even the truncated share request exceeds the delegation.
+    ExceedsDelegation,
+    /// Removing the calculated payout would make the validator balance negative.
+    ExceedsValidator,
+    /// SDK arithmetic failed before the next keeper check.
+    Arithmetic(cosmos_sdk_math::MathError),
+}
+
+impl From<cosmos_sdk_math::MathError> for RedemptionError {
+    fn from(value: cosmos_sdk_math::MathError) -> Self {
+        Self::Arithmetic(value)
+    }
+}
+
+impl std::fmt::Display for RedemptionError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NoBacking => f.write_str("insufficient delegation shares"),
+            Self::ExceedsDelegation => f.write_str("invalid shares amount"),
+            Self::ExceedsValidator => {
+                f.write_str("attempting to remove more tokens than available in validator")
+            }
+            Self::Arithmetic(error) => f.write_str(&error.panic_message()),
+        }
+    }
+}
+
+impl std::error::Error for RedemptionError {}
+
+impl ExchangeRate<'_> {
+    /// `ValidateUnbondAmount`. Keep both SDK divisions and the order of
+    /// their range checks. An accepted request is capped at the shares
+    /// actually held by the delegator.
+    ///
+    /// # Errors
+    /// Reports missing backing, arithmetic failure or insufficient shares.
+    pub fn unbond_shares(
+        self,
+        amount: &Int,
+        held: &LegacyDec,
+    ) -> std::result::Result<LegacyDec, RedemptionError> {
+        if self.tokens.is_zero() {
+            return Err(RedemptionError::NoBacking);
+        }
+        let requested = self.shares_from_tokens(amount)?;
+        if self.shares_from_tokens_truncated(amount)? > *held {
+            return Err(RedemptionError::ExceedsDelegation);
+        }
+        Ok(requested.min(held.clone()))
+    }
+
+    /// `RemoveDelShares`. The caller supplies the approved, nonnegative
+    /// shares. A partial redemption leaves rounding dust on the validator.
+    /// The last delegation receives the entire remaining balance.
+    ///
+    /// # Errors
+    /// Reports arithmetic failure or a negative resulting token balance.
+    pub fn remove_shares(
+        self,
+        redeemed: &LegacyDec,
+    ) -> std::result::Result<Redemption, RedemptionError> {
+        let shares = self.shares.checked_sub(redeemed)?;
+        if shares.is_zero() {
+            return Ok(Redemption {
+                payout: self.tokens.clone(),
+                tokens: Int::zero(),
+                shares,
+            });
+        }
+        let payout = self.tokens_from_shares(redeemed)?.truncate_int();
+        let tokens = self.tokens.checked_sub(&payout)?;
+        if tokens.is_negative() {
+            return Err(RedemptionError::ExceedsValidator);
+        }
+        Ok(Redemption {
+            payout,
+            tokens,
+            shares,
+        })
+    }
+}

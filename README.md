@@ -163,6 +163,22 @@ period order. The shared routines truncate the stake after each slash.
 A final stake that exceeds the current delegation by up to three decimal
 atoms rounds down to the current stake. A larger discrepancy is an error.
 
+## Unbonding and redeeming shares
+
+`cosmos_sdk_coins::staking::ExchangeRate::unbond_shares` validates the
+request against a delegation. Use the returned share count with
+`remove_shares` to calculate the actual token payment and the validator's
+new balances. A partial withdrawal can return fewer tokens than the
+request. The last share holder receives any remaining tokens.
+
+The Go comparison sets up a validator and delegation in memory and calls
+the staking keeper and validator on all ten SDKs. It checks both rejected
+requests and the balances after redemption.
+
+```sh
+bash conformance/staking/compare.sh ../celestia-rs/conformance ../osmosis ../gaia
+```
+
 ## Vesting accounts
 
 `cosmos_sdk_coins::vesting::Schedule` evaluates continuous, delayed,
