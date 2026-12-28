@@ -5,7 +5,9 @@
 //! and the point at which writes are committed stay with the caller.
 #![no_std]
 
+mod store;
 mod transaction;
+pub use store::StoreCharge;
 pub use transaction::{ChargeError, TransactionGas};
 
 /// Gas measured by the Cosmos SDK.

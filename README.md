@@ -256,6 +256,13 @@ On overflow `infinite` resets consumption to zero as in Go, while
 value. Both signal overflow. [Go vectors](conformance/gas) compare the
 three application store packages.
 
+The store methods on `GasConfig` emit a separate charge for each SDK
+meter call, including zero-byte reads. The flat read charge precedes the
+lookup. Both write byte charges precede the mutation. Iterator seeks charge
+the current record and then the flat cost, including when the iterator is
+created. All ten SDK versions agree on the order and cost of these steps
+in the [store comparison](conformance/gas).
+
 The staking `ExchangeRate` converts between delegated tokens and shares.
 A new validator starts at one share per base unit. Updating a delegation
 uses the validator's rate before the transfer. Recording the next reward
