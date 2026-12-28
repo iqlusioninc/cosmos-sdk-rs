@@ -13,6 +13,7 @@ workspace = true
 
 [dependencies]
 bech32 = { version = "0.9", default-features = false }
+cosmos-sdk-json.workspace = true
 cosmos-sdk-types.workspace = true
 hex = { version = "0.4", default-features = false, features = ["alloc"] }
 serde = { version = "1", default-features = false, features = ["alloc", "derive"] }

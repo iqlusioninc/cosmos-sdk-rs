@@ -6,6 +6,7 @@
 
 extern crate alloc;
 
+pub mod bank;
 mod cache;
 pub mod events;
 pub mod staking;
