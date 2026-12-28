@@ -7,6 +7,7 @@
 extern crate alloc;
 
 mod cache;
+pub mod events;
 pub use cache::ModuleCache;
 
 use alloc::format;

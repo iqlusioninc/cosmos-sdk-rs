@@ -399,6 +399,13 @@ keeper functions separately in the two checkouts.
 
 ## Compiled Wasm modules
 
+The shared `events` module normalizes contract attributes and custom event
+names. Measure raw event strings before trimming or adding the contract
+address. Both releases share a single 100-byte allowance across an entire
+response, including custom events. [Keeper fixtures](conformance/wasmd/events)
+cover output order, error text, UTF-8 byte counts, and the separate reply
+and emission charges.
+
 `cosmos_sdk_wasmd::ModuleCache` keeps a fixed number of compiled modules
 per host. Retain each returned handle until the VM exits. A miss evicts
 the least recently used idle module before compilation. If all entries
