@@ -401,8 +401,12 @@ Account keys use the raw address as the terminal field. Updating the
 account also rewrites its `accountNumber` index. Staking stores the list of
 validator updates even when that list is empty. Rewriting a value affects
 its IAVL version and the app hash. The staking helpers encode unbonding
-and redelegation records, reverse indexes and time queues. Validator
-rank keys complement the operator address bytes after the length byte.
+and redelegation records, reverse indexes and time queues. For unbonding
+validators the queue key also includes the starting height. An entry
+matures only once the block reaches both that height and the completion
+time. The [queue comparison](crates/store/tests/fixtures/validator-queue.tsv)
+checks the encoding and both boundaries across all ten SDK releases.
+Validator rank keys complement the operator address bytes after the length byte.
 Delegation indexes in collections-era SDKs have a raw terminal delegator
 address. SDK v0.46 writes only the primary delegation record.
 
