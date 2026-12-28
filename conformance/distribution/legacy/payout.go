@@ -13,13 +13,8 @@ import (
 	"github.com/tendermint/tendermint/libs/log"
 )
 
-type noSlashes struct{ store.Iterator }
-
-func (noSlashes) Valid() bool                              { return false }
-func (noSlashes) Close() error                             { return nil }
-func (noSlashes) Error() error                             { return nil }
-func (r recording) Has(k []byte) bool                      { return r.get(k) != nil }
-func (r recording) Iterator([]byte, []byte) store.Iterator { return noSlashes{} }
+func (r recording) Has(k []byte) bool                         { return r.get(k) != nil }
+func (r recording) Iterator(start, end []byte) store.Iterator { return r.events(start, end) }
 
 type payoutBank struct {
 	record *trace
@@ -137,4 +132,33 @@ func missingStake(t *trace, present bool) error {
 	t.reads = nil
 	_, err := k.WithdrawDelegationRewards(ctx, owner, op)
 	return err
+}
+
+func calculate(t *trace, c accrual) sdk.DecCoins {
+	op := sdk.ValAddress(make([]byte, 20))
+	owner := sdk.AccAddress(make([]byte, 20))
+	one := sdk.OneDec()
+	val := staking.Validator{OperatorAddress: op.String(), Tokens: sdk.NewInt(1), DelegatorShares: one}
+
+	d := staking.Delegation{DelegatorAddress: owner.String(), ValidatorAddress: op.String(), Shares: coins(c.current)[0].Amount}
+	bank := &payoutBank{}
+	st := stakingView{val: val, del: d}
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	ctx := sdk.Context{}.WithBlockHeight(7).WithEventManager(sdk.NewEventManager()).WithLogger(log.NewNopLogger())
+	ctx = ctx.WithMultiStore(stores{kv: recording{trace: t}}).WithGasMeter(store.NewInfiniteGasMeter())
+	key := store.NewKVStoreKey("distribution")
+	ps := types.NewSubspace(cdc, codec.NewLegacyAmino(), key, store.NewTransientStoreKey("transient"), "distribution")
+	k := keeper.NewKeeper(cdc, key, ps, accounts{}, bank, st, "fee_collector")
+
+	k.SetDelegatorStartingInfo(ctx, op, owner, distr.NewDelegatorStartingInfo(2, coins(c.stake)[0].Amount, 2))
+	for i, r := range ratios {
+		k.SetValidatorHistoricalRewards(ctx, op, uint64(i+2), distr.NewValidatorHistoricalRewards(coins(r), 2))
+	}
+	for i, p := range c.periods {
+		period := uint64(p - '0')
+		slash := distr.ValidatorSlashEvent{ValidatorPeriod: period, Fraction: coins(c.fraction)[0].Amount}
+		k.SetValidatorSlashEvent(ctx, op, uint64(i+2), period, slash)
+	}
+	t.periods = []string{}
+	return k.CalculateDelegationRewards(ctx, val, d, 6)
 }

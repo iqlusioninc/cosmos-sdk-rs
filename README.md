@@ -136,6 +136,15 @@ three. All releases delete the record when the last reference is
 released. The comparison runs the staking hook that acquires a reference
 and checks its writes to history and delegator starting info.
 
+Use `distribution::DelegationRewards` to accrue between slashes. The
+caller handles a delegation created at the current height and iterates
+events in store order. Each newer period reads both historical ratios
+before applying its slash. The next interval reads the shared boundary
+again. The last interval reconciles stake with the validator exchange
+rate before accessing history. The [Go comparison](conformance/distribution)
+checks the read sequence and amounts across all ten releases, including
+ignored periods, full slashes and a stake difference of three decimal atoms.
+
 `distribution::withdrawal_source` checks for a validator before asking
 staking for its delegation. Osmosis, Gaia and the Celestia v0.50 forks
 return the staking error when the delegation is gone. Celestia v0.46

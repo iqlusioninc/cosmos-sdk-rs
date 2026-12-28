@@ -9,17 +9,19 @@ lookup=target/distribution-vectors/withdrawal-lookup.tsv
 for project in "${sdk_projects[@]}"; do
     work="$root/target/distribution-vectors/$project"
     sdk_module "$project" "$work" "$@"
-    cp "$root/conformance/distribution/main.go" "$work/"
+    cp "$root/conformance/distribution/main.go" "$root/conformance/distribution/accrual.go" "$work/"
     cp "$root/conformance/distribution/$keeper" "$work/"
     cp "$root/conformance/distribution/${keeper%keeper.go}payout.go" "$work/"
     (
         cd "$work"
-        go run -p 3 -mod=readonly main.go keeper.go payout.go >keeper.tsv
+        go run -p 3 -mod=readonly main.go keeper.go payout.go accrual.go >keeper.tsv
         head -n 25 keeper.tsv >periods.tsv
         sed -n '26,30p' keeper.tsv >references.tsv
         sed -n '31,42p' keeper.tsv >payouts.tsv
         sed -n '43,52p' keeper.tsv >commissions.tsv
-        tail -n +53 keeper.tsv >lookup.tsv
+        sed -n '53,54p' keeper.tsv >lookup.tsv
+        tail -n +55 keeper.tsv >accruals.tsv
+        test "$(wc -l <accruals.tsv)" -eq 21
         test "$(wc -l <lookup.tsv)" -eq 2
         test "$(wc -l <commissions.tsv)" -eq 10
         test "$(wc -l <payouts.tsv)" -eq 12
@@ -28,7 +30,8 @@ for project in "${sdk_projects[@]}"; do
     test "$(wc -l <"$work/periods.tsv")" -eq 25
     cmp "$root/crates/coins/tests/fixtures/commissions.tsv" "$work/commissions.tsv"
     awk -v mod="$version" '{ print mod "\t" $0 }' "$work/lookup.tsv" >>"$lookup"
-    echo "$version produced 25 period changes, 5 reference changes, 12 withdrawals, 10 commission cases and 2 stake lookups"
+    cmp "$work/accruals.tsv" crates/coins/tests/fixtures/accruals.tsv
+    echo "$version produced 25 period changes, 5 reference changes, 12 withdrawals, 10 commission cases, 2 stake lookups and 21 delegation calculations"
 done
 cmp "$lookup" crates/coins/tests/fixtures/withdrawal-lookup.tsv
 v=target/distribution-vectors

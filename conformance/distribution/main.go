@@ -18,12 +18,14 @@ type accounts struct{ distr.AccountKeeper }
 func (accounts) GetModuleAddress(string) sdk.AccAddress { return make([]byte, 20) }
 
 type trace struct {
-	data   map[string][]byte
-	writes []string
-	reads  []string
+	data    map[string][]byte
+	writes  []string
+	reads   []string
+	periods []string
 }
 
 func (t *trace) get(key []byte) []byte {
+	t.recordPeriod(key)
 	t.reads = append(t.reads, fmt.Sprintf("%02x", key[0]))
 	return t.data[string(key)]
 }
@@ -130,6 +132,7 @@ func main() {
 		}
 		fmt.Printf("%t\t%s\t%d\t%s\n", present, code.Codespace(), code.ABCICode(), strings.Join(t.reads, ","))
 	}
+	runAccruals()
 }
 
 // A validator with one token and one delegator makes the period
