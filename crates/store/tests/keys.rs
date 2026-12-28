@@ -123,3 +123,51 @@ fn historical_keys_keep_their_migration_boundary() {
     );
     assert_eq!(staking::VALIDATOR_UPDATES, &[0x61]);
 }
+
+#[test]
+fn queue_keys_preserve_sdk_field_order() {
+    let src = &[1, 3];
+    let dst = &[1, 4];
+    assert_eq!(staking::unbonding(OWNER, src), [0x32, 2, 9, 8, 1, 3]);
+    assert_eq!(
+        staking::unbonding_by_validator(OWNER, src),
+        [0x33, 1, 3, 2, 9, 8]
+    );
+    assert_eq!(
+        staking::redelegation(OWNER, src, dst),
+        [0x34, 2, 9, 8, 1, 3, 1, 4]
+    );
+    assert_eq!(
+        staking::redelegation_by_source(OWNER, src, dst),
+        [0x35, 1, 3, 2, 9, 8, 1, 4]
+    );
+    assert_eq!(
+        staking::redelegation_by_destination(OWNER, src, dst),
+        [0x36, 1, 4, 2, 9, 8, 1, 3]
+    );
+    assert_eq!(
+        staking::unbonding_index(0x0102),
+        [0x38, 0, 0, 0, 0, 0, 0, 1, 2]
+    );
+    let time = b"2026-12-27T14:06:28.339769588";
+    assert_eq!(
+        staking::unbonding_queue(time),
+        b"\x412026-12-27T14:06:28.339769588"
+    );
+    assert_eq!(
+        staking::redelegation_queue(time),
+        b"\x422026-12-27T14:06:28.339769588"
+    );
+}
+
+#[test]
+fn matured_entries_preserve_completion_and_retention_order() {
+    let mut entries = vec![(8, 1), (10, 0), (11, 0), (9, -1), (10, 2), (7, 0)];
+    let completed: Vec<_> = staking::mature_entries(&mut entries, 10, |entry| *entry).collect();
+    assert_eq!(completed, [(10, 0), (9, -1), (7, 0)]);
+    assert_eq!(entries, [(8, 1), (11, 0), (10, 2)]);
+    assert_eq!(
+        staking::mature_entries(&mut entries, 10, |entry| *entry).count(),
+        0
+    );
+}
