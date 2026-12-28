@@ -287,6 +287,18 @@ fixtures from Osmosis blocks 79,255,119, 79,255,124 and 79,255,125 use
 the Noble, Injective and Cosmos Hub client consensus roots at the stated
 proof heights.
 
+## Classic IBC
+
+`cosmos-sdk-ibc` builds ICS-24 store paths and ICS-07 iteration keys,
+orders heights by revision then block number and computes classic ICS-04
+commitments and timeouts. Its ICS-20 helpers accept an already parsed
+path and base denomination. Applications keep their own protobuf types,
+channel and proof checks, and packet handling.
+
+The [Go comparison](conformance/ibc) checks 120 values against the
+Celestia, Gaia and Osmosis module graphs. Select the IBC protocol
+independently of the SDK release. The crate only handles classic IBC.
+
 ## Coin denominations
 
 `cosmos-sdk-types` checks each denomination and its position in a sorted
