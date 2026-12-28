@@ -145,8 +145,13 @@ pay them immediately. `Withdrawal::settle` preserves the order of writes
 to validator outstanding rewards and the community pool. Gaia skips
 the pool write when no coins remain.
 
-To reproduce 250 period transitions, 50 reference changes and 120
-withdrawals, pass the Celestia conformance
+`distribution::validator_commission` preserves fractional commission for
+the validator. A fractional-only withdrawal still writes commission and
+outstanding rewards. A whole-coin payment resolves its destination after
+both writes. All ten SDK releases use this order.
+
+To reproduce 250 period transitions, 50 reference changes, 120 delegator
+withdrawals and 100 validator withdrawals, pass the Celestia conformance
 directory and the two application checkouts to the comparison script.
 
 ```sh

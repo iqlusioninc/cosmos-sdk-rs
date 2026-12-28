@@ -4,6 +4,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"math/big"
 	"strings"
@@ -112,6 +113,7 @@ func main() {
 		acquire(refs)
 	}
 	runPayouts()
+	runCommissions()
 }
 
 // A validator with one token and one delegator makes the period
@@ -157,4 +159,45 @@ func runPayouts() {
 				field(r.commission), field(r.shared), field(r.paid), field(r.sent), field(r.remaining), field(r.pool), strings.Join(r.writes, ","))
 		}
 	}
+}
+
+// Exercise the public validator path independently of delegator rewards.
+// A fraction remains commission and outstanding until a later withdrawal.
+func runCommissions() {
+	for _, test := range [][2]string{
+		{"", ""}, {"0", ""}, {"0.000000000000000001", ""},
+		{"0.999999999999999999", ""}, {"1", ""}, {"1.000000000000000001", ""},
+		{"7.75", "2.125"}, {"0.125", "1.5"}, {"10", "2"},
+		{"9007199254740993.999999999999999999", "0.000000000000000001"},
+	} {
+		var earned sdk.DecCoins
+		for i, amount := range test {
+			if amount != "" {
+				v := coins(amount)[0]
+				v.Denom = []string{"uatom", "uosmo"}[i]
+				earned = append(earned, v)
+			}
+		}
+		outstanding := earned.Add(coins("3.5")[0])
+		result := withdrawCommission(earned, outstanding)
+		fmt.Printf("%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n",
+			field(earned.String()), field(outstanding.String()), result.status,
+			field(result.paid), field(result.sent), field(result.kept), field(result.left),
+			field(strings.Join(result.writes, ",")))
+	}
+}
+
+type commissionResult struct {
+	status, paid, sent, kept, left string
+	writes                         []string
+}
+
+func commissionStatus(err error) string {
+	if err == nil {
+		return "ok"
+	}
+	if !errors.Is(err, distr.ErrNoValidatorCommission) {
+		panic(err)
+	}
+	return "empty"
 }
