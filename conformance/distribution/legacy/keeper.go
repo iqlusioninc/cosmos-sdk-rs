@@ -11,6 +11,16 @@ import (
 	staking "github.com/cosmos/cosmos-sdk/x/staking/types"
 )
 
+type validators struct{ distr.StakingKeeper }
+
+func (validators) Validator(sdk.Context, sdk.ValAddress) staking.ValidatorI {
+	return staking.Validator{Tokens: sdk.NewInt(10), DelegatorShares: sdk.NewDec(10)}
+}
+
+func (validators) Delegation(sdk.Context, sdk.AccAddress, sdk.ValAddress) staking.DelegationI {
+	return staking.Delegation{Shares: sdk.NewDec(1)}
+}
+
 type recording struct {
 	store.KVStore
 	*trace
@@ -38,9 +48,9 @@ func prepare(t *trace, c example) func() (string, uint64, error) {
 	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
 	key := store.NewKVStoreKey("distribution")
 	ps := types.NewSubspace(cdc, codec.NewLegacyAmino(), key, store.NewTransientStoreKey("transient"), "distribution")
-	k := keeper.NewKeeper(cdc, key, ps, accounts{}, nil, nil, "fee_collector")
+	k := keeper.NewKeeper(cdc, key, ps, accounts{}, nil, validators{}, "fee_collector")
 	k.SetValidatorCurrentRewards(ctx, op, distr.NewValidatorCurrentRewards(coins(c.rewards), c.period))
-	if c.refs == 0 {
+	if c.refs == 0 && !c.acquire {
 		got := k.GetValidatorHistoricalRewards(ctx, op, c.period-1)
 		if got.ReferenceCount != 0 || len(got.CumulativeRewardRatio) != 0 {
 			panic("public historical reward lookup changed")
@@ -49,6 +59,13 @@ func prepare(t *trace, c example) func() (string, uint64, error) {
 		k.SetValidatorHistoricalRewards(ctx, op, c.period-1, distr.NewValidatorHistoricalRewards(coins(c.prior), c.refs))
 	}
 	return func() (string, uint64, error) {
+		if c.acquire {
+			if err := k.Hooks().AfterDelegationModified(ctx, sdk.AccAddress(make([]byte, 20)), op); err != nil {
+				return "", 0, err
+			}
+			history := k.GetValidatorHistoricalRewards(ctx, op, c.period-1)
+			return "", uint64(history.ReferenceCount), nil
+		}
 		period := k.IncrementValidatorPeriod(ctx, v)
 		if period != c.period {
 			panic("unexpected period")

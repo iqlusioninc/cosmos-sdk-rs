@@ -1,6 +1,8 @@
 //! The Go keepers recorded these writes with conformance/distribution.
 //! A zero reference count in the input means the historical key is absent.
-use cosmos_sdk_coins::distribution::{Period, PeriodError, requires_history};
+use cosmos_sdk_coins::distribution::{
+    Period, PeriodError, ReferenceError, acquire_reference, release_reference, requires_history,
+};
 use cosmos_sdk_coins::{DecCoin, quo_truncate};
 use cosmos_sdk_math::LegacyDec;
 use cosmos_sdk_version::{CelestiaSdk, SdkVersion};
@@ -29,10 +31,8 @@ fn compare(sdk: SdkVersion, row: &[&str]) -> Result<()> {
         let increase = quo_truncate(&coins(row[1])?, &LegacyDec::new(row[2].parse()?))?;
         let result = period.close(&coins(row[0])?, &increase, |old| {
             assert_eq!(old, number.wrapping_sub(1));
-            if refs == 0 {
-                return Err("negative reference count");
-            }
-            writes.push(if refs == 1 { "del05" } else { "set05" });
+            let updated = release_reference(refs)?;
+            writes.push(if updated.is_some() { "set05" } else { "del05" });
             Ok(())
         });
         match result {
@@ -44,9 +44,7 @@ fn compare(sdk: SdkVersion, row: &[&str]) -> Result<()> {
                 writes.extend(["set05", "set06"]);
                 "ok"
             }
-            Err(PeriodError::Release("negative reference count") | PeriodError::Panic(_)) => {
-                "panic"
-            }
+            Err(PeriodError::Release(ReferenceError::Underflow) | PeriodError::Panic(_)) => "panic",
             Err(PeriodError::Recovered(_)) => "error",
             Err(PeriodError::Release(e)) => return Err(e.into()),
         }
@@ -81,4 +79,48 @@ fn release_errors_keep_the_previous_period_number() -> Result<()> {
         assert_eq!(result, Err(PeriodError::Release(u64::MAX)));
     }
     Ok(())
+}
+
+#[test]
+fn acquiring_references_matches_after_delegation_modified() -> Result<()> {
+    let mut checks = 0;
+    for line in include_str!("fixtures/references.tsv").lines() {
+        let row: Vec<_> = line.split('\t').collect();
+        assert_eq!(row.len(), 5);
+        let refs = row[0].parse()?;
+        for &sdk in SdkVersion::SUPPORTED {
+            let col = if sdk == SdkVersion::UpstreamV0_53_9 {
+                3
+            } else {
+                1
+            };
+            let (result, writes) = match acquire_reference(sdk, refs) {
+                Ok(count) => (count.to_string(), "set05,set04"),
+                Err(ReferenceError::TooMany) => ("panic".to_owned(), "-"),
+                Err(error) => return Err(error.into()),
+            };
+            assert_eq!(result, row[col], "{sdk:?} count {refs}");
+            assert_eq!(writes, row[col + 1], "{sdk:?} count {refs}");
+            checks += 1;
+        }
+    }
+    assert_eq!(checks, 50);
+    Ok(())
+}
+
+#[test]
+fn release_deletes_only_the_last_reference() {
+    assert_eq!(release_reference(0), Err(ReferenceError::Underflow));
+    assert_eq!(release_reference(1), Ok(None));
+    for n in [2, 3, u32::MAX] {
+        assert_eq!(release_reference(n), Ok(std::num::NonZeroU32::new(n - 1)));
+    }
+    assert_eq!(
+        ReferenceError::TooMany.to_string(),
+        "reference count should never exceed 2"
+    );
+    assert_eq!(
+        ReferenceError::Underflow.to_string(),
+        "cannot set negative reference count"
+    );
 }

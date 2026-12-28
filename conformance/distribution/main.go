@@ -36,6 +36,7 @@ type example struct {
 	tokens         int64
 	period         uint64
 	refs           uint32
+	acquire        bool
 }
 
 func run(c example) {
@@ -69,6 +70,27 @@ func run(c example) {
 	}
 }
 
+// A real AfterDelegationModified acquires the reference before writing
+// delegator starting info. Record both the new count and the ordered writes.
+func acquire(refs uint32) {
+	t := &trace{data: make(map[string][]byte)}
+	run := prepare(t, example{rewards: "1", prior: "2", tokens: 1, period: 9, refs: refs, acquire: true})
+	t.writes = nil
+	defer func() {
+		if r := recover(); r != nil {
+			if fmt.Sprint(r) != "reference count should never exceed 2" {
+				panic(r)
+			}
+			fmt.Printf("%d\tpanic\t%s\n", refs, strings.Join(t.writes, ","))
+		}
+	}()
+	_, next, err := run()
+	if err != nil {
+		panic(err)
+	}
+	fmt.Printf("%d\t%d\t%s\n", refs, next, strings.Join(t.writes, ","))
+}
+
 func main() {
 	// An absent historical key differs from an encoded zero record.
 	run(example{rewards: "1", prior: "0", tokens: 1, period: 9, refs: 0})
@@ -85,5 +107,8 @@ func main() {
 				run(v)
 			}
 		}
+	}
+	for _, refs := range []uint32{0, 1, 2, 3, ^uint32(0)} {
+		acquire(refs)
 	}
 }

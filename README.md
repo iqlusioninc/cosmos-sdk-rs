@@ -130,7 +130,13 @@ reference first and propagate the Go panic. SDK v0.53.9 requires
 historical records during reward calculations. A public read of an
 absent record returns the default in all ten releases.
 
-To reproduce the 250 period transitions, pass the Celestia conformance
+SDK v0.53.9 checks a historical reference count after the uint32
+increment. Earlier keepers check it first and can store a count of
+three. All releases delete the record when the last reference is
+released. The comparison runs the staking hook that acquires a reference
+and checks its writes to history and delegator starting info.
+
+To reproduce 250 period transitions and 50 reference changes, pass the Celestia conformance
 directory and the two application checkouts to the comparison script.
 
 ```sh

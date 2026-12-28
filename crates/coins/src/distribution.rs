@@ -5,8 +5,10 @@
 //! pool. A zero-power commit goes directly to that pool.
 
 mod period;
+mod reference;
 
 pub use period::{Period, PeriodError, requires_history};
+pub use reference::{ReferenceError, acquire_reference, release_reference};
 
 use cosmos_sdk_math::{LegacyDec, Result};
 

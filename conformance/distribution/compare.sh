@@ -10,10 +10,13 @@ for project in "${sdk_projects[@]}"; do
     cp "$root/conformance/distribution/$keeper" "$work/"
     (
         cd "$work"
-        go run -p 3 -mod=readonly main.go keeper.go >periods.tsv
+        go run -p 3 -mod=readonly main.go keeper.go >keeper.tsv
+        head -n 25 keeper.tsv >periods.tsv
+        tail -n +26 keeper.tsv >references.tsv
+        test "$(wc -l <references.tsv)" -eq 5
     )
     test "$(wc -l <"$work/periods.tsv")" -eq 25
-    echo "$version produced 25 period changes"
+    echo "$version produced 25 period changes and 5 reference changes"
 done
 v=target/distribution-vectors
 for project in legacy v4 v5 v6 v7 v8 v9; do
@@ -33,3 +36,9 @@ paste "$v/osmosis/periods.tsv" "$v/celestia/periods.tsv" "$v/gaia/periods.tsv" |
         print $1,$2,$3,$4,$5,$6,$7,$15,$16,$24,$25,$8,$9
     }' >"$v/periods.tsv"
 cmp "$v/periods.tsv" crates/coins/tests/fixtures/periods.tsv
+for project in legacy v4 v5 v6 v7 v8 v9 celestia; do
+    cmp "$v/$project/references.tsv" "$v/osmosis/references.tsv"
+done
+paste "$v/osmosis/references.tsv" "$v/gaia/references.tsv" |
+    awk -F '\t' 'BEGIN { OFS="\t" } NF!=6 || $1!=$4 { exit 1 } { print $1,$2,($3=="" ? "-" : $3),$5,($6=="" ? "-" : $6) }' >"$v/references.tsv"
+cmp "$v/references.tsv" crates/coins/tests/fixtures/references.tsv
