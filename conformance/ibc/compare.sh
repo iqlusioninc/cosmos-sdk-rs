@@ -26,9 +26,9 @@ for project in celestia osmosis gaia; do
     cp "$root/conformance/ibc/v$version/receive.go" "$work/"
     (
         cd "$work"
-        cp "$root/conformance/ibc/amounts_test.go" .
+        cp "$root/conformance/ibc/"{amounts,replay}_test.go .
         if [[ $version == 10 ]]; then
-            sed -i 's|ibc-go/v8/|ibc-go/v10/|g' amounts_test.go
+            sed -i 's|ibc-go/v8/|ibc-go/v10/|g' amounts_test.go replay_test.go
         elif [[ $project == celestia ]]; then
             # ibc-go's test coordinator asks for 10,000 parts in its synthetic
             # LastBlockID. Celestia's consensus fixture limit is 2,049. Copy only
@@ -44,9 +44,11 @@ for project in celestia osmosis gaia; do
             pattern='LastBlockID:.*MakeBlockID.*10_000'
             test "$(grep -c "$pattern" coordinator/chain.go)" -eq 1
             sed -i "/$pattern/s/10_000/1/" coordinator/chain.go
-            sed -i "s|github.com/cosmos/ibc-go/v8/testing\"|$module/coordinator\"|" amounts_test.go
+            sed -i "s|github.com/cosmos/ibc-go/v8/testing\"|$module/coordinator\"|" amounts_test.go replay_test.go
         fi
-        go test -mod=readonly -p 4 -count=1 amounts_test.go
+        go test -mod=readonly -p 4 -count=1 amounts_test.go replay_test.go
+        test "$(wc -l <replay.tsv)" -eq 17
+        cmp "$root/crates/ibc/tests/replay.tsv" replay.tsv
         test "$(wc -l <escrow.tsv)" -eq 5
         cmp "$root/crates/coins/tests/fixtures/escrow.tsv" escrow.tsv
         test "$(wc -l <amount.tsv)" -eq 6

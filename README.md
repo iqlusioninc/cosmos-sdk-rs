@@ -762,6 +762,13 @@ the field name for the chain's error format. Only ibc-go v10 applies
 the 262,144-byte data limit here. A timeout with a nonzero revision
 and zero height still counts as present in both versions.
 
+`cosmos_sdk_ibc::replay::check_packet` checks the destination channel's
+upgrade boundary, then reads the receipt or next receive sequence. A fresh
+packet produces one raw store write on ordered and unordered channels.
+Duplicates skip dispatch. The application owns proof verification, SDK
+error mapping and the event cache. The [keeper comparisons](conformance/ibc)
+exercise the same step through `RecvPacketReCheckTx` in all three apps.
+
 `cosmos-sdk-ibc` builds ICS-24 store paths and ICS-07 iteration keys,
 parses and orders ICS-02 heights by revision then block number and computes classic ICS-04
 commitments and timeouts. The Tendermint helpers compare a verified header's

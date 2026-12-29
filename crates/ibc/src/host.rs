@@ -215,6 +215,12 @@ pub fn next_sequence_send_key(port_id: &str, channel_id: &str) -> Vec<u8> {
     .into_bytes()
 }
 
+/// `RecvStartSequenceKey` marks the first packet after a channel upgrade.
+#[must_use]
+pub fn recv_start_sequence_key(port_id: &str, channel_id: &str) -> Vec<u8> {
+    format!("recvStartSequence/{}", channel_path(port_id, channel_id)).into_bytes()
+}
+
 /// `NextSequenceRecvKey`.
 #[must_use]
 pub fn next_sequence_recv_key(port_id: &str, channel_id: &str) -> Vec<u8> {
