@@ -20,3 +20,12 @@ basic grant. Cases include repeated entries, early refusal and gas exhaustion
 during each phase. The final 64 rows compare periodic limits with validated
 basic limits. Each letter represents the suffix of a denomination beginning
 with `utoken`. A blank basic column represents a nil spend limit.
+
+The second table exercises the modules' `Accept` methods for 90 basic
+and 210 periodic payments. A dash in the limit column means nil. The
+word `empty` means an explicitly allocated empty list. Each letter
+contributes one unit of its denomination. Balances show the amounts of
+`utokena` and `utokenb` in order, including changes before an error.
+All times are nanoseconds since the Unix epoch. A period lasts 10 ns
+and resets at 100 ns. The comparison uses the standalone module in
+the Osmosis graph. Its v33 ante handler passes no fee grant keeper.
