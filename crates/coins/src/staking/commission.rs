@@ -53,36 +53,47 @@ impl fmt::Display for CommissionError {
 
 impl std::error::Error for CommissionError {}
 
+// A partially populated message can carry nil SDK decimals. The creation
+// path must check each field before dereferencing the next one.
+pub(super) fn check_maximum(maximum: &LegacyDec) -> Result<(), CommissionError> {
+    if maximum.is_negative() {
+        return Err(CommissionError::Negative);
+    }
+    if maximum > &LegacyDec::one() {
+        return Err(CommissionError::AboveOne);
+    }
+    Ok(())
+}
+
+pub(super) fn check_rate(rate: &LegacyDec, maximum: &LegacyDec) -> Result<(), CommissionError> {
+    if rate.is_negative() {
+        return Err(CommissionError::Negative);
+    }
+    if rate > maximum {
+        return Err(CommissionError::AboveMaximum);
+    }
+    Ok(())
+}
+
+pub(super) fn check_change(change: &LegacyDec, maximum: &LegacyDec) -> Result<(), CommissionError> {
+    if change.is_negative() {
+        return Err(CommissionError::NegativeChange);
+    }
+    if change > maximum {
+        return Err(CommissionError::ChangeAboveMaximum);
+    }
+    Ok(())
+}
+
 impl CommissionRates<'_> {
     /// Check the initial rates as in `CommissionRates.Validate`.
     ///
     /// # Errors
     /// Returns the first invalid field, checking the maximum first.
     pub fn validate(self) -> Result<(), CommissionError> {
-        if self.max_rate.is_negative() {
-            return Err(CommissionError::Negative);
-        }
-        if self.max_rate > &LegacyDec::one() {
-            return Err(CommissionError::AboveOne);
-        }
-        self.check_rate(self.rate)?;
-        if self.max_change_rate.is_negative() {
-            return Err(CommissionError::NegativeChange);
-        }
-        if self.max_change_rate > self.max_rate {
-            return Err(CommissionError::ChangeAboveMaximum);
-        }
-        Ok(())
-    }
-
-    fn check_rate(self, proposed: &LegacyDec) -> Result<(), CommissionError> {
-        if proposed.is_negative() {
-            return Err(CommissionError::Negative);
-        }
-        if proposed > self.max_rate {
-            return Err(CommissionError::AboveMaximum);
-        }
-        Ok(())
+        check_maximum(self.max_rate)?;
+        check_rate(self.rate, self.max_rate)?;
+        check_change(self.max_change_rate, self.max_rate)
     }
 
     /// Apply `Commission.ValidateNewRate` using block time minus update time.
@@ -100,7 +111,7 @@ impl CommissionRates<'_> {
         if elapsed_nanos < DAY_NANOS {
             return Err(CommissionError::TooSoon);
         }
-        self.check_rate(proposed)?;
+        check_rate(proposed, self.max_rate)?;
         let increase = proposed
             .checked_sub(self.rate)
             .map_err(CommissionError::Arithmetic)?;

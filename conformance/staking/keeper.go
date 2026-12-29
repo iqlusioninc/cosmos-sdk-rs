@@ -538,3 +538,13 @@ func tryEdit(v staking.Validator, msg staking.MsgEditValidator) (int, error) {
 	_, err := keeper.NewMsgServerImpl(k).EditValidator(ctx, &msg)
 	return reads, err
 }
+
+func tryCreate(v staking.Validator, msg staking.MsgCreateValidator) (int, error) {
+	var reads int
+	k, ctx := commissionKeeper(&reads)
+	ctx = ctx.WithLogger(log.NewNopLogger()).WithGasMeter(meterstore.NewInfiniteGasMeter())
+	must(k.SetValidator(ctx, v))
+	reads = 0
+	_, err := keeper.NewMsgServerImpl(k).CreateValidator(ctx, &msg)
+	return reads, err
+}
