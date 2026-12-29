@@ -47,6 +47,8 @@ for project in celestia osmosis gaia; do
             sed -i "s|github.com/cosmos/ibc-go/v8/testing\"|$module/coordinator\"|" amounts_test.go
         fi
         go test -mod=readonly -p 4 -count=1 amounts_test.go
+        test "$(wc -l <escrow.tsv)" -eq 5
+        cmp "$root/crates/coins/tests/fixtures/escrow.tsv" escrow.tsv
         test "$(wc -l <amount.tsv)" -eq 6
         cmp "$root/crates/ibc/tests/amount-v$version.tsv" amount.tsv
     )

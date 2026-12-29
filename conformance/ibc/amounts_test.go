@@ -93,3 +93,39 @@ func TestAmounts(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// Capture the actual per-denomination bytes, including deletion after
+// returning to zero. The query alone cannot distinguish an encoded zero.
+func TestTotalEscrow(t *testing.T) {
+	c := ibctesting.NewCoordinator(t, 2)
+	a := c.GetChain(ibctesting.GetChainID(1))
+	app := a.GetSimApp()
+	ctx, _ := a.GetContext().CacheContext()
+	denom := "uatom"
+	key := transfer.TotalEscrowForDenomKey(denom)
+	store := ctx.KVStore(app.GetKey(transfer.StoreKey))
+	file, err := os.Create("escrow.tsv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if store.Has(key) || !app.TransferKeeper.GetTotalEscrowForDenom(ctx, denom).IsZero() {
+		t.Fatal("initial escrow")
+	}
+	for _, coin := range []sdk.Coin{
+		sdk.NewInt64Coin(denom, 0), sdk.NewInt64Coin(denom, 1),
+		sdk.NewInt64Coin(denom, 123456789), sdk.NewCoin(denom, transfer.UnboundedSpendLimit()),
+		sdk.NewInt64Coin(denom, 0),
+	} {
+		app.TransferKeeper.SetTotalEscrowForDenom(ctx, coin)
+		got := app.TransferKeeper.GetTotalEscrowForDenom(ctx, denom)
+		if store.Has(key) == coin.IsZero() || !got.Amount.Equal(coin.Amount) {
+			t.Fatal("wrong escrow balance")
+		}
+		if _, err := fmt.Fprintf(file, "%s\t%s\t0x%x\n", coin.Amount, got.Amount, store.Get(key)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+}
