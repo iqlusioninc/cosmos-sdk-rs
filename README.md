@@ -134,7 +134,14 @@ bytes in the Cosmos SDK Any envelope. To verify read order, penalties and
 stored bytes for 21 scenarios per SDK, run
 `bash conformance/evidence/compare.sh ../celestia-rs/conformance ../osmosis ../gaia`.
 
-## Transaction timeouts and memos
+## Basic transaction checks, timeouts and memos
+
+`tx::validate_basic` checks the decoded fee, explicit payer and signature
+count in SDK order. The application decodes coin amounts and supplies
+payer and signer callbacks. The checker uses constant space to track
+missing and negative amounts. It resolves signers only after checking
+for an empty signature list. [Go wrapper comparisons](conformance/ante/basic)
+cover v0.46 and the later wrappers across all ten SDK versions.
 
 `cosmos_sdk_types::tx::Rules` selects the two ante decorators by SDK
 release. A height equal to the timeout is valid for delivery. Gaia's SDK
