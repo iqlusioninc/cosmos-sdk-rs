@@ -290,6 +290,7 @@ version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "cosmos-sdk-json",
+ "cosmos-sdk-math",
  "cosmos-sdk-types",
  "cosmos-sdk-version",
  "hex",

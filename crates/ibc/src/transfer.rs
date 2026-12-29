@@ -2,6 +2,10 @@
 
 mod data;
 mod hash;
+#[cfg(feature = "sdk-math")]
+mod packet;
+#[cfg(feature = "sdk-math")]
+pub use packet::TransferError;
 mod receive;
 mod send;
 mod validation;

@@ -11,7 +11,12 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+# Keep the default wire and proof helpers usable without std.
+sdk-math = ["dep:cosmos-sdk-math"]
+
 [dependencies]
+cosmos-sdk-math = { workspace = true, optional = true }
 base64 = {version = "0.22", default-features = false, features=["alloc"]}
 cosmos-sdk-json.workspace = true
 cosmos-sdk-types.workspace = true
