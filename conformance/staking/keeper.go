@@ -136,7 +136,9 @@ func (m memory) track(height int64, keep uint32, validators []staking.Validator)
 
 var meter = meterstore.NewInfiniteGasMeter
 
-func moveShares(src, dst staking.Validator, d staking.Delegation, to sdk.ValAddress, shares string, params *bool) (time.Time, int64, error) {
+type bankContext = context.Context
+
+func delegationKeeper(bank staking.BankKeeper, params *bool) (*keeper.Keeper, sdk.Context) {
 	m := memory{data: make(map[string][]byte), readTime: params}
 	registry := codectypes.NewInterfaceRegistry()
 	crypto.RegisterInterfaces(registry)
@@ -144,8 +146,13 @@ func moveShares(src, dst staking.Validator, d staking.Delegation, to sdk.ValAddr
 	ctx := sdk.Context{}.WithBlockTime(deadline(5)).WithBlockHeight(42).WithEventManager(sdk.NewEventManager())
 	cfg := staking.DefaultParams()
 	cfg.UnbondingTime = 4 * time.Hour
-	k := keeper.NewKeeper(cdc, m, accounts{}, nil, owner.String(), addr.NewBech32Codec("cosmosvaloper"), addr.NewBech32Codec("cosmosvalcons"))
+	k := keeper.NewKeeper(cdc, m, accounts{}, bank, owner.String(), addr.NewBech32Codec("cosmosvaloper"), addr.NewBech32Codec("cosmosvalcons"))
 	must(k.SetParams(ctx, cfg))
+	return k, ctx
+}
+
+func moveShares(src, dst staking.Validator, d staking.Delegation, to sdk.ValAddress, shares string, params *bool) (time.Time, int64, error) {
+	k, ctx := delegationKeeper(nil, params)
 	must(k.SetValidator(ctx, src))
 	must(k.SetValidator(ctx, dst))
 	must(k.SetDelegation(ctx, d))

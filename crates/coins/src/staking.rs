@@ -6,11 +6,16 @@
 
 mod authorization;
 mod cancellation;
+mod pools;
 
 pub use authorization::{StakeLimitError, StakeUpdate, ValidatorPolicy};
 
 pub use cancellation::{Cancellation, CancellationError, UnbondingEntry, cancel_unbonding};
 use cosmos_sdk_math::{Int, LegacyDec, MathError, Result};
+pub use pools::{
+    BONDED_POOL, BondStatus, DelegationError, DelegationTransfer, NOT_BONDED_POOL,
+    delegation_transfer,
+};
 
 /// Default number of base token units per consensus power unit.
 /// Each application decides whether to use this default.

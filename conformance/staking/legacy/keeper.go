@@ -127,7 +127,9 @@ func (m memory) track(height int64, keep uint32, validators []staking.Validator)
 
 var meter = store.NewInfiniteGasMeter
 
-func moveShares(src, dst staking.Validator, d staking.Delegation, to sdk.ValAddress, shares string, read *bool) (time.Time, int64, error) {
+type bankContext = sdk.Context
+
+func delegationKeeper(bank staking.BankKeeper, read *bool) (*keeper.Keeper, sdk.Context) {
 	m := memory{data: make(map[string][]byte), readTime: read}
 	registry := codectypes.NewInterfaceRegistry()
 	crypto.RegisterInterfaces(registry)
@@ -138,8 +140,13 @@ func moveShares(src, dst staking.Validator, d staking.Delegation, to sdk.ValAddr
 	ctx = ctx.WithMultiStore(stores{kv: m, transient: memory{data: make(map[string][]byte)}}).WithGasMeter(store.NewInfiniteGasMeter())
 	key := store.NewKVStoreKey("staking")
 	ps := params.NewSubspace(cdc, codec.NewLegacyAmino(), key, store.NewTransientStoreKey("t"), "staking")
-	k := keeper.NewKeeper(cdc, key, accounts{}, nil, ps)
+	k := keeper.NewKeeper(cdc, key, accounts{}, bank, ps)
 	k.SetParams(ctx, cfg)
+	return &k, ctx
+}
+
+func moveShares(src, dst staking.Validator, d staking.Delegation, to sdk.ValAddress, shares string, read *bool) (time.Time, int64, error) {
+	k, ctx := delegationKeeper(nil, read)
 	k.SetValidator(ctx, src)
 	k.SetValidator(ctx, dst)
 	k.SetDelegation(ctx, d)

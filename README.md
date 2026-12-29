@@ -268,6 +268,16 @@ and breaks ties by consensus address. The staking comparison exercises
 nine retention cases per Go keeper, including a shorter window, gaps,
 equal powers, height zero and disabled history.
 
+### Funding a delegation
+
+After the before-delegation hook, call `staking::delegation_transfer` with
+the incoming tokens' bond status, the validator's status and the keeper's
+`subtractAccount` flag. A direct delegation uses the bank's vesting-aware
+account transfer. A redelegation or cancellation moves tokens between
+staking modules only when the pool changes. The caller applies the bank
+operation before issuing shares. The Go comparison checks the bank calls
+and error order for all 32 input combinations on each supported SDK.
+
 ### Staking indexes
 
 `staking::delegation_keys`, `staking::unbonding_keys` and

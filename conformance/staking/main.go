@@ -149,6 +149,10 @@ func validatorQueue() {
 	}
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "pools" {
+		poolRows()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "prerequisites" {
 		prerequisites()
 		return
@@ -588,6 +592,66 @@ func delegationRows() {
 				panic("orphaned delegation")
 			}
 			fmt.Printf("%d\t%d\t%s\n", size, opSize, strings.Join(trace, ","))
+		}
+	}
+}
+
+// Only the SDK staking keeper decides whether a bank call is needed.
+// Record the module names before balances or chain-specific hooks apply.
+type poolBank struct {
+	staking.BankKeeper
+	call string
+}
+
+func (b *poolBank) transfer(from, to string, coins sdk.Coins) error {
+	if b.call != "" || len(coins) != 1 || !coins[0].Amount.Equal(number(1)) || coins[0].Denom != staking.DefaultParams().BondDenom {
+		panic("unexpected bank call")
+	}
+	b.call = from + ">" + to
+	return nil
+}
+
+func (b *poolBank) SendCoinsFromModuleToModule(_ bankContext, from, to string, coins sdk.Coins) error {
+	return b.transfer(from, to, coins)
+}
+
+func (b *poolBank) DelegateCoinsFromAccountToModule(_ bankContext, sender sdk.AccAddress, to string, coins sdk.Coins) error {
+	if !sender.Equals(owner) {
+		panic("unexpected delegator")
+	}
+	return b.transfer("account", to, coins)
+}
+
+func poolCase(from, to staking.BondStatus, account bool) (result string) {
+	b := &poolBank{}
+	defer func() {
+		if r := recover(); r != nil {
+			switch r {
+			case "delegation token source cannot be bonded", "invalid validator status", "unknown token source bond status":
+				if b.call != "" {
+					panic("sent before rejecting status")
+				}
+				result = "error:" + r.(string)
+			default:
+				panic(r)
+			}
+		}
+	}()
+	k, ctx := delegationKeeper(b, nil)
+	_, err := k.Delegate(ctx, owner, number(1), from, makeValidator(val, to), account)
+	must(err)
+	if b.call == "" {
+		return "stay"
+	}
+	return b.call
+}
+
+func poolRows() {
+	for _, account := range []bool{false, true} {
+		for from := staking.BondStatus(0); from <= staking.Bonded; from++ {
+			for to := staking.BondStatus(0); to <= staking.Bonded; to++ {
+				fmt.Printf("%d\t%d\t%t\t%s\n", int(from), int(to), account, poolCase(from, to, account))
+			}
 		}
 	}
 }
