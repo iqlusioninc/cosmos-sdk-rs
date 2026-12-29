@@ -1079,6 +1079,17 @@ digits before length. `IbcGo::denom_key` adds the active store prefix
 to the decoded bytes. The v8 trace index uses 0x02 and v10 stores its
 structured denominations under 0x03.
 
+Use `IbcGo::decode_packet_json` before validating incoming ICS-20 fields.
+The v8 module codec reads one JSON value, keeps the last raw value of
+each exact key, then checks fields in protobuf order. A final null
+clears a previous value. The v10 decoder consumes the whole document
+and applies each struct field in input order with Go case folding. Null
+leaves string fields unchanged and clears a top-level packet interface.
+Both decoders reject unknown fields. To include an error in an SDK log,
+use `PacketJsonError::go_message` with the application's Go string
+quoting routine. Validation, channel versions and middleware still belong
+to the caller.
+
 Use the selected release's `packet_bytes` for the JSON committed by ICS-20.
 v8 sorts decoded JSON keys. v10 uses the protobuf field order.
 `transfer::PacketData::marshal_json` also uses field order for middleware

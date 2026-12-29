@@ -32,6 +32,16 @@ Gaia, with `GOEXPERIMENT=nojsonv2`. JSON v2 writes a literal replacement
 character where the original encoder emits an escape for an invalid byte.
 Changing this setting alters four fixture rows per release.
 
+The `packet-json-v*.tsv` files cover 72 received payloads per release.
+The first column contains the input bytes in hex. A successful row has
+five hex strings in protobuf order followed by `ok`. Other rows contain
+`nil` for a cleared interface or `err` and a hex diagnostic. The two v8
+module graphs use `ModuleCdc.UnmarshalJSON`. The v10 graph uses
+`json.Unmarshal` on a populated interface as in `UnmarshalPacketData`.
+The cases use at most one distinct unknown field each. With several,
+gogoproto v1.7.0 can report any one of them. The SDK follows v1.7.2
+and reports the lexicographically first unknown field.
+
 ```sh
 bash conformance/ibc/compare.sh \
     ../celestia-rs/conformance/v11-oracle ../osmosis ../gaia

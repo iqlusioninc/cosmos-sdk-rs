@@ -82,6 +82,7 @@ for project in celestia osmosis gaia; do
         ./vectors send >send.tsv &&
         ./vectors refund >refund.tsv &&
         ./vectors >vectors.tsv && ./vectors traces >traces.tsv && ./vectors packets >packets.tsv &&
+        ./vectors packet-json >packet-json.tsv &&
         ./vectors destinations >destinations.tsv &&
         ./vectors hashes >hashes.tsv && ./vectors prefix >prefix.txt)
     cmp "$root/crates/ibc/tests/heights.tsv" "$work/heights.tsv"
@@ -113,6 +114,7 @@ for project in celestia osmosis gaia; do
     test "$(cat "$work/prefix.txt")" = "$prefix"
     cmp "$root/crates/ibc/tests/basic-v$version.tsv" "$work/basic.tsv"
     cmp "$root/crates/ibc/tests/clients-v$version.tsv" "$work/clients.tsv"
+    cmp "$root/crates/ibc/tests/packet-json-v$version.tsv" "$work/packet-json.tsv"
     cmp "$root/crates/ibc/tests/packets-v$version.tsv" "$work/packets.tsv"
     cmp "$root/crates/ibc/tests/traces-v$version.tsv" "$work/traces.tsv"
     test "$(wc -l <"$work/vectors.tsv")" -eq 120

@@ -253,6 +253,10 @@ func main() {
 		destinationRows()
 		return
 	}
+	if len(os.Args) == 2 && os.Args[1] == "packet-json" {
+		packetJSONRows()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "packets" {
 		packetRows()
 		return
@@ -619,4 +623,41 @@ func transferCheckRows() {
 	}
 	row("1", "s", "r", "transfer/channel-7/base/")
 	row("1", "s", "r", "transfer/channel-7/transfer/channel-8")
+}
+
+// Decode through the module's JSON entry point, before ValidateBasic. v10
+// decodes into a populated proto.Message interface, which null clears.
+func packetJSONRows() {
+	emit := func(input string) {
+		d, err := decodePacketJSON([]byte(input))
+		switch {
+		case err != nil:
+			fmt.Printf("%x\terr\t%x\n", input, err.Error())
+		case d == nil:
+			fmt.Printf("%x\tnil\n", input)
+		default:
+			fmt.Printf("%x\t%x\t%x\t%x\t%x\t%x\tok\n", input, d.Denom, d.Amount, d.Sender, d.Receiver, d.Memo)
+		}
+	}
+	for _, input := range []string{
+		"", " ", "null", "{}", "[]", "42", "false", "\"text\"",
+		`{"sender":"s","receiver":"r","memo":"m","amount":"2","denom":"u"}`,
+		`  {"denom":"ab\u0000c","receiver":"\ud83e\udd80","sender":"\ud800"} `,
+		"{\"receiver\":\"\xff\"}", `{"unknown":"v"}`, `{"\u017fender":"a"}`,
+		`{"sender":"a","SENDER":"b","sender":null}`,
+		`{"receiver":"x","rece\u0069ver":"y"}`, `{"amount":false,"denom":[]}`,
+		`{"unknown":1,"memo":3}`, `{"memo":3,"unknown":1}`, `{"amount":1e400}`,
+		`{"memo":"ok"} null`, `{"sender":"s"}trailing`, `{"memo":`, `{"memo":true,}`,
+		`{"memo":"\q"}`, `{"a\nb":"x"}`, `{"@type":""}`, `{"memo":{},"memo":"ok"}`,
+	} {
+		emit(input)
+	}
+	for _, name := range []string{"denom", "amount", "sender", "receiver", "memo"} {
+		for _, value := range []string{"null", `"value"`, "1", "true", "[]", "{}"} {
+			emit(fmt.Sprintf(`{%q:%s}`, name, value))
+		}
+		emit(fmt.Sprintf(`{%q:"first",%q:null}`, name, name))
+		emit(fmt.Sprintf(`{%q:false,%q:"last"}`, name, name))
+		emit(fmt.Sprintf(`{%q:"mixed"}`, strings.ToUpper(name)))
+	}
 }

@@ -1,6 +1,7 @@
 //! ICS-20 wire identifiers, store keys and denomination traces.
 
 mod data;
+mod decode;
 mod hash;
 #[cfg(feature = "sdk-math")]
 mod packet;
@@ -10,6 +11,7 @@ mod receive;
 mod send;
 mod validation;
 pub use data::PacketData;
+pub use decode::{DecodedPacketData, PacketJsonError};
 pub use hash::{TraceHashError, VoucherError, parse_hex_hash, voucher_hash};
 pub use receive::{ReceiveAction, ReceivedDenom};
 pub use send::{SendAction, SendAmount};
