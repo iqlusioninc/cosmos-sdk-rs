@@ -1,0 +1,62 @@
+mask-0	|new|SITE|[do-not-modify] |∆
+mask-1	name|new|SITE|[do-not-modify] |∆
+mask-2	|id|SITE|[do-not-modify] |∆
+mask-3	name|id|SITE|[do-not-modify] |∆
+mask-4	|new|site|[do-not-modify] |∆
+mask-5	name|new|site|[do-not-modify] |∆
+mask-6	|id|site|[do-not-modify] |∆
+mask-7	name|id|site|[do-not-modify] |∆
+mask-8	|new|SITE|contact|∆
+mask-9	name|new|SITE|contact|∆
+mask-10	|id|SITE|contact|∆
+mask-11	name|id|SITE|contact|∆
+mask-12	|new|site|contact|∆
+mask-13	name|new|site|contact|∆
+mask-14	|id|site|contact|∆
+mask-15	name|id|site|contact|∆
+mask-16	|new|SITE|[do-not-modify] |about
+mask-17	name|new|SITE|[do-not-modify] |about
+mask-18	|id|SITE|[do-not-modify] |about
+mask-19	name|id|SITE|[do-not-modify] |about
+mask-20	|new|site|[do-not-modify] |about
+mask-21	name|new|site|[do-not-modify] |about
+mask-22	|id|site|[do-not-modify] |about
+mask-23	name|id|site|[do-not-modify] |about
+mask-24	|new|SITE|contact|about
+mask-25	name|new|SITE|contact|about
+mask-26	|id|SITE|contact|about
+mask-27	name|id|SITE|contact|about
+mask-28	|new|site|contact|about
+mask-29	name|new|site|contact|about
+mask-30	|id|site|contact|about
+mask-31	name|id|site|contact|about
+0-below	69
+0-at	70
+0-over	sdk/18 invalid moniker length; got: 71, max: 70: invalid request
+0-kept	sdk/18 invalid moniker length; got: 71, max: 70: invalid request
+0-cleared	0
+0-first	sdk/18 invalid moniker length; got: 3001, max: 70: invalid request
+1-below	2999
+1-at	3000
+1-over	sdk/18 invalid identity length; got: 3001, max: 3000: invalid request
+1-kept	sdk/18 invalid identity length; got: 3001, max: 3000: invalid request
+1-cleared	0
+1-first	sdk/18 invalid identity length; got: 3001, max: 3000: invalid request
+2-below	139
+2-at	140
+2-over	sdk/18 invalid website length; got: 141, max: 140: invalid request
+2-kept	sdk/18 invalid website length; got: 141, max: 140: invalid request
+2-cleared	0
+2-first	sdk/18 invalid website length; got: 3001, max: 140: invalid request
+3-below	139
+3-at	140
+3-over	sdk/18 invalid security contact length; got: 141, max: 140: invalid request
+3-kept	sdk/18 invalid security contact length; got: 141, max: 140: invalid request
+3-cleared	0
+3-first	sdk/18 invalid security contact length; got: 3001, max: 140: invalid request
+4-below	279
+4-at	280
+4-over	sdk/18 invalid details length; got: 281, max: 280: invalid request
+4-kept	sdk/18 invalid details length; got: 281, max: 280: invalid request
+4-cleared	0
+4-first	sdk/18 invalid details length; got: 3001, max: 280: invalid request

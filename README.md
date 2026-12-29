@@ -425,6 +425,16 @@ the resulting validator status and actual payout to `record_unbond`.
 The 54 cases per keeper check both burn amounts, their order, the
 intermediate writes and the destination's final tokens and shares.
 
+### Validator descriptions
+
+Use `cosmos_sdk_coins::staking::Description` to borrow the five fields
+of a validator. `validate` checks their lengths in SDK order. `updated`
+first substitutes the old value for each exact `[do-not-modify]` marker.
+An empty field clears its value. The message handler checks for a wholly
+empty edit before reading the operator. Pass `str::len` for UTF-8 or a
+function that returns the original wire byte length if the node escapes
+non-UTF-8 Go strings.
+
 ### Validator commission
 
 Use `cosmos_sdk_coins::staking::CommissionRates` to validate the initial

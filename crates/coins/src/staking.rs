@@ -8,6 +8,7 @@ mod authorization;
 mod cancellation;
 mod commission;
 mod completion;
+mod description;
 mod pools;
 mod power;
 mod redelegation;
@@ -23,6 +24,7 @@ pub use completion::{
     RemovalError, ValidatorCompletion, ValidatorQueue, ValidatorStep, check_removal,
 };
 use cosmos_sdk_math::{Int, LegacyDec, MathError, Result};
+pub use description::{Description, DescriptionLength, KEEP_DESCRIPTION};
 pub use pools::{
     BONDED_POOL, BondStatus, DelegationError, DelegationTransfer, NOT_BONDED_POOL,
     delegation_transfer,
