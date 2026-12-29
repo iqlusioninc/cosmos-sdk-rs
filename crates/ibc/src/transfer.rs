@@ -4,10 +4,12 @@ mod data;
 mod hash;
 mod receive;
 mod send;
+mod validation;
 pub use data::PacketData;
 pub use hash::{TraceHashError, VoucherError, parse_hex_hash, voucher_hash};
 pub use receive::{ReceiveAction, ReceivedDenom};
 pub use send::{SendAction, SendAmount};
+pub use validation::DenomError;
 
 use alloc::{format, string::String, vec::Vec};
 use sha2::{Digest as _, Sha256};
@@ -169,7 +171,7 @@ pub fn is_valid_client_id(id: &str) -> bool {
 
 impl crate::IbcGo {
     /// Split the full denomination using the configured ibc-go release.
-    /// Identifier validation for a packet is a separate application step.
+    /// For packet validation use [`Self::validate_transfer_denom`].
     #[must_use]
     pub fn parse_denom(self, raw: &str) -> Trace<'_> {
         let mut base = raw;
