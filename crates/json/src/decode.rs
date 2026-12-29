@@ -426,6 +426,42 @@ pub fn unquote(raw: &[u8]) -> String {
     out
 }
 
+/// Compare a decoded key with an ASCII Go struct field name or JSON tag.
+/// Only long s and the Kelvin sign share a Unicode simple fold with
+/// ASCII. Generic map keys instead require an exact match.
+#[must_use]
+pub fn matches_ascii_field(key: &str, tag: &str) -> bool {
+    if key.is_ascii() {
+        return key.eq_ignore_ascii_case(tag);
+    }
+    tag.is_ascii()
+        && key
+            .chars()
+            .map(|ch| match ch {
+                'ſ' => 's',
+                'K' => 'k',
+                other => other.to_ascii_lowercase(),
+            })
+            .eq(tag.chars().map(|ch| ch.to_ascii_lowercase()))
+}
+
+/// Select the field in Go declaration order for a struct with ASCII tags.
+/// Exact matches win even when an earlier tag also matches after folding.
+/// Supply only fields visible to the JSON decoder.
+#[must_use]
+pub fn ascii_field_index<'a>(key: &str, names: impl IntoIterator<Item = &'a str>) -> Option<usize> {
+    let mut folded = None;
+    for (index, tag) in names.into_iter().enumerate() {
+        if key == tag {
+            return Some(index);
+        }
+        if folded.is_none() && matches_ascii_field(key, tag) {
+            folded = Some(index);
+        }
+    }
+    folded
+}
+
 /// A decoded JSON value with its position in the input.
 #[derive(Debug)]
 pub struct Value {
@@ -469,6 +505,24 @@ impl Kind {
 }
 
 impl Value {
+    /// Look up a single exact key as in Go's `map[string]any`. The last
+    /// match wins, including an explicit [`Kind::Null`]. Return `None`
+    /// if the key is absent or decoding the whole map would fail, even
+    /// for a number in an overwritten member. This scans the tree once
+    /// per lookup and is intended for single-key routing decisions.
+    #[must_use]
+    pub fn map_field(&self, key: &str) -> Option<&Self> {
+        let Kind::Object(fields) = &self.kind else {
+            return None;
+        };
+        let (_, field) = fields.iter().rev().find(|(name, _)| name == key)?;
+        self.all(|value| match &value.kind {
+            Kind::Number(text) => text.parse().is_ok_and(f64::is_finite),
+            _ => true,
+        })
+        .then_some(field)
+    }
+
     fn take_children(&mut self, out: &mut Vec<Value>) {
         match &mut self.kind {
             Kind::Array(items) => out.append(items),

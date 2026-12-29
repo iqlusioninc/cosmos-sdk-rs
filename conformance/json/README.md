@@ -76,3 +76,19 @@ mkdir -p target
 go run conformance/json/normalize/main.go -extra 25000 > target/normalize.tsv
 COSMOS_SDK_JSON_NORMALIZE_CASES="$PWD/target/normalize.tsv" cargo test --locked -p cosmos-sdk-json --test normalize
 ~~~
+
+## Matching fields
+
+The [field generator](fields/main.go) checks typed Go struct fields
+separately from a generic map. It includes field names with overlapping
+spellings and a key written using an escape. The extended cases enumerate
+case variants of four tags, including long s and the Kelvin sign.
+
+```sh
+export GOEXPERIMENT=nojsonv2
+go run conformance/json/fields/main.go > crates/json/tests/fixtures/fields.tsv
+cargo test --locked -p cosmos-sdk-json --test fields
+mkdir -p target
+go run conformance/json/fields/main.go -all > target/fields.tsv
+COSMOS_SDK_JSON_FIELD_CASES="$PWD/target/fields.tsv" cargo test --locked -p cosmos-sdk-json --test fields
+```
