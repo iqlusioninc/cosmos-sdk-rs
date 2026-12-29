@@ -21,6 +21,17 @@ pub enum BondStatus {
 }
 
 impl BondStatus {
+    /// Module account holding a validator's tokens. Unknown statuses
+    /// require a keeper error, even when a caller expects no balance.
+    #[must_use]
+    pub const fn pool(self) -> Option<&'static str> {
+        match self {
+            Self::Bonded => Some(BONDED_POOL),
+            Self::Unbonding | Self::Unbonded => Some(NOT_BONDED_POOL),
+            Self::Unspecified => None,
+        }
+    }
+
     /// Decode a stored status, mapping unknown integers to the default.
     #[must_use]
     pub const fn from_i32(value: i32) -> Self {
@@ -99,10 +110,9 @@ pub const fn delegation_transfer(
         if matches!(source, Bonded) {
             return Err(DelegationError::BondedAccount);
         }
-        return match destination {
-            Bonded => Ok(FromAccount(BONDED_POOL)),
-            Unbonded | Unbonding => Ok(FromAccount(NOT_BONDED_POOL)),
-            Unspecified => Err(DelegationError::InvalidValidator),
+        return match destination.pool() {
+            Some(pool) => Ok(FromAccount(pool)),
+            None => Err(DelegationError::InvalidValidator),
         };
     }
 
