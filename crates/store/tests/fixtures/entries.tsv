@@ -1,0 +1,18 @@
+withdraw	due	del:380000000000000029,pay:1		1
+withdraw	past	del:380000000000000029,pay:1		1
+withdraw	future		1	0
+withdraw	hold		1	0
+withdraw	zero	del:380000000000000029		0
+withdraw	due,zero,past	del:380000000000000029,pay:1,del:38000000000000002a,del:38000000000000002b,pay:3		4
+withdraw	hold,due,future,past	del:38000000000000002a,pay:2,del:38000000000000002c,pay:4	1,3	6
+withdraw	future,hold		1,2	0
+withdraw	past,hold,due,zero,future	del:380000000000000029,pay:1,del:38000000000000002b,pay:3,del:38000000000000002c	2,5	4
+move	due	del:380000000000000029		1
+move	past	del:380000000000000029		1
+move	future		1	0
+move	hold		1	0
+move	zero	del:380000000000000029		0
+move	due,zero,past	del:380000000000000029,del:38000000000000002a,del:38000000000000002b		4
+move	hold,due,future,past	del:38000000000000002a,del:38000000000000002c	1,3	6
+move	future,hold		1,2	0
+move	past,hold,due,zero,future	del:380000000000000029,del:38000000000000002b,del:38000000000000002c	2,5	4

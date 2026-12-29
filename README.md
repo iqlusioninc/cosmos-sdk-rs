@@ -634,8 +634,12 @@ Validator rank keys complement the operator address bytes after the length byte.
 Delegation indexes in collections-era SDKs have a raw terminal delegator
 address. SDK v0.46 writes only the primary delegation record.
 
-A single pass removes entries due at block time while preserving
-positive holds and the processing order of every entry.
+Use `staking::completion_steps` for both unbonding and redelegation
+records. A single pass preserves the order of due and surviving entries.
+The v0.46 keeper checks only time. Later releases skip positive holds
+and delete the ID index before each settlement, including zero balances.
+The [keeper traces](crates/store/tests/fixtures/entries.tsv) distinguish
+bank payments on withdrawal from balances reported for redelegation.
 
 The validator comes first in a distribution starting-info key and last in
 a staking delegation key. Reward history orders the period little-endian,

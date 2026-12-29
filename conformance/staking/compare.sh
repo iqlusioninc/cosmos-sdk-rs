@@ -9,11 +9,11 @@ mkdir -p "$out"
 for project in "${sdk_projects[@]}"; do
     work="$out/$project"
     sdk_module "$project" "$work" "$@"
-    cp "$root/conformance/staking/main.go" "$work/"
+    cp "$root/conformance/staking/main.go" "$root/conformance/staking/entries.go" "$work/"
     cp "$root/conformance/staking/$keeper" "$work/"
     (
         cd "$work"
-        go build -p 3 -mod=readonly -o vectors main.go keeper.go
+        go build -p 3 -mod=readonly -o vectors main.go keeper.go entries.go
         case "$project" in
             legacy|osmosis|gaia) ;;
             *)
@@ -21,6 +21,8 @@ for project in "${sdk_projects[@]}"; do
                 printf '%s\t%s\n' "$version" "$cap" >>"$out/commission-caps.tsv"
                 ;;
         esac
+        ./vectors entries >entries.tsv
+        test "$(wc -l <entries.tsv)" -eq 18
         ./vectors unbonding-slashes >unbonding-slashes.tsv
         test "$(wc -l <unbonding-slashes.tsv)" -eq 50
         ./vectors redelegation-slashes >redelegation-slashes.tsv
@@ -70,12 +72,13 @@ for project in "${sdk_projects[@]}"; do
         test "$(wc -l <unbond.tsv)" -eq 8
         test "$(wc -l <accounts.tsv)" -eq 80
     )
-    echo "$version produced 54 redelegation slashes, 18 final-share cases, 50 unbonding slashes, 24 validator slashes, 8 validator removals, 10 validator completions, 22 commission cases, 10 unbonding limit cases, 28 self-delegation cases, 18 queue bounds, 32 pool decisions, 4 delegation traces, 9 prerequisite cases, 4 record traces, 6 redelegation cases, 48 time parses, 50 authorization cases, 30 validator queue cases, 70 share issues, 80 redemptions, 8 unbonding traces, 18 cancellations, 9 history traces and 126 power conversions"
+    echo "$version produced 18 entry completions, 54 redelegation slashes, 18 final-share cases, 50 unbonding slashes, 24 validator slashes, 8 validator removals, 10 validator completions, 22 commission cases, 10 unbonding limit cases, 28 self-delegation cases, 18 queue bounds, 32 pool decisions, 4 delegation traces, 9 prerequisite cases, 4 record traces, 6 redelegation cases, 48 time parses, 50 authorization cases, 30 validator queue cases, 70 share issues, 80 redemptions, 8 unbonding traces, 18 cancellations, 9 history traces and 126 power conversions"
 done
 for project in "${sdk_projects[@]}"; do
     cmp "$out/$project/last-share.tsv" "$out/osmosis/last-share.tsv"
     cmp "$out/$project/removals.tsv" "$out/osmosis/removals.tsv"
     if [[ $project != legacy ]]; then
+        cmp "$out/$project/entries.tsv" "$out/osmosis/entries.tsv"
         cmp "$out/$project/redelegation-slashes.tsv" "$out/osmosis/redelegation-slashes.tsv"
         cmp "$out/$project/unbonding-slashes.tsv" "$out/osmosis/unbonding-slashes.tsv"
         cmp "$out/$project/slashes.tsv" "$out/osmosis/slashes.tsv"
@@ -142,3 +145,5 @@ cmp "$out/osmosis/unbonding-slashes.tsv" crates/coins/tests/fixtures/unbonding-s
 cmp "$out/legacy/unbonding-slashes.tsv" crates/coins/tests/fixtures/unbonding-slash-legacy.tsv
 cmp "$out/osmosis/redelegation-slashes.tsv" crates/coins/tests/fixtures/redelegation-slash.tsv
 cmp "$out/legacy/redelegation-slashes.tsv" crates/coins/tests/fixtures/redelegation-slash-legacy.tsv
+cmp "$out/osmosis/entries.tsv" crates/store/tests/fixtures/entries.tsv
+cmp "$out/legacy/entries.tsv" crates/store/tests/fixtures/entries-legacy.tsv

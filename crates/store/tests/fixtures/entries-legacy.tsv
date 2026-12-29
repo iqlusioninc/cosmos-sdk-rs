@@ -1,0 +1,18 @@
+withdraw	due	pay:1		1
+withdraw	past	pay:1		1
+withdraw	future		1	0
+withdraw	hold	pay:1		1
+withdraw	zero			0
+withdraw	due,zero,past	pay:1,pay:3		4
+withdraw	hold,due,future,past	pay:1,pay:2,pay:4	3	7
+withdraw	future,hold	pay:2	1	2
+withdraw	past,hold,due,zero,future	pay:1,pay:2,pay:3	5	6
+move	due			1
+move	past			1
+move	future		1	0
+move	hold			1
+move	zero			0
+move	due,zero,past			4
+move	hold,due,future,past		3	7
+move	future,hold		1	2
+move	past,hold,due,zero,future		5	6
