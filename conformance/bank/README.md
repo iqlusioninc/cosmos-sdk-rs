@@ -64,6 +64,9 @@ Run `bash conformance/bank/debit.sh ../celestia-rs/conformance ../osmosis ../gai
 from the workspace root. The comparison submits one-denomination sends
 with and without permanent locks to all ten Go keepers. It checks the
 remaining balance and the returned error, including legacy panic recovery.
+The last column records the spendable amount before sending. Modern keepers
+use `SpendableCoin`. SDK v0.46 predates that query, so the fixture calls
+`Coin.SubAmount` with the keeper's balance and locked coins.
 
 ## Module supply
 

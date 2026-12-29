@@ -11,7 +11,7 @@ mod send;
 mod supply;
 
 pub use authorization::{RemainingLimit, SendDecision, SpendError};
-pub use debit::{DebitError, debit_unlocked};
+pub use debit::{DebitError, debit_unlocked, spendable_coin};
 pub use multisend::{MultiSendStep, RecipientText, multi_send};
 pub use send::{SendStep, send_coins};
 pub use supply::{SupplyChange, SupplyError, SupplyField, supply_of, supply_write};

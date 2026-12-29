@@ -7,7 +7,7 @@ use cosmos_sdk_version::{CelestiaSdk, SdkVersion};
 /// normal transaction error or panic recovery policy.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DebitError {
-    /// SDK v0.46 subtracts two coins and panics if the result is negative.
+    /// Single-coin queries and v0.46 debits panic on a negative difference.
     NegativeCoin,
     /// The message that wraps the SDK insufficient funds error.
     InsufficientFunds(String),
@@ -27,6 +27,23 @@ impl fmt::Display for DebitError {
 
 impl std::error::Error for DebitError {}
 
+/// Spendable amount for a single denomination. The caller reads the
+/// balance first and then the vesting lock, in bank query order.
+///
+/// # Errors
+///
+/// Returns the `Coin.SubAmount` panic for a negative result or a
+/// difference outside the SDK integer range.
+pub fn spendable_coin(balance: &Int, locked: &Int) -> Result<Int, DebitError> {
+    let amount = balance
+        .checked_sub(locked)
+        .map_err(DebitError::Arithmetic)?;
+    if amount.is_negative() {
+        return Err(DebitError::NegativeCoin);
+    }
+    Ok(amount)
+}
+
 /// Check spendable funds and return the new total balance, including
 /// locked coins. Call once per requested denomination after validating
 /// the send, in the keeper's iteration order. All amounts are nonnegative
@@ -44,17 +61,16 @@ pub fn debit_unlocked(
     amount: &Int,
 ) -> Result<Int, DebitError> {
     let legacy = version == SdkVersion::Celestia(CelestiaSdk::V0_46);
-    let spendable = balance
-        .checked_sub(locked)
-        .map_err(DebitError::Arithmetic)?;
-    if spendable.is_negative() {
-        if legacy {
-            return Err(DebitError::NegativeCoin);
+    let spendable = match spendable_coin(balance, locked) {
+        // Modern sends use Coins.SafeSub and return a bank error on
+        // the same input that raises a panic in a single-coin query.
+        Err(DebitError::NegativeCoin) if !legacy => {
+            return Err(DebitError::InsufficientFunds(format!(
+                "locked amount exceeds account balance funds: {locked}{denom} > {balance}{denom}"
+            )));
         }
-        return Err(DebitError::InsufficientFunds(format!(
-            "locked amount exceeds account balance funds: {locked}{denom} > {balance}{denom}"
-        )));
-    }
+        other => other?,
+    };
     if &spendable < amount {
         let prefix = if legacy { "" } else { "spendable balance " };
         return Err(DebitError::InsufficientFunds(format!(

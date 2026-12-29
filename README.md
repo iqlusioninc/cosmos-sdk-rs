@@ -158,6 +158,11 @@ order, apply the change and use `supply_write` to remove a zero total or
 store the new amount. The Osmosis query offset stays separate. Keep these
 writes in the same transaction cache as the balance update.
 
+Use `bank::spendable_coin` for the single-denomination query and the
+IBC v10 full-balance transfer. It takes the balance and locked amount
+read in that order. A negative difference raises the SDK coin panic in
+this query even when a modern send would report insufficient funds.
+
 ## Decimal coins and validator rewards
 
 The distribution keeper selects `BlockAllocation::for_height` using the
