@@ -285,6 +285,15 @@ reduction defaults to one million base units and can be set independently
 of the SDK version. The Go comparison covers 126 conversions per SDK,
 including custom reductions, inactive validators and signed boundaries.
 
+Use `LastPower::from_store` when reading the committed validator set.
+Celestia and Osmosis compare the bytes of each stored power with the
+new encoding. Gaia's SDK v0.53 compares the decoded integer. Feed
+`PowerUpdates` the whole selected set in descending power-index order
+and mark removals. `PowerDelta` also supports replay of changed operators
+when membership is fixed. Both keep the total-power write when two
+updates cancel out. Nine end-block traces per SDK check the record bytes,
+ordered ABCI powers and total against the Go staking keeper.
+
 `cosmos_sdk_coins::staking::ExchangeRate::unbond_shares` validates the
 request against a delegation. Use the returned share count with
 `remove_shares` to calculate the actual token payment and the validator's

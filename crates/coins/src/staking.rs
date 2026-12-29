@@ -9,6 +9,7 @@ mod cancellation;
 mod commission;
 mod completion;
 mod pools;
+mod power;
 mod redelegation;
 mod slash;
 
@@ -25,6 +26,7 @@ pub use pools::{
     delegation_transfer,
 };
 
+pub use power::{IndexedPower, LastPower, PowerDelta, PowerUpdates};
 pub use redelegation::{
     BurnError, RedelegationDebit, RedelegationEntry, RedelegationSlash, RedelegationTotals,
 };
