@@ -822,7 +822,11 @@ availability root and its block encoding stay with its own verifier.
 Only this adapter needs the pinned `ctypes` and `light` crates.
 
 For block sync, `Follower::trusted_block` returns the last signed header and
-validator set. Proposer priorities remain unauthenticated. A node with its
+validator set. Replay can borrow the current set through
+`Follower::trusted_validators` without copying the signed header or its
+commit. `Verified::last_validators` holds the previous height's set for
+the last commit. A failed advance preserves both the current header and
+set. Proposer priorities remain unauthenticated. A node with its
 own validator set can fetch `source::signed_header`, verify the commit, then
 use `chain::signed_block` to get the checked block and its original parts.
 `chain::data_hash` takes the full encoded bytes of each transaction.
