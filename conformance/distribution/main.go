@@ -148,6 +148,7 @@ func main() {
 	}
 	runAccruals()
 	runEmptyValidators()
+	runSchedule()
 }
 
 // A validator with one token and one delegator makes the period

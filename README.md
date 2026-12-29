@@ -148,6 +148,13 @@ Regenerate them with `bash conformance/wasmd/replies/generate.sh ../osmosis ../g
 
 ## Decimal coins and validator rewards
 
+The distribution keeper selects `BlockAllocation::for_height` using the
+executing SDK version. All ten releases record the proposer on every block.
+After height one the Osmosis fork allocates fees every 50 blocks. The other
+SDKs allocate on every block, with a separate proposer share in v0.46. At
+an allocation height with no votes, the keeper sends all fees to the community
+pool. A chain can still defer allocation for a particular app upgrade.
+
 `cosmos-sdk-coins` processes canonical decimal coin sets in one pass
 after checking the denomination order. For repeated denominations, each
 product or quotient is rounded before accumulation. Splitting whole coins
