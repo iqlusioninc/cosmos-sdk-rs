@@ -108,3 +108,30 @@ fn self_delegation_short_circuits_before_division() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn unbond_retains_a_zero_share_record_until_unbonded()
+-> std::result::Result<(), Box<dyn std::error::Error>> {
+    use cosmos_sdk_coins::staking::BondStatus;
+
+    let cases = include_str!("fixtures/last-share.tsv");
+    assert_eq!(cases.lines().count(), 18);
+    let rate = ExchangeRate {
+        tokens: &Int::from_u64(2),
+        shares: &LegacyDec::new(2),
+    };
+    for row in cases.lines() {
+        let fields = row.split('\t').collect::<Vec<_>>();
+        let [status, _, redeemed, removed] = fields.as_slice() else {
+            return Err(format!("invalid last-share case {row}").into());
+        };
+        let phase = BondStatus::from_i32(status.parse()?);
+        let next = rate.remove_shares(&LegacyDec::from_str_go(redeemed)?)?;
+        assert_eq!(
+            phase.remove_after_unbond(&next.shares),
+            removed.parse::<bool>()?,
+            "{row}"
+        );
+    }
+    Ok(())
+}
