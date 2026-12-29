@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	sdkerrors "cosmossdk.io/errors"
 	"cosmossdk.io/log"
 	"errors"
 	"fmt"
@@ -25,6 +26,7 @@ import (
 )
 
 var number = math.NewInt
+var abciError = sdkerrors.ABCIInfo
 var decimal = math.LegacyMustNewDecFromStr
 
 func (accounts) AddressCodec() address.Codec { return addr.NewBech32Codec("cosmos") }
@@ -497,4 +499,31 @@ func (m memory) checkSlashing(p slashtypes.Params) string {
 	minimum, err := k.MinSignedPerWindow(ctx)
 	must(err)
 	return fmt.Sprint(minimum)
+}
+
+func tryUnjail(v staking.Validator, d staking.Delegation, delegated, exists bool, now time.Time, cons sdk.ConsAddress, info *slashtypes.ValidatorSigningInfo) error {
+	k, ctx := delegationKeeper(nil, new(bool))
+	ctx = ctx.WithBlockTime(now).WithLogger(log.NewNopLogger()).WithGasMeter(meterstore.NewInfiniteGasMeter())
+	if exists {
+		must(k.SetValidator(ctx, v))
+		must(k.SetValidatorByConsAddr(ctx, v))
+	}
+	if delegated {
+		must(k.SetDelegation(ctx, d))
+	}
+	m := memory{data: make(map[string][]byte)}
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	sk := slashing.NewKeeper(cdc, codec.NewLegacyAmino(), m, k, owner.String())
+	if info != nil {
+		must(sk.SetValidatorSigningInfo(ctx, cons, *info))
+	}
+	err := sk.Unjail(ctx, operator)
+	if err == nil {
+		after, err := k.GetValidator(ctx, operator)
+		must(err)
+		if after.Jailed {
+			panic("successful unjail did not release validator")
+		}
+	}
+	return err
 }

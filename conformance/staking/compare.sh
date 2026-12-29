@@ -23,6 +23,8 @@ for project in "${sdk_projects[@]}"; do
         esac
         ./vectors dequeue >dequeue.tsv
         test "$(wc -l <dequeue.tsv)" -eq 24
+        ./vectors unjail >unjail.tsv
+        test "$(wc -l <unjail.tsv)" -eq 52
         ./vectors slashing-params >slashing-params.tsv
         test "$(wc -l <slashing-params.tsv)" -eq 63
         if [[ "$project" != legacy ]]; then
@@ -90,13 +92,19 @@ for project in "${sdk_projects[@]}"; do
         test "$(wc -l <unbond.tsv)" -eq 8
         test "$(wc -l <accounts.tsv)" -eq 80
     )
-    echo "$version produced 63 slashing parameter cases, 24 rank decisions, 24 validator queue deletions, 24 vote windows, 16 signing records, 14 validator selections, 9 power traces, 18 entry completions, 54 redelegation slashes, 18 final-share cases, 50 unbonding slashes, 24 validator slashes, 8 validator removals, 10 validator completions, 22 commission cases, 10 unbonding limit cases, 28 self-delegation cases, 18 queue bounds, 32 pool decisions, 4 delegation traces, 9 prerequisite cases, 4 record traces, 6 redelegation cases, 48 time parses, 50 authorization cases, 30 validator queue cases, 70 share issues, 80 redemptions, 8 unbonding traces, 18 cancellations, 9 history traces and 126 power conversions"
+    echo "$version produced 52 unjail cases, 63 slashing parameter cases, 24 rank decisions, 24 validator queue deletions, 24 vote windows, 16 signing records, 14 validator selections, 9 power traces, 18 entry completions, 54 redelegation slashes, 18 final-share cases, 50 unbonding slashes, 24 validator slashes, 8 validator removals, 10 validator completions, 22 commission cases, 10 unbonding limit cases, 28 self-delegation cases, 18 queue bounds, 32 pool decisions, 4 delegation traces, 9 prerequisite cases, 4 record traces, 6 redelegation cases, 48 time parses, 50 authorization cases, 30 validator queue cases, 70 share issues, 80 redemptions, 8 unbonding traces, 18 cancellations, 9 history traces and 126 power conversions"
 done
 for project in "${sdk_projects[@]}"; do
     if [[ "$project" == osmosis ]]; then
         cmp "$out/$project/downtime.tsv" crates/slashing/tests/fixtures/downtime-osmosis.tsv
     else
         cmp "$out/$project/downtime.tsv" crates/slashing/tests/fixtures/downtime.tsv
+    fi
+    head -n 50 "$out/$project/unjail.tsv" | cmp - crates/coins/tests/fixtures/unjail.tsv
+    if [[ "$project" == legacy ]]; then
+        tail -n 2 "$out/$project/unjail.tsv" | cmp - crates/coins/tests/fixtures/unjail-legacy.tsv
+    else
+        tail -n 2 "$out/$project/unjail.tsv" | cmp - crates/coins/tests/fixtures/unjail-missing.tsv
     fi
     cmp "$out/$project/slashing-params.tsv" crates/slashing/tests/fixtures/params.tsv
     if [[ "$project" != legacy ]]; then

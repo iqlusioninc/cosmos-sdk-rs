@@ -379,6 +379,18 @@ and breaks ties by consensus address. The staking comparison exercises
 nine retention cases per Go keeper, including a shorter window, gaps,
 equal powers, height zero and disabled history.
 
+### Validator release
+
+For `MsgUnjail`, the application first loads the validator and its
+self-delegation. `UnjailError` preserves the v0.46 slashing codes for
+missing records and the staking codes returned by newer releases.
+`check_unjail_stake` truncates the token value after the exchange-rate
+calculation and checks the minimum before the jail flag. Only then
+does the keeper read signing info. If a record exists,
+`check_unjail_signing` enforces the tombstone and the deadline.
+The comparison runs 52 cases against the staking and slashing keepers
+of each SDK release and checks the ABCI code, codespace and message.
+
 ### Validator slashing
 
 Use `PowerReduction::slash_target` after checking the factor. Deduct the

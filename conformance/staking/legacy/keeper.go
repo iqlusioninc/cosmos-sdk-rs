@@ -8,6 +8,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/crypto/keys/ed25519"
 	store "github.com/cosmos/cosmos-sdk/store/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	params "github.com/cosmos/cosmos-sdk/x/params/types"
 	slashing "github.com/cosmos/cosmos-sdk/x/slashing/keeper"
 	slashtypes "github.com/cosmos/cosmos-sdk/x/slashing/types"
@@ -19,6 +20,7 @@ import (
 )
 
 var number = sdk.NewInt
+var abciError = sdkerrors.ABCIInfo
 var decimal = sdk.MustNewDecFromStr
 
 type powers struct {
@@ -467,4 +469,31 @@ func (m memory) checkSlashing(p slashtypes.Params) string {
 	k := slashing.NewKeeper(cdc, key, &penalties{}, ps)
 	k.SetParams(ctx, p)
 	return fmt.Sprint(k.MinSignedPerWindow(ctx))
+}
+
+func tryUnjail(v staking.Validator, d staking.Delegation, delegated, exists bool, now time.Time, cons sdk.ConsAddress, info *slashtypes.ValidatorSigningInfo) error {
+	k, ctx := delegationKeeper(nil, new(bool))
+	ctx = ctx.WithBlockTime(now).WithLogger(log.NewNopLogger())
+	if exists {
+		k.SetValidator(ctx, v)
+		must(k.SetValidatorByConsAddr(ctx, v))
+	}
+	if delegated {
+		k.SetDelegation(ctx, d)
+	}
+	key := store.NewKVStoreKey("slashing")
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	ps := params.NewSubspace(cdc, codec.NewLegacyAmino(), key, store.NewTransientStoreKey("params"), "slashing")
+	sk := slashing.NewKeeper(cdc, key, k, ps)
+	if info != nil {
+		sk.SetValidatorSigningInfo(ctx, cons, *info)
+	}
+	err := sk.Unjail(ctx, operator)
+	if err == nil {
+		after, ok := k.GetValidator(ctx, operator)
+		if !ok || after.Jailed {
+			panic("successful unjail did not release validator")
+		}
+	}
+	return err
 }

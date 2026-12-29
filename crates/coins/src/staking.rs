@@ -13,6 +13,7 @@ mod power;
 mod redelegation;
 mod selection;
 mod slash;
+mod unjail;
 
 pub use authorization::{StakeLimitError, StakeUpdate, ValidatorPolicy};
 
@@ -33,6 +34,7 @@ pub use redelegation::{
 };
 pub use selection::{PoolTransfer, RankDecision, RankError, ValidatorChanges, ValidatorSelection};
 pub use slash::{UnbondingSlash, ValidatorSlash, validator_slash};
+pub use unjail::{UnjailError, check_unjail_signing, check_unjail_stake};
 
 /// Default number of base token units per consensus power unit.
 /// Each application decides whether to use this default.

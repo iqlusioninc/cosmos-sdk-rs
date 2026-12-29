@@ -164,6 +164,10 @@ func validatorQueue() {
 	}
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "unjail" {
+		unjailCases()
+		return
+	}
 	if len(os.Args) == 2 && (os.Args[1] == "slashing-params" || os.Args[1] == "slashing-nil") {
 		slashingParams(os.Args[1] == "slashing-nil")
 		return
@@ -1203,4 +1207,43 @@ func dequeue() {
 			fmt.Printf("%s\t%s\t%s\n", target, strings.Join(batch, ","), result)
 		}
 	}
+}
+
+// Query the actual staking keeper through x/slashing, including its
+// missing-record errors. One unit of time here is a nanosecond.
+func unjailCases() {
+	pub := &ed25519.PubKey{Key: bytes.Repeat([]byte{0x24}, 32)}
+	cons := sdk.ConsAddress(pub.Address())
+	stamp := time.Unix(1750000000, 100).UTC()
+	emit := func(held string, jailed bool, state string) {
+		key, err := codectypes.NewAnyWithValue(pub)
+		must(err)
+		v := staking.Validator{OperatorAddress: operator.String(), ConsensusPubkey: key, Status: staking.Unbonded, Jailed: jailed,
+			Tokens: number(100), DelegatorShares: decimal("3"), MinSelfDelegation: number(40)}
+		d := staking.Delegation{DelegatorAddress: sdk.AccAddress(operator).String(), ValidatorAddress: operator.String()}
+		if held != "-" {
+			d.Shares = decimal(held)
+		}
+		var info *slashing.ValidatorSigningInfo
+		if state != "none" {
+			end := stamp.Add(map[string]time.Duration{"expired": -1, "future": 1, "tombstone": -1}[state])
+			info = &slashing.ValidatorSigningInfo{Address: cons.String(), JailedUntil: end, Tombstoned: state == "tombstone"}
+		}
+		err = tryUnjail(v, d, held != "-", state != "missing", stamp, cons, info)
+		space, code, _ := abciError(err, false)
+		result := "ok"
+		if err != nil {
+			result = err.Error()
+		}
+		fmt.Printf("%s\t%t\t%s\t%s\t%d\t%s\n", held, jailed, state, space, code, result)
+	}
+	for _, held := range []string{"0", "1", "1.199999999999999999", "1.2", "1.5"} {
+		for _, jailed := range []bool{false, true} {
+			for _, state := range []string{"none", "expired", "equal", "future", "tombstone"} {
+				emit(held, jailed, state)
+			}
+		}
+	}
+	emit("-", true, "none")
+	emit("-", true, "missing")
 }
