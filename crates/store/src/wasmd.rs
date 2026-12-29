@@ -43,6 +43,67 @@ pub fn storage_prefix(contract: &[u8]) -> Vec<u8> {
     [&[3], contract].concat()
 }
 
+/// A contract iterator's remaining interval in the underlying SDK store.
+/// Full keys are used for gas, contract-local keys for VM results.
+#[derive(Debug, PartialEq, Eq)]
+pub struct StorageRange {
+    start: Vec<u8>,
+    end: Option<Vec<u8>>,
+    prefix_len: usize,
+}
+
+impl StorageRange {
+    /// Apply the keeper prefix to the two VM bounds. An omitted end spans
+    /// the prefix, while an explicit empty end stops at the prefix itself.
+    /// A reversed interval becomes empty for stores requiring ordered bounds.
+    #[must_use]
+    pub fn new(prefix: &[u8], start: Option<&[u8]>, end: Option<&[u8]>) -> Self {
+        let start = [prefix, start.unwrap_or_default()].concat();
+        let mut end = end.map_or_else(
+            || crate::prefix_end(prefix),
+            |upper| Some([prefix, upper].concat()),
+        );
+        if let Some(upper) = &mut end
+            && *upper < start
+        {
+            upper.clone_from(&start);
+        }
+        Self {
+            start,
+            end,
+            prefix_len: prefix.len(),
+        }
+    }
+
+    /// Inclusive full key.
+    #[must_use]
+    pub fn start(&self) -> &[u8] {
+        &self.start
+    }
+
+    /// Exclusive full key. No successor exists for an all-0xff prefix.
+    #[must_use]
+    pub fn end(&self) -> Option<&[u8]> {
+        self.end.as_deref()
+    }
+
+    /// Consume a key in the remaining interval and return the VM-visible
+    /// suffix. Reject out-of-range keys without moving the cursor. A forward
+    /// step must retain keys that extend the one just consumed.
+    pub fn advance<'a>(&mut self, key: &'a [u8], reverse: bool) -> Option<&'a [u8]> {
+        if key < self.start() || self.end().is_some_and(|end| key >= end) {
+            return None;
+        }
+        let suffix = key.get(self.prefix_len..)?;
+        if reverse {
+            self.end = Some(key.to_vec());
+        } else {
+            self.start = crate::inclusive_end(key);
+        }
+        Some(suffix)
+    }
+}
+
 /// Prefix for the code history of one contract.
 #[must_use]
 pub fn history_prefix(contract: &[u8]) -> Vec<u8> {

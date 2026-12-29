@@ -892,6 +892,17 @@ and invalid lines. It stores 20-byte and 32-byte addresses separately.
 Each application supplies its own lists, activation conditions and
 transfer rules.
 
+## Wasm contract iteration
+
+`cosmos_sdk_store::wasmd::StorageRange` turns VM bounds into full
+store keys. Open a snapshot that includes pending writes, charge
+`GasConfig::seek` on the first entry (or the empty scan) and again
+on each entry before moving past it. Use the full key size for gas.
+`advance` checks the returned key, excludes it from the next lookup
+and returns the suffix visible to the contract. The Go comparison
+covers both directions, empty bounds, key extensions and writes
+during iteration.
+
 ## Wasm runtime gas
 
 `cosmos_sdk_wasmd::runtime::budget` converts the SDK meter's limit and
