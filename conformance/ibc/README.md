@@ -154,3 +154,9 @@ The escrow comparison calls the transfer keeper to write and read a
 single denomination. The five rows in `crates/coins/tests/fixtures/escrow.tsv`
 store the decimal input, reported total and raw store bytes. They include
 a write of zero after a positive balance to check removal of the record.
+
+The classic packet fixtures (`basic-v8.tsv` and `basic-v10.tsv`) record
+20 calls per keeper to `Packet.ValidateBasic`. Columns give both ports,
+both channels (all four hex encoded), sequence, timeout revision, timeout
+height, timestamp, data size and the SDK error or `ok`. Combined invalid
+fields check which error comes first. Both v8 keepers must agree.
