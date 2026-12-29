@@ -1,6 +1,6 @@
 //! State persisted by x/slashing across validator set changes.
 
-use crate::{Position, VoteUpdate};
+use crate::{MissedBlocks, Position, VoteUpdate};
 use alloc::string::String;
 use prost::Message;
 
@@ -61,7 +61,22 @@ impl<T: Message + Default> SigningInfo<T> {
         self.missed_blocks_counter = update.counter;
     }
 
-    /// Clear the cursor and counter when the keeper clears the vote window.
+    /// Apply the signing-record changes after a successful downtime jail.
+    /// Osmosis derives its vote position from the bonding height, leaving
+    /// any persisted offset untouched. The keeper clears the vote keys
+    /// separately before saving this record.
+    pub fn after_downtime(&mut self, layout: MissedBlocks, jailed_until: T) {
+        self.jailed_until = jailed_until;
+        match layout {
+            MissedBlocks::OsmosisBitmap => self.missed_blocks_counter = 0,
+            MissedBlocks::BitArray
+            | MissedBlocks::CelestiaBitmap
+            | MissedBlocks::UpstreamBitmap => self.reset_misses(),
+        }
+    }
+
+    /// Clear both counters unconditionally. Use [`Self::after_downtime`]
+    /// for the version-specific downtime transition.
     pub fn reset_misses(&mut self) {
         self.index_offset = 0;
         self.missed_blocks_counter = 0;

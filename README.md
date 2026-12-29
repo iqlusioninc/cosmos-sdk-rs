@@ -87,6 +87,12 @@ Gaia preserves fixed-size headers and Osmosis requires canonical bytes.
 Callers that already hold a bitmap can use `record_bitmap` to change it
 in place. An unchanged vote still advances and records the offset for
 Celestia and Gaia. The Osmosis fork skips that signing-info write.
+After a downtime jail, use `SigningInfo::after_downtime` with the
+chain's layout and computed jail deadline. All keepers clear the
+missed-block count. Osmosis preserves the offset because its position
+depends on the bonding height. The other keepers reset the offset.
+The staking conformance suite compares the penalty height and persisted
+signing bytes for 24 vote sequences per SDK.
 `SigningWindow` applies the strict downtime thresholds with Go's signed
 arithmetic. Each application controls its gas charges, events and jail
 or slash operations.
