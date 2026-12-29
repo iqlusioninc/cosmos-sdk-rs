@@ -1,5 +1,7 @@
 //! Compare effective module versions from the pinned Go application checkouts.
-use cosmos_sdk_version::{CelestiaSdk, IbcVersion, ModuleVersions, SdkVersion, WasmdVersion};
+use cosmos_sdk_version::{
+    CelestiaSdk, EvidenceVersion, IbcVersion, ModuleVersions, SdkVersion, WasmdVersion,
+};
 
 fn pair(s: &str) -> Result<(&str, &str), &'static str> {
     s.split_once('@').ok_or("missing module tag")
@@ -11,7 +13,7 @@ fn read_exact_replacements_from_the_release_checkouts() -> Result<(), &'static s
     assert_eq!(rows.lines().count(), 10);
     for row in rows.lines() {
         let fields = row.split('\t').collect::<Vec<_>>();
-        let [label, sdk, ibc, wasm] = fields.as_slice() else {
+        let [label, sdk, ibc, evidence, wasm] = fields.as_slice() else {
             return Err("bad release row");
         };
         let contract = if *wasm == "-" {
@@ -19,8 +21,9 @@ fn read_exact_replacements_from_the_release_checkouts() -> Result<(), &'static s
         } else {
             Some(pair(wasm)?)
         };
-        let versions = ModuleVersions::from_modules(pair(sdk)?, pair(ibc)?, contract)
-            .ok_or("unrecognized module")?;
+        let versions =
+            ModuleVersions::from_modules(pair(sdk)?, pair(ibc)?, pair(evidence)?, contract)
+                .ok_or("unrecognized module")?;
         assert_eq!((versions.sdk.module(), versions.sdk.tag()), pair(sdk)?);
         assert_eq!((versions.ibc.module(), versions.ibc.tag()), pair(ibc)?);
         assert_eq!(versions.wasmd.map(|v| (v.module(), v.tag())), contract);
@@ -45,6 +48,14 @@ fn read_exact_replacements_from_the_release_checkouts() -> Result<(), &'static s
             }
             _ => return Err("unknown application"),
         }
+        let selected = match *label {
+            "celestia-v1" => EvidenceVersion::EmbeddedV0_46,
+            "celestia-v10" | "celestia-v11" => EvidenceVersion::CelestiaV0_1_2,
+            "gaia-v29" => EvidenceVersion::UpstreamV0_2_0,
+            _ => EvidenceVersion::UpstreamV0_1_1,
+        };
+        assert_eq!(versions.evidence, selected);
+        assert_eq!(pair(evidence)?, (selected.module(), selected.tag()));
         if label.starts_with("celestia-") {
             assert!(versions.wasmd.is_none());
         }
@@ -56,10 +67,36 @@ fn read_exact_replacements_from_the_release_checkouts() -> Result<(), &'static s
 fn unknown_forks_and_local_replacements_do_not_select_a_default() {
     let sdk = ("github.com/cosmos/cosmos-sdk", "v0.53.9");
     let ibc = ("github.com/cosmos/ibc-go/v10", "v10.7.0");
+    let evidence = ("cosmossdk.io/x/evidence", "v0.2.0");
     let unknown = ("../fork", "");
     let mismatched = ("github.com/cosmos/ibc-go/v8", "v8.7.2");
-    assert_eq!(ModuleVersions::from_modules(unknown, ibc, None), None);
-    assert_eq!(ModuleVersions::from_modules(sdk, mismatched, None), None);
-    assert_eq!(ModuleVersions::from_modules(sdk, ibc, Some(unknown)), None);
-    assert!(ModuleVersions::from_modules(sdk, ibc, None).is_some());
+    assert_eq!(
+        ModuleVersions::from_modules(unknown, ibc, evidence, None),
+        None
+    );
+    assert_eq!(
+        ModuleVersions::from_modules(sdk, mismatched, evidence, None),
+        None
+    );
+    assert_eq!(
+        ModuleVersions::from_modules(sdk, ibc, evidence, Some(unknown)),
+        None
+    );
+    assert_eq!(ModuleVersions::from_modules(sdk, ibc, unknown, None), None);
+    assert_eq!(
+        EvidenceVersion::from_module(evidence.0, "v0.1.2-celestia"),
+        None
+    );
+    assert_eq!(
+        EvidenceVersion::from_module("github.com/celestiaorg/cosmos-sdk/x/evidence", evidence.1),
+        None
+    );
+    let embedded = EvidenceVersion::EmbeddedV0_46;
+    let legacy = (embedded.module(), embedded.tag());
+    assert_eq!(ModuleVersions::from_modules(sdk, ibc, legacy, None), None);
+    assert_eq!(
+        ModuleVersions::from_modules(legacy, ibc, evidence, None),
+        None
+    );
+    assert!(ModuleVersions::from_modules(sdk, ibc, evidence, None).is_some());
 }

@@ -32,22 +32,28 @@ pairs through `SdkVersion::SUPPORTED`.
 
 ## Selecting modules for one binary
 
-`ModuleVersions` records the SDK, ibc-go and optional wasmd revisions
+`ModuleVersions` records the SDK, ibc-go, x/evidence and optional wasmd revisions
 independently. An application can keep one such value per executing
 release. For example, the Osmosis v33 pins are
 
 ```rust
-use cosmos_sdk_version::{IbcVersion, ModuleVersions, SdkVersion, WasmdVersion};
+use cosmos_sdk_version::{EvidenceVersion, IbcVersion, ModuleVersions, SdkVersion, WasmdVersion};
 
 const MODULES: ModuleVersions = ModuleVersions {
     sdk: SdkVersion::OsmosisV0_50_14V30,
     ibc: IbcVersion::UpstreamV8_8_0,
+    evidence: EvidenceVersion::UpstreamV0_1_1,
     wasmd: Some(WasmdVersion::V0_54_12),
 };
 ```
 
 For a checkout, `ModuleVersions::from_modules` accepts effective Go
-module paths and tags. An unrecognized replacement returns `None`.
+module paths and tags. The required third pair identifies the module
+that owns x/evidence. Celestia's legacy v0.46 binary uses the SDK pair
+twice because it includes the keeper. Newer binaries use the effective
+`cosmossdk.io/x/evidence` module, including Celestia's replacement at
+v0.1.2-celestia. An unknown replacement or mismatched embedded SDK
+returns `None`.
 The [module comparison](conformance/modules.sh) checks the pinned
 applications. Run `bash conformance/modules.sh ../celestia-rs/conformance ../osmosis ../gaia`
 from this workspace.

@@ -6,7 +6,7 @@
 #![no_std]
 
 mod modules;
-pub use modules::{IbcVersion, ModuleVersions, WasmdVersion};
+pub use modules::{EvidenceVersion, IbcVersion, ModuleVersions, WasmdVersion};
 
 /// SDK versions used by the Celestia release table. These names preserve
 /// the existing Rust API. Ordering is meaningful within this fork only.
