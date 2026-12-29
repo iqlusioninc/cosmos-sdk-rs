@@ -60,6 +60,7 @@ for project in celestia osmosis gaia; do
         ./vectors client-ids >client-ids.tsv &&
         ./vectors acknowledgements >acknowledgements.tsv &&
         ./vectors heights >heights.tsv &&
+        ./vectors revisions >revisions.tsv &&
         ./vectors blocks >blocks.tsv &&
         ./vectors delays >delays.tsv &&
         ./vectors identifiers >identifiers.tsv &&
@@ -76,6 +77,8 @@ for project in celestia osmosis gaia; do
     cmp "$root/crates/ibc/tests/acknowledgements-v$version.tsv" "$work/acknowledgements.tsv"
     test "$(wc -l <"$work/traces.tsv")" -eq 49
     test "$(wc -l <"$work/basic.tsv")" -eq 20
+    test "$(wc -l <"$work/revisions.tsv")" -eq 24
+    cmp "$root/crates/ibc/tests/revisions-v$version.tsv" "$work/revisions.tsv"
     test "$(wc -l <"$work/client-ids.tsv")" -eq 30
     cmp "$root/crates/ibc/tests/client-ids.tsv" "$work/client-ids.tsv"
     test "$(wc -l <"$work/clients.tsv")" -eq 20
