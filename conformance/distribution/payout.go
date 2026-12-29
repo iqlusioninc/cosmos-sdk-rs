@@ -100,6 +100,16 @@ func withdraw(c payoutCase) payout {
 	return payout{commission: comm.Commission.String(), shared: current.Rewards.String(), paid: paid.String(), sent: bank.paid.String(), remaining: left.String(), pool: pool.CommunityPool.String(), writes: t.writes}
 }
 
+func createValidator(op sdk.ValAddress) *trace {
+	t := &trace{data: make(map[string][]byte)}
+	st := stakingView{val: staking.Validator{OperatorAddress: op.String()}}
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	ctx := sdk.Context{}.WithContext(context.Background()).WithBlockHeight(2).WithEventManager(sdk.NewEventManager()).WithLogger(log.NewNopLogger())
+	k := keeper.NewKeeper(cdc, recording{trace: t}, accounts{}, nil, st, "fee_collector", "")
+	check(k.Hooks().AfterValidatorCreated(ctx, op))
+	return t
+}
+
 func removeValidator(earned, outstanding sdk.DecCoins, blocked bool) payout {
 	t := &trace{data: make(map[string][]byte)}
 	op := sdk.ValAddress(make([]byte, 20))

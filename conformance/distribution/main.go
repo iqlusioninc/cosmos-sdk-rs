@@ -18,6 +18,7 @@ type accounts struct{ distr.AccountKeeper }
 func (accounts) GetModuleAddress(string) sdk.AccAddress { return make([]byte, 20) }
 
 type trace struct {
+	storeWrites       []string
 	data              map[string][]byte
 	writes            []string
 	reads             []string
@@ -32,6 +33,7 @@ func (t *trace) get(key []byte) []byte {
 }
 func (t *trace) set(key, value []byte) {
 	t.data[string(key)] = value
+	t.storeWrites = append(t.storeWrites, fmt.Sprintf("%x=%x", key, value))
 	t.writes = append(t.writes, fmt.Sprintf("set%02x", key[0]))
 }
 func (t *trace) remove(key []byte) {
@@ -151,6 +153,17 @@ func main() {
 	runSchedule()
 	runVoters()
 	runRemovals()
+	for _, length := range []int{1, 20, 32} {
+		op := make(sdk.ValAddress, length)
+		for i := range op {
+			op[i] = byte(i + 1)
+		}
+		t := createValidator(op)
+		if len(t.reads) != 0 || len(t.storeWrites) != 4 || len(t.writes) != 4 {
+			panic("unexpected validator creation trace")
+		}
+		fmt.Printf("%x\t%s\n", []byte(op), strings.Join(t.storeWrites, ","))
+	}
 }
 
 // A validator with one token and one delegator makes the period

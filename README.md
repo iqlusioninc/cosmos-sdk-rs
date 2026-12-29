@@ -267,6 +267,12 @@ the validator. A fractional-only withdrawal still writes commission and
 outstanding rewards. A whole-coin payment resolves its destination after
 both writes. All ten SDK releases use this order.
 
+At validator creation, `cosmos_sdk_store::distribution::initial_validator_rewards`
+returns four ordered key and value pairs. Apply each to the distribution
+store, including the empty commission and outstanding reward records.
+The historical reference and current period both start at one. The
+first self-delegation then closes the current period as usual.
+
 At validator removal, `distribution::validator_removal` subtracts the
 entire decimal commission. Osmosis and Celestia credit fractional change
 before the bank transfer. Gaia resolves the destination even for fractional
