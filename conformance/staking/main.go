@@ -196,6 +196,10 @@ func main() {
 		dequeue()
 		return
 	}
+	if len(os.Args) == 2 && os.Args[1] == "downtime-penalties" {
+		downtimePenalties()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "downtime" {
 		downtime()
 		return

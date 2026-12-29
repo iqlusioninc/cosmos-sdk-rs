@@ -12,15 +12,17 @@ import (
 	"time"
 
 	"cosmossdk.io/core/address"
-	"cosmossdk.io/core/comet"
 	"cosmossdk.io/core/store"
 	"cosmossdk.io/math"
 	meterstore "cosmossdk.io/store/types"
+	abci "github.com/cometbft/cometbft/abci/types"
+	comet "github.com/cometbft/cometbft/proto/tendermint/types"
 	"github.com/cosmos/cosmos-sdk/codec"
 	addr "github.com/cosmos/cosmos-sdk/codec/address"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	"github.com/cosmos/cosmos-sdk/crypto/keys/ed25519"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	slashingmodule "github.com/cosmos/cosmos-sdk/x/slashing"
 	"github.com/cosmos/cosmos-sdk/x/staking/keeper"
 	staking "github.com/cosmos/cosmos-sdk/x/staking/types"
 )
@@ -481,11 +483,25 @@ func (p *penalties) SlashWithInfractionReason(_ context.Context, _ sdk.ConsAddre
 		panic("unexpected slash")
 	}
 	p.distributed = height
+	p.calls += "S"
+	if p.failure == "slash" {
+		return math.Int{}, errors.New("slash")
+	}
 	return number(1), nil
 }
-func (p *penalties) Jail(context.Context, sdk.ConsAddress) error { p.jailed = true; return nil }
 
-func (m memory) signatures(st *penalties, pub *ed25519.PubKey, votes string) {
+var penaltyFailures = []string{"ok", "slash", "jail"}
+
+func (p *penalties) Jail(context.Context, sdk.ConsAddress) error {
+	p.calls += "J"
+	if p.failure == "jail" {
+		return errors.New("jail")
+	}
+	p.jailed = true
+	return nil
+}
+
+func (m memory) signatures(st *penalties, pub *ed25519.PubKey, votes string) error {
 	ctx := sdk.Context{}.WithLogger(log.NewNopLogger()).WithEventManager(sdk.NewEventManager()).WithGasMeter(meterstore.NewInfiniteGasMeter())
 	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
 	k := slashing.NewKeeper(cdc, codec.NewLegacyAmino(), m, st, owner.String())
@@ -497,11 +513,20 @@ func (m memory) signatures(st *penalties, pub *ed25519.PubKey, votes string) {
 			flag = comet.BlockIDFlagAbsent
 		}
 		block := ctx.WithBlockHeight(h).WithBlockTime(time.Unix(1700000000+h, 123456789).UTC())
-		must(k.HandleValidatorSignature(block, pub.Address(), 10, flag))
+		// BeginBlocker dispatches to HandleValidatorSignatureWithParams on
+		// Osmosis. Its convenience wrapper discards the returned error.
+		block = block.WithVoteInfos([]abci.VoteInfo{{
+			Validator:   abci.Validator{Address: pub.Address(), Power: 10},
+			BlockIdFlag: flag,
+		}})
+		if err := slashingmodule.BeginBlocker(block, k); err != nil {
+			return err
+		}
 		if st.jailed {
 			break
 		}
 	}
+	return nil
 }
 
 func (m memory) checkSlashing(p slashtypes.Params) string {

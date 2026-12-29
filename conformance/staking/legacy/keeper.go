@@ -445,11 +445,16 @@ func (p *penalties) Slash(_ sdk.Context, _ sdk.ConsAddress, height, power int64,
 		panic("unexpected power")
 	}
 	p.distributed = height
+	p.calls += "S"
 	return number(1)
 }
-func (p *penalties) Jail(sdk.Context, sdk.ConsAddress) { p.jailed = true }
 
-func (m memory) signatures(st *penalties, pub *ed25519.PubKey, votes string) {
+// Legacy Slash and Jail have no error return.
+var penaltyFailures = []string{"ok"}
+
+func (p *penalties) Jail(sdk.Context, sdk.ConsAddress) { p.calls += "J"; p.jailed = true }
+
+func (m memory) signatures(st *penalties, pub *ed25519.PubKey, votes string) error {
 	registry := codectypes.NewInterfaceRegistry()
 	crypto.RegisterInterfaces(registry)
 	cdc := codec.NewProtoCodec(registry)
@@ -467,6 +472,7 @@ func (m memory) signatures(st *penalties, pub *ed25519.PubKey, votes string) {
 			break
 		}
 	}
+	return nil
 }
 
 // The legacy subspace validates concrete values in ParamSetPairs order.
