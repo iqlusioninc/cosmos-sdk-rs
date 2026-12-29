@@ -11,7 +11,9 @@ use core::fmt::Write as _;
 mod duration;
 mod protobuf;
 pub use duration::{go_duration_string, parse_duration};
-pub use protobuf::{DurationError, duration_from_proto, duration_to_proto};
+pub use protobuf::{
+    DurationError, TimestampError, duration_from_proto, duration_to_proto, validate_timestamp,
+};
 
 // jsonpb removes groups of three digits, preserving milliseconds,
 // microseconds or nanoseconds as needed.
@@ -28,7 +30,7 @@ fn json_fraction(mut out: String, suffix: char) -> String {
 /// UTC timestamp text for Cosmos gogoproto JSON, without surrounding
 /// quotes. Returns `None` for invalid nanoseconds. Like jsonpb, this accepts
 /// extended years. Callers validating a protobuf timestamp should also
-/// check their seconds range.
+/// use [`validate_timestamp`] for the calendar range.
 #[must_use]
 pub fn format_json_timestamp(seconds: i64, nanos: i32) -> Option<String> {
     (0..1_000_000_000)

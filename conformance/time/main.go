@@ -13,6 +13,7 @@ import (
 )
 
 func main() {
+	timestampCases()
 	conversionCases()
 	m := &jsonpb.Marshaler{}
 	for _, point := range []struct {
@@ -95,5 +96,43 @@ func conversionCases() {
 			}
 		}
 		fmt.Printf("convert\t%d\t%d\t%s\n", point.s, point.n, outcome)
+	}
+}
+
+// TimestampFromProto checks the calendar range first. The Go time.Time
+// returned alongside an error may already contain normalized fields.
+func timestampCases() {
+	for _, point := range []struct {
+		s int64
+		n int32
+	}{
+		{-62135596801, 999999999}, {-62135596800, 0}, {-62135596800, 1},
+		{-1, 999999999}, {0, 0}, {0, 1}, {1798370087, 494476740},
+		{253402300799, 999999999}, {253402300800, 0},
+		{-62135596801, -1}, {253402300800, 1000000000},
+		{-62135596800, -1}, {0, -1}, {0, 1000000000}, {253402300799, 1000000000},
+		{-9223372036854775808, -2147483648}, {9223372036854775807, 2147483647},
+	} {
+		pb := &types.Timestamp{Seconds: point.s, Nanos: point.n}
+		got, err := types.TimestampFromProto(pb)
+		outcome := "ok"
+		if err == nil {
+			back, err := types.TimestampProto(got)
+			if err != nil || back.Seconds != point.s || back.Nanos != point.n {
+				panic("timestamp did not round trip")
+			}
+		} else {
+			outcome = ""
+			for _, suffix := range []string{"before 0001-01-01", "after 10000-01-01", "nanos not in range [0, 1e9)"} {
+				if strings.HasSuffix(err.Error(), suffix) {
+					outcome = suffix
+					break
+				}
+			}
+			if outcome == "" {
+				panic(err)
+			}
+		}
+		fmt.Printf("timestamp\t%d\t%d\t%s\n", point.s, point.n, outcome)
 	}
 }

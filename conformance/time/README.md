@@ -13,8 +13,11 @@ GOWORK=off go run -mod=readonly "$shared/conformance/time/main.go" > time.tsv
 diff -u "$shared/crates/types/tests/fixtures/time.tsv" time.tsv
 ```
 
-The tab-separated rows have four forms.
+The tab-separated rows have five forms.
 
+- `timestamp` checks the calendar and nanosecond bounds, the first
+  validation error and the round trip through Go time for valid pairs.
+  The JSON marshaler separately accepts dates outside these bounds.
 - `convert` gives protobuf seconds, nanos and either the signed Go
   nanosecond count or the first conversion error. The generator also
   checks the reverse conversion for each accepted value.
