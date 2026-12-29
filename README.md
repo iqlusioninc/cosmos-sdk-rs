@@ -189,7 +189,14 @@ strings can pass raw bytes so every invalid byte receives its own escape.
 The encoder produces JSON for signing. Transaction validation and
 signature verification stay in the application.
 
-## Go JSON escaping
+## Go JSON numbers and escaping
+
+`cosmos_sdk_json::float64` formats numbers decoded through Go's generic
+JSON interface. It preserves negative zero, rounds shortest decimal ties
+to even, uses fixed point for magnitudes from 1e-6 up to 1e21 (exclusive)
+and rejects non-finite values. Use it only for fields decoded as `float64`.
+A raw JSON fragment or a typed integer has different preservation rules.
+See the [Go comparisons](conformance/json/README.md).
 
 `cosmos-sdk-json` quotes raw strings for byte or text buffers.
 A malformed Go string produces one escaped replacement character per

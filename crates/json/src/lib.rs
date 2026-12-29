@@ -1,9 +1,12 @@
-//! Go's JSON string representation for Cosmos SDK signing, events and
+//! Go's JSON string and number representations for Cosmos SDK signing, events and
 //! contract messages. Raw Go strings can contain invalid UTF-8. Serialized
 //! JSON already contains quoting and escapes and needs a separate pass.
 #![no_std]
 
 extern crate alloc;
+
+mod float;
+pub use float::float64;
 
 use alloc::{borrow::Cow, string::String, vec::Vec};
 

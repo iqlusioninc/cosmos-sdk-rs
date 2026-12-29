@@ -303,6 +303,7 @@ name = "cosmos-sdk-json"
 version = "0.1.0"
 dependencies = [
  "hex",
+ "zmij",
 ]
 
 [[package]]

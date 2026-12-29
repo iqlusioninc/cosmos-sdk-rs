@@ -13,3 +13,25 @@ Run this from the repository root to regenerate the offline cases.
 ```sh
 GOWORK=off GOTOOLCHAIN=go1.26.10 GOEXPERIMENT=nojsonv2 go run conformance/json/main.go > crates/json/tests/fixtures/go.tsv
 ```
+
+## Generic JSON numbers
+
+The number generator marshals binary64 bit patterns with Go's
+`encoding/json`. The fixture stores the input bits as hexadecimal
+and the exact result, with a dash for a rejected non-finite number.
+It covers signed zero, the smallest subnormal, integer precision,
+shortest-decimal ties, the exponent boundaries and adjacent values.
+
+~~~sh
+GOWORK=off GOTOOLCHAIN=go1.26.10 GOEXPERIMENT=nojsonv2 go run conformance/json/float/main.go > crates/json/tests/fixtures/float.tsv
+cargo test --locked -p cosmos-sdk-json --test float
+~~~
+
+For a larger deterministic comparison, keep generated output in the
+workspace target directory.
+
+~~~sh
+mkdir -p target
+GOWORK=off GOTOOLCHAIN=go1.26.10 GOEXPERIMENT=nojsonv2 go run conformance/json/float/main.go -extra 250000 > target/float.tsv
+COSMOS_SDK_JSON_FLOAT_CASES="$PWD/target/float.tsv" cargo test --locked -p cosmos-sdk-json --test float
+~~~
