@@ -108,7 +108,19 @@ impl<'a> Frame<'a> {
 /// # Errors
 /// Returns a syntax error or an error if any number overflows `float64`.
 pub fn normalize(input: &[u8]) -> Result<String, String> {
-    marshal(&parse(input)?, Order::Sorted)
+    marshal_sorted(&parse(input)?)
+}
+
+/// Marshal a decoded generic Go JSON value with sorted object keys.
+/// Use this after editing fields in a [parsed value](crate::decode::parse).
+/// Number literals take the same float64 path as [`normalize`]. Source
+/// spans are ignored.
+///
+/// # Errors
+/// Returns an error for a number outside the finite binary64 range,
+/// including one in an overwritten member that is still in the tree.
+pub fn marshal_sorted(value: &Value) -> Result<String, String> {
+    marshal(value, Order::Sorted)
 }
 
 /// Encode an already decoded JSON value in Go ordered map order.
