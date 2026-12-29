@@ -135,6 +135,17 @@ Go's `json.HTMLEscape` for contract messages and Amino JSON.
 Celestia event attributes. The [reference cases](conformance/json)
 come from the Go standard library.
 
+## Summing integer coins
+
+`cosmos_sdk_coins::CoinTotals` accumulates one validated SDK coin at a
+time. Each addition checks the 256-bit boundary before the next input.
+Consuming the accumulator yields nonzero amounts in denomination order.
+Use it where the SDK sums coins, including the native Wasm message
+encoder. Keep validation of already sorted transaction lists separate.
+The [Wasm fixtures](crates/coins/tests/fixtures/wasm-coins.tsv) include
+zero amounts, repeated denominations, mixed case and sums beyond 128 bits.
+Regenerate them with `bash conformance/wasmd/replies/generate.sh ../osmosis ../gaia`.
+
 ## Decimal coins and validator rewards
 
 `cosmos-sdk-coins` processes canonical decimal coin sets in one pass
