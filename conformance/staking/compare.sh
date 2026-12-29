@@ -55,6 +55,8 @@ for project in "${sdk_projects[@]}"; do
         test "$(wc -l <redelegation-slashes.tsv)" -eq 54
         ./vectors last-share >last-share.tsv
         test "$(wc -l <last-share.tsv)" -eq 18
+        ./vectors charges >charges.tsv
+        test "$(wc -l <charges.tsv)" -eq 32
         ./vectors slashes >slashes.tsv
         test "$(wc -l <slashes.tsv)" -eq 24
         ./vectors removals >removals.tsv
@@ -140,6 +142,7 @@ for project in "${sdk_projects[@]}"; do
         cmp "$out/$project/entries.tsv" "$out/osmosis/entries.tsv"
         cmp "$out/$project/redelegation-slashes.tsv" "$out/osmosis/redelegation-slashes.tsv"
         cmp "$out/$project/unbonding-slashes.tsv" "$out/osmosis/unbonding-slashes.tsv"
+        cmp "$out/$project/charges.tsv" "$out/osmosis/charges.tsv"
         cmp "$out/$project/slashes.tsv" "$out/osmosis/slashes.tsv"
         cmp "$out/$project/dequeue.tsv" "$out/osmosis/dequeue.tsv"
         cmp "$out/$project/completions.tsv" "$out/osmosis/completions.tsv"
@@ -203,6 +206,8 @@ cmp "$out/legacy/dequeue.tsv" crates/coins/tests/fixtures/dequeue-legacy.tsv
 cmp "$out/osmosis/completions.tsv" crates/coins/tests/fixtures/validator-completion.tsv
 cmp "$out/osmosis/removals.tsv" crates/coins/tests/fixtures/validator-removal.tsv
 cmp "$out/legacy/completions.tsv" crates/coins/tests/fixtures/validator-completion-legacy.tsv
+cmp "$out/osmosis/charges.tsv" crates/coins/tests/fixtures/slash-charge.tsv
+cmp "$out/legacy/charges.tsv" crates/coins/tests/fixtures/slash-charge-legacy.tsv
 cmp "$out/osmosis/slashes.tsv" crates/coins/tests/fixtures/validator-slash.tsv
 cmp "$out/legacy/slashes.tsv" crates/coins/tests/fixtures/validator-slash-legacy.tsv
 cmp "$out/osmosis/unbonding-slashes.tsv" crates/coins/tests/fixtures/unbonding-slash.tsv

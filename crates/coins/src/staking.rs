@@ -6,6 +6,7 @@
 
 mod authorization;
 mod cancellation;
+mod charge;
 mod commission;
 mod completion;
 mod creation;
@@ -21,6 +22,7 @@ mod unjail;
 pub use authorization::{StakeLimitError, StakeUpdate, ValidatorPolicy};
 
 pub use cancellation::{Cancellation, CancellationError, UnbondingEntry, cancel_unbonding};
+pub use charge::{SlashCharge, SlashError, SlashKeeper};
 pub use commission::{CommissionError, CommissionRates, commission_below_minimum};
 pub use completion::{
     RemovalError, ValidatorCompletion, ValidatorQueue, ValidatorStep, check_removal,
