@@ -18,6 +18,8 @@ type accounts struct{ distr.AccountKeeper }
 func (accounts) GetModuleAddress(string) sdk.AccAddress { return make([]byte, 20) }
 
 type trace struct {
+	fail              string
+	historyWrites     int
 	storeWrites       []string
 	data              map[string][]byte
 	writes            []string
@@ -164,6 +166,7 @@ func main() {
 		}
 		fmt.Printf("%x\t%s\n", []byte(op), strings.Join(t.storeWrites, ","))
 	}
+	runSlashes()
 }
 
 // A validator with one token and one delegator makes the period
@@ -292,4 +295,77 @@ func voterAddress(index int) sdk.ValAddress {
 	op := make(sdk.ValAddress, 20)
 	op[0] = byte(1 + index)
 	return op
+}
+
+// Only these tests inject a write error. The first history write closes
+// the period. The second retains the period for the slash event.
+func (t *trace) failWrite(key []byte) error {
+	if t.fail == "" {
+		return nil
+	}
+	var stage string
+	switch key[0] {
+	case distr.ValidatorHistoricalRewardsPrefix[0]:
+		t.historyWrites++
+		if t.historyWrites == 1 {
+			stage = "close"
+		} else {
+			stage = "retain"
+		}
+	case distr.ValidatorSlashEventPrefix[0]:
+		stage = "event"
+	}
+	if stage == "retain" && t.fail == "panic" {
+		panic("retention panic")
+	}
+	if t.fail == stage {
+		return errors.New("write " + stage)
+	}
+	return nil
+}
+
+func runSlashes() {
+	for _, example := range []struct {
+		height            int64
+		fraction, failure string
+	}{
+		{17, "0", ""}, {17, "0.125", ""}, {-1, "0.000000000000000001", ""}, {17, "1", ""},
+		{17, "-0.000000000000000001", ""}, {17, "1.000000000000000001", ""},
+		{17, "0.25", "close"}, {17, "0.25", "retain"}, {17, "0.25", "panic"}, {17, "0.25", "event"},
+	} {
+		t := &trace{data: make(map[string][]byte)}
+		op := voterAddress(0)
+		apply := prepareSlash(t, op, example.height, example.fraction)
+		t.fail = example.failure
+		t.writes = nil
+		status := "ok"
+		func() {
+			defer func() {
+				if r := recover(); r != nil {
+					msg := fmt.Sprint(r)
+					switch {
+					case strings.HasPrefix(msg, "fraction must be >=0 and <=1, current fraction: "):
+						status = "invalid"
+					case msg == "retention panic":
+						status = "panic"
+					case example.failure != "" && msg == "write "+example.failure:
+						status = "error"
+					default:
+						panic(r)
+					}
+				}
+			}()
+			if err := apply(); err != nil {
+				if example.failure == "" || !strings.Contains(err.Error(), "write "+example.failure) {
+					panic(err)
+				}
+				status = "error"
+			}
+		}()
+		event := t.data[string(distr.GetValidatorSlashEventKey(op, uint64(example.height), 1))]
+		if (status == "ok") != (len(event) > 0) {
+			panic("unexpected slash event")
+		}
+		fmt.Printf("%d\t%s\t%s\t%s\t%s\tx%x\n", example.height, example.fraction, example.failure, status, strings.Join(t.writes, ","), event)
+	}
 }
