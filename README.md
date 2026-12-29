@@ -435,6 +435,18 @@ empty edit before reading the operator. Pass `str::len` for UTF-8 or a
 function that returns the original wire byte length if the node escapes
 non-UTF-8 Go strings.
 
+### Validator edits
+
+`ValidatorEdit::validate_basic` reads the minimum self-delegation before
+the proposed commission. It skips both for an empty description. Call
+`check_commission` before reading the validator. The legacy SDK defers
+the minimum commission read to the keeper. Later versions also check it
+here. Celestia adds a 25% or 60% maximum depending on the SDK release.
+After the validator's rate checks and modification hooks,
+`check_minimum` compares a new minimum with the old value and then the
+total tokens. The keeper comparisons cover these read counts and the
+first error when several fields are invalid.
+
 ### Validator commission
 
 Use `cosmos_sdk_coins::staking::CommissionRates` to validate the initial

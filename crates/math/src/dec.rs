@@ -68,6 +68,12 @@ impl LegacyDec {
         Self(UPPER_LIMIT.clone())
     }
 
+    /// Whole percentage points as a fraction. For example, 25 becomes 0.25.
+    #[must_use]
+    pub fn from_percent(percent: u32) -> Self {
+        Self(BigInt::from(percent) * (precision() / 100u32))
+    }
+
     /// Whole number `i` (Go `LegacyNewDec`).
     #[must_use]
     pub fn new(i: i64) -> Self {

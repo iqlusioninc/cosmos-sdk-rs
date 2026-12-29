@@ -497,3 +497,17 @@ func tryUnjail(v staking.Validator, d staking.Delegation, delegated, exists bool
 	}
 	return err
 }
+
+func tryEdit(v staking.Validator, msg staking.MsgEditValidator) (int, error) {
+	if err := msg.ValidateBasic(); err != nil {
+		return 0, err
+	}
+	var reads int
+	k, ctx := commissionKeeper(&reads)
+	ctx = ctx.WithLogger(log.NewNopLogger())
+	v.Commission.UpdateTime = ctx.BlockTime().Add(-24 * time.Hour)
+	k.SetValidator(ctx, v)
+	reads = 0
+	_, err := keeper.NewMsgServerImpl(*k).EditValidator(sdk.WrapSDKContext(ctx), &msg)
+	return reads, err
+}

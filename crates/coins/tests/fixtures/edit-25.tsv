@@ -1,0 +1,28 @@
+threshold	-	-2	0	-	0	-
+threshold	0.10	-2	2	-	0	-
+threshold	-	-1	0	sdk	18	minimum self delegation must be a positive integer: invalid request
+threshold	0.10	-1	0	sdk	18	minimum self delegation must be a positive integer: invalid request
+threshold	-	0	0	sdk	18	minimum self delegation must be a positive integer: invalid request
+threshold	0.10	0	0	sdk	18	minimum self delegation must be a positive integer: invalid request
+threshold	-	1	0	staking	17	minimum self delegation cannot be decrease
+threshold	0.10	1	2	staking	17	minimum self delegation cannot be decrease
+threshold	-	2	0	-	0	-
+threshold	0.10	2	2	-	0	-
+threshold	-	100	0	-	0	-
+threshold	0.10	100	2	-	0	-
+threshold	-	101	0	staking	16	validator's self delegation must be greater than their minimum self delegation
+threshold	0.10	101	2	staking	16	validator's self delegation must be greater than their minimum self delegation
+commission	-0.01	2	0	sdk	18	commission rate must be between 0 and 1 (inclusive): invalid request
+commission	0	2	1	sdk	18	commission rate cannot be less than the min commission rate 0.040000000000000000: invalid request
+commission	0.039999999999999999	2	1	sdk	18	commission rate cannot be less than the min commission rate 0.040000000000000000: invalid request
+commission	0.04	2	2	-	0	-
+commission	0.25	2	2	-	0	-
+commission	0.250000000000000001	2	1	sdk	18	commission rate cannot be greater than the max commission rate 0.250000000000000000, proposed: 0.250000000000000001: invalid request
+commission	0.6	2	1	sdk	18	commission rate cannot be greater than the max commission rate 0.250000000000000000, proposed: 0.600000000000000000: invalid request
+commission	0.600000000000000001	2	1	sdk	18	commission rate cannot be greater than the max commission rate 0.250000000000000000, proposed: 0.600000000000000001: invalid request
+commission	1	2	1	sdk	18	commission rate cannot be greater than the max commission rate 0.250000000000000000, proposed: 1.000000000000000000: invalid request
+commission	1.000000000000000001	2	0	sdk	18	commission rate must be between 0 and 1 (inclusive): invalid request
+empty	1.1	0	0	sdk	18	empty description: invalid request
+nonpositive	1.1	0	0	sdk	18	minimum self delegation must be a positive integer: invalid request
+minimum	0.01	1	1	sdk	18	commission rate cannot be less than the min commission rate 0.040000000000000000: invalid request
+maximum	0.7	101	1	sdk	18	commission rate cannot be greater than the max commission rate 0.250000000000000000, proposed: 0.700000000000000000: invalid request

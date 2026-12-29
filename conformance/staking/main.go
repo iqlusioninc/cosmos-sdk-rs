@@ -164,6 +164,10 @@ func validatorQueue() {
 	}
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "edits" {
+		editCases()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "descriptions" {
 		descriptions()
 		return
@@ -1250,4 +1254,47 @@ func unjailCases() {
 	}
 	emit("-", true, "none")
 	emit("-", true, "missing")
+}
+
+// Exercise the message server as well as Commission.ValidateNewRate.
+// The old validator permits any rate. Only the chain's ceiling and
+// minimum can reject an otherwise valid proposal.
+func editCases() {
+	emit := func(label string, description staking.Description, rate string, minimum int64) {
+		r := staking.CommissionRates{Rate: decimal("0.1"), MaxRate: decimal("1"), MaxChangeRate: decimal("1")}
+		v := staking.Validator{
+			OperatorAddress: operator.String(), Tokens: number(100), DelegatorShares: decimal("100"),
+			MinSelfDelegation: number(1), Commission: staking.Commission{CommissionRates: r},
+		}
+		msg := staking.MsgEditValidator{ValidatorAddress: operator.String(), Description: description}
+		if rate != "-" {
+			proposed := decimal(rate)
+			msg.CommissionRate = &proposed
+		}
+		if minimum != -2 {
+			n := number(minimum)
+			msg.MinSelfDelegation = &n
+		}
+		reads, err := tryEdit(v, msg)
+		space, code, _ := abciError(err, false)
+		result := "-"
+		if err == nil {
+			space = "-"
+		} else {
+			result = err.Error()
+		}
+		fmt.Printf("%s\t%s\t%d\t%d\t%s\t%d\t%s\n", label, rate, minimum, reads, space, code, result)
+	}
+	desc := staking.Description{Moniker: "updated"}
+	for _, minimum := range []int64{-2, -1, 0, 1, 2, 100, 101} {
+		emit("threshold", desc, "-", minimum)
+		emit("threshold", desc, "0.10", minimum)
+	}
+	for _, rate := range []string{"-0.01", "0", "0.039999999999999999", "0.04", "0.25", "0.250000000000000001", "0.6", "0.600000000000000001", "1", "1.000000000000000001"} {
+		emit("commission", desc, rate, 2)
+	}
+	emit("empty", staking.Description{}, "1.1", 0)
+	emit("nonpositive", desc, "1.1", 0)
+	emit("minimum", desc, "0.01", 1)
+	emit("maximum", desc, "0.7", 101)
 }
