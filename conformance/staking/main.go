@@ -52,11 +52,11 @@ func (m memory) record(key, value []byte) {
 	m.note("set", key)
 	if m.mutations != nil {
 		switch key[0] {
-		case 0x32, 0x34:
+		case 0x31, 0x32, 0x34:
 			if len(value) == 0 {
 				panic("empty primary")
 			}
-		case 0x33, 0x35, 0x36:
+		case 0x33, 0x35, 0x36, 0x71:
 			if len(value) != 0 {
 				panic("nonempty index")
 			}
@@ -151,6 +151,10 @@ func validatorQueue() {
 func main() {
 	if len(os.Args) == 2 && os.Args[1] == "prerequisites" {
 		prerequisites()
+		return
+	}
+	if len(os.Args) == 2 && os.Args[1] == "delegations" {
+		delegationRows()
 		return
 	}
 	if len(os.Args) == 2 && os.Args[1] == "records" {
@@ -566,5 +570,24 @@ func recordRows() {
 			panic("orphaned staking record")
 		}
 		fmt.Printf("%d\t%d\t%d\t%s\n", lengths[0], lengths[1], lengths[2], strings.Join(trace, ","))
+	}
+}
+
+func delegationRows() {
+	for _, size := range []int{20, 32} {
+		for _, opSize := range []int{20, 32} {
+			record := staking.Delegation{
+				DelegatorAddress: sdk.AccAddress(bytes.Repeat([]byte{1}, size)).String(),
+				ValidatorAddress: sdk.ValAddress(bytes.Repeat([]byte{2}, opSize)).String(),
+				Shares:           decimal("2"),
+			}
+			var trace []string
+			m := memory{data: make(map[string][]byte), mutations: &trace}
+			m.changeDelegation(record)
+			if len(m.data) != 0 {
+				panic("orphaned delegation")
+			}
+			fmt.Printf("%d\t%d\t%s\n", size, opSize, strings.Join(trace, ","))
+		}
 	}
 }

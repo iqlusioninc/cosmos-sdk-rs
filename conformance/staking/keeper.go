@@ -161,6 +161,15 @@ func moveShares(src, dst staking.Validator, d staking.Delegation, to sdk.ValAddr
 	return end, red.Entries[0].CreationHeight, nil
 }
 
+func (m memory) changeDelegation(record staking.Delegation) {
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+
+	ctx := sdk.Context{}
+	k := keeper.NewKeeper(cdc, m, accounts{}, nil, owner.String(), addr.NewBech32Codec("cosmosvaloper"), addr.NewBech32Codec("cosmosvalcons"))
+	must(k.SetDelegation(ctx, record))
+	must(k.RemoveDelegation(ctx, record))
+}
+
 func (m memory) changeRecords(u staking.UnbondingDelegation, r staking.Redelegation) {
 	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
 
