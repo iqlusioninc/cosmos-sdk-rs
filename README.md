@@ -343,6 +343,14 @@ infraction height. Its 24 cases per SDK include empty stake, zero power,
 fractional truncation and burns capped by the current balance. The chain
 still owns the historical stake scans, hook errors and actual writes.
 
+For each unbonding delegation, feed the stored entries to
+`UnbondingSlash::apply` in order. Persist each returned replacement
+before visiting the next entry. Subtract `assessed()` from the validator
+target even when earlier slashes have already consumed the balance.
+Burn only `burned()` from the not-bonded pool. Mature entries on hold
+remain eligible after v0.46. The comparison records the delegation after
+every write for 50 cases per keeper, including exact completion times.
+
 ### Validator commission
 
 Use `cosmos_sdk_coins::staking::CommissionRates` to validate the initial

@@ -35,6 +35,7 @@ type powers struct {
 var prefixEnd = meterstore.PrefixEndBytes
 
 type memory struct {
+	slashWrites     *[]string
 	removals        *[]string
 	completion      *[]string
 	commissionReads *int
@@ -150,6 +151,9 @@ func delegationKeeper(bank staking.BankKeeper, params *bool) (*keeper.Keeper, sd
 
 func measuredKeeper(bank staking.BankKeeper, params *bool, reads *int) (*keeper.Keeper, sdk.Context) {
 	m := memory{data: make(map[string][]byte), readTime: params, commissionReads: reads}
+	if t, ok := bank.(*slashTrace); ok {
+		m.slashWrites = &t.writes
+	}
 	registry := codectypes.NewInterfaceRegistry()
 	crypto.RegisterInterfaces(registry)
 	cdc := codec.NewProtoCodec(registry)
@@ -348,4 +352,15 @@ func applySlash(t *slashTrace, v staking.Validator, power int64, factor slashDec
 	burned, err := k.Slash(ctx, cons, ctx.BlockHeight(), power, factor)
 	must(err)
 	return burned.String()
+}
+
+func applyUnbondingSlash(t *slashTrace, u staking.UnbondingDelegation, height int64, factor slashDecimal, held bool) string {
+	k, ctx := delegationKeeper(t, nil)
+	if held {
+		u.Entries[0].UnbondingOnHoldRefCount = 1
+		u.Entries[1].UnbondingOnHoldRefCount = 2
+	}
+	total, err := k.SlashUnbondingDelegation(ctx, u, height, factor)
+	must(err)
+	return total.String()
 }
