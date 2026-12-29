@@ -55,7 +55,8 @@ go run conformance/json/scan/main.go -extra 20000 > target/scan.tsv
 COSMOS_SDK_JSON_SCAN_CASES="$PWD/target/scan.tsv" cargo test --locked -p cosmos-sdk-json --test scan
 ~~~
 
-The larger run checks all 256 bytes in selected token positions and
+The comparison checks both scanned spans and decoded trees, including
+streams with adjacent numbers. The larger run checks all 256 bytes in selected token positions and
 deterministic edits to a document with escapes, numbers and containers.
 
 ## Generic JSON normalization

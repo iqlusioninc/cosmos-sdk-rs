@@ -5,6 +5,9 @@
 302031	err:invalid character '1' after top-level value	ok:30	-
 6e756c6c21	err:invalid character '!' after top-level value	ok:6e756c6c	-
 3031	err:invalid character '1' after top-level value	ok:30	-
+312d32	err:invalid character '-' after top-level value	ok:31	-
+2020372e323565322d332e35	err:invalid character '-' after top-level value	ok:372e32356532	-
+202d302e302d30	err:invalid character '-' after top-level value	ok:2d302e30	-
 7472756566616c7365	err:invalid character 'f' after top-level value	ok:74727565	-
 20202d302009	ok:2d30	ok:2d30	-
 207472	err:invalid character ' ' in literal true (expecting 'u')	err:unexpected EOF	-

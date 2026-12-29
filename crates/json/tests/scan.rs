@@ -19,7 +19,7 @@ fn scanners_match_go() -> Result {
     } else {
         include_str!("fixtures/scan.tsv").to_owned()
     };
-    assert!(cases.lines().count() >= 38);
+    assert!(cases.lines().count() >= 41);
     for (index, case) in cases.lines().enumerate() {
         let mut columns = case.split('\t');
         let src = hex::decode(columns.next().ok_or(case)?)?;
@@ -28,6 +28,22 @@ fn scanners_match_go() -> Result {
         let string = columns.next().ok_or(case)?;
         assert_eq!(render(&src, check_valid(&src)), full, "{index}: {case}");
         assert_eq!(render(&src, first_value(&src)), first, "{index}: {case}");
+        for (tree, expected) in [(parse(&src), full), (parse_first(&src), first)] {
+            match tree {
+                Ok(value) => {
+                    let bytes = &src[value.span.clone()];
+                    assert_eq!(
+                        format!("ok:{}", hex::encode(bytes)),
+                        expected,
+                        "{index}: {case}"
+                    );
+                    if let Kind::Number(number) = &value.kind {
+                        assert_eq!(number.as_bytes(), bytes, "{index}: {case}");
+                    }
+                }
+                Err(err) => assert_eq!(format!("err:{err}"), expected, "{index}: {case}"),
+            }
+        }
         if let Some(raw) = string.strip_prefix('+') {
             let parsed = parse(&src)?;
             let Kind::String(text) = &parsed.kind else {
@@ -78,5 +94,24 @@ fn nested_containers_share_one_limit() -> Result {
     }));
     assert_eq!(count, MAX_NESTING_DEPTH + 1);
     assert!(parse(format!("{open}[]{close}").as_bytes()).is_err());
+    Ok(())
+}
+
+#[test]
+fn streaming_numbers_end_before_the_next_document() -> Result {
+    for (stream, first, remaining) in [
+        ("01", "0", "1"),
+        ("1-2", "1", "-2"),
+        ("  7.25e2-3.5", "7.25e2", "-3.5"),
+        (" -0.0-0", "-0.0", "-0"),
+    ] {
+        let value = parse_first(stream.as_bytes())?;
+        let Kind::Number(number) = &value.kind else {
+            return Err("expected number".into());
+        };
+        assert_eq!(number, first);
+        assert_eq!(&stream[value.span.clone()], first);
+        assert_eq!(&stream[value.span.end..], remaining);
+    }
     Ok(())
 }
