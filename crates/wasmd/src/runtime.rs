@@ -95,3 +95,17 @@ pub fn subquery<C: ?Sized, T, E>(
     charge_parent(context, consumed, "contract sub-query")?;
     Ok(outcome)
 }
+
+/// Internal VM gas after charging for the raw result bytes, before
+/// parsing JSON. An invalid response still pays for its bytes.
+///
+/// Both keepers charge one SDK unit per byte. The Go binding compares
+/// only internal usage plus deserialization with the original VM limit.
+/// If this returns `None`, fail the call and keep the old internal usage.
+/// External host calls have already charged the SDK meter.
+#[must_use]
+pub const fn response_gas(vm_limit: u64, internal: u64, result_bytes: u64) -> Option<u64> {
+    // wasmvm uses uint64 for both the fraction numerator and the sum.
+    let total = internal.wrapping_add(GAS_MULTIPLIER.wrapping_mul(result_bytes));
+    if total > vm_limit { None } else { Some(total) }
+}

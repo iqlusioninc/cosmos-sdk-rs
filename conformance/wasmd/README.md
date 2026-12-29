@@ -51,3 +51,9 @@ consumption, VM allowance, plugin cost and rejection flag, child limit,
 final parent consumption and recovered panic. A returned plugin error
 with no panic counts as `ok` in the last column. The Go test also
 checks that the plugin sees an empty meter and no child cache commits.
+
+The 14 rows in `response.tsv` call wasmvm's `DeserializeResponse`
+with the keeper's JSON cost. Each row records the VM limit, initial
+internal gas, external gas, result size in bytes, whether the charge
+fits and final internal gas. A charge can fit even if JSON decoding
+later fails. Both bindings must agree on every column.
