@@ -30,3 +30,9 @@ func refund(raw, src string) {
 	unescrow := transfer.SenderChainIsSource("transfer", src, raw)
 	fmt.Printf("%s\t%s\t%s\t%s\t%s\t%t\n", src, raw, d.BaseDenom, d.GetFullDenomPath(), d.IBCDenom(), unescrow)
 }
+
+func decodePacketJSON(raw []byte) (*transfer.FungibleTokenPacketData, error) {
+	var d transfer.FungibleTokenPacketData
+	err := transfer.ModuleCdc.UnmarshalJSON(raw, &d)
+	return &d, err
+}

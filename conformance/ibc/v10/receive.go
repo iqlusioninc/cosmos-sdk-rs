@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -36,4 +37,12 @@ func refund(raw, src string) {
 	d := transfer.ExtractDenomFromPath(raw)
 	unescrow := !d.HasPrefix("transfer", src)
 	fmt.Printf("%s\t%s\t%s\t%s\t%s\t%t\n", src, raw, d.Base, d.Path(), d.IBCDenom(), unescrow)
+}
+
+func decodePacketJSON(raw []byte) (*transfer.FungibleTokenPacketData, error) {
+	var data any = &transfer.FungibleTokenPacketData{}
+	if err := json.Unmarshal(raw, &data); err != nil || data == nil {
+		return nil, err
+	}
+	return data.(*transfer.FungibleTokenPacketData), nil
 }
