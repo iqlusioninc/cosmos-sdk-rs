@@ -1,6 +1,8 @@
 //! Compare the receive decision and error bytes for each pinned IBC build.
 use cosmos_sdk_ibc::{
-    IbcVersion::{self, CelestiaV8_7_2, CelestiaV8_7_3, UpstreamV8_8_0, UpstreamV10_7_0},
+    IbcVersion::{
+        self, CelestiaV8_7_2, CelestiaV8_7_3, CelestiaV8_8_0, UpstreamV8_8_0, UpstreamV10_7_0,
+    },
     forward::{
         Middleware,
         PacketForwardVersion::{self, CelestiaV8_2_1, UpstreamV8_2_0, UpstreamV10_6_0},
@@ -21,6 +23,11 @@ fn each_validated_middleware_and_host_pair_has_go_diagnostics() -> Result<(), St
             CelestiaV8_2_1,
             CelestiaV8_7_3,
             include_str!("validate-celestia12.tsv"),
+        ),
+        (
+            CelestiaV8_2_1,
+            CelestiaV8_8_0,
+            include_str!("validate-upgrade.tsv"),
         ),
         (
             UpstreamV8_2_0,

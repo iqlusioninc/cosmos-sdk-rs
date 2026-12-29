@@ -52,6 +52,14 @@ typed decoding accepts on its own.
 
 The `validate` driver compares 26 routes per module graph. Each row pairs a
 hex document with the hex bytes of `ok` or the error from `ForwardMetadata.Validate`.
-Keep separate files for all four builds. The error text includes the IBC
+Keep separate files for each host build. The error text includes the IBC
 host module, tag and source line, even for identical invalid ports.
 The v8.2.1-celestia replacement also checks the next memo at this step.
+
+For the Celestia v12 upgrade recording, pass the standalone fork module as
+the fourth argument and the [application checkout](https://github.com/celestiaorg/celestia-app/tree/15040cb9577273cecd6fd8d05fc6b7cad78db932)
+as the fifth. This runs the fork twice. The standalone comparison accepts
+the earlier ibc-go v8.7.3 fixture or the v8.8.0-celestia update. The
+recorded application links v8.8.0-celestia and Cosmos SDK v0.53.11.
+The metadata cases agree, while identifier errors carry the host tag
+of the build that produced them.

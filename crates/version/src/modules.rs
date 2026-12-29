@@ -59,8 +59,10 @@ pub enum IbcVersion {
     UpstreamV8_7_0,
     /// Celestia's v8.7.2 fork.
     CelestiaV8_7_2,
-    /// Celestia v12's v8.7.3 host.
+    /// Celestia's v8.7.3 host in the standalone packet-forward fixture.
     CelestiaV8_7_3,
+    /// Celestia's v8.8.0 fork used by the recorded v12 upgrade binary.
+    CelestiaV8_8_0,
     /// Upstream v8.8.0.
     UpstreamV8_8_0,
     /// Upstream v10.7.0.
@@ -74,6 +76,7 @@ impl IbcVersion {
         Self::UpstreamV8_7_0,
         Self::CelestiaV8_7_2,
         Self::CelestiaV8_7_3,
+        Self::CelestiaV8_8_0,
         Self::UpstreamV8_8_0,
         Self::UpstreamV10_7_0,
     ];
@@ -92,7 +95,9 @@ impl IbcVersion {
     pub const fn module(self) -> &'static str {
         match self {
             Self::CelestiaV6_3_0 => "github.com/celestiaorg/ibc-go/v6",
-            Self::CelestiaV8_7_2 | Self::CelestiaV8_7_3 => "github.com/celestiaorg/ibc-go/v8",
+            Self::CelestiaV8_7_2 | Self::CelestiaV8_7_3 | Self::CelestiaV8_8_0 => {
+                "github.com/celestiaorg/ibc-go/v8"
+            }
             Self::UpstreamV8_7_0 | Self::UpstreamV8_8_0 => "github.com/cosmos/ibc-go/v8",
             Self::UpstreamV10_7_0 => "github.com/cosmos/ibc-go/v10",
         }
@@ -106,6 +111,7 @@ impl IbcVersion {
             Self::UpstreamV8_7_0 => "v8.7.0",
             Self::CelestiaV8_7_2 => "v8.7.2",
             Self::CelestiaV8_7_3 => "v8.7.3",
+            Self::CelestiaV8_8_0 => "v8.8.0-celestia",
             Self::UpstreamV8_8_0 => "v8.8.0",
             Self::UpstreamV10_7_0 => "v10.7.0",
         }
