@@ -78,6 +78,14 @@ The signing fixture compares bytes written by the slashing keeper on all
 ten SDK releases, including the existing cursor, jail and tombstone fields.
 Applications provide their protobuf timestamp type and address encoder.
 
+Enable the `params` feature for `params::Params::validate` and
+`params::minimum_signed`. The keeper rounds to the nearest even integer
+on exact halves. For a five-block window a signing rate of 0.5 requires
+two signatures, while a seven-block window requires four. The fixtures
+compare 63 parameter and threshold cases per SDK release, plus four
+nil-decimal cases on each release with `Params.Validate`. Consumers that
+only need signing records can leave the decimal dependency disabled.
+
 The 1,024-bit chunks store their length and words in big-endian order.
 The chunk number in the key is little-endian. Callers select how to read
 existing data. Celestia consumes declared words up to the chunk capacity,

@@ -76,3 +76,48 @@ func penaltyParams() slashing.Params {
 	p.DowntimeJailDuration = 100 * time.Second
 	return p
 }
+
+// The keeper uses RoundInt64 rather than truncation even for an odd window.
+// Vary each boundary separately so the fixture also covers validation order.
+func slashingParams(nilFields bool) {
+	emit := func(window int64, minimum string, jail int64, double, down string) {
+		p := slashing.Params{SignedBlocksWindow: window, DowntimeJailDuration: time.Duration(jail)}
+		if minimum != "-" {
+			p.MinSignedPerWindow = decimal(minimum)
+		}
+		if double != "-" {
+			p.SlashFractionDoubleSign = decimal(double)
+		}
+		if down != "-" {
+			p.SlashFractionDowntime = decimal(down)
+		}
+		m := memory{data: make(map[string][]byte)}
+		fmt.Printf("%d\t%s\t%d\t%s\t%s\t%s\n", window, minimum, jail, double, down, m.checkSlashing(p))
+	}
+	if nilFields {
+		emit(1, "-", 1, "0", "0")
+		emit(1, "0", 1, "-", "0")
+		emit(1, "0", 1, "0", "-")
+		emit(1, "-", -1, "-", "-")
+		return
+	}
+	for _, w := range []int64{1, 3, 5, 7, 80000, 1<<53 + 1, 1<<63 - 1} {
+		for _, f := range []string{"0", "0.499999999999999999", "0.5", "0.500000000000000001", "0.8", "1"} {
+			emit(w, f, 1, "0.05", "0")
+		}
+	}
+	for _, w := range []int64{0, -1} {
+		emit(w, "-1", 0, "-1", "-1")
+	}
+	for _, jail := range []int64{0, -1, -1500, -1 << 63} {
+		emit(10, "0.5", jail, "0.05", "0")
+	}
+	for _, f := range []string{"-0.000000000000000001", "1.000000000000000001", "0", "1"} {
+		emit(5, f, 1, "0", "0")
+		emit(5, "0.8", 1, f, "0")
+		emit(5, "0.8", 1, "1", f)
+	}
+	emit(2, "1.1", 0, "2", "-1")
+	emit(2, "0.9", 0, "2", "-1")
+	emit(2, "0.9", 1, "2", "-1")
+}

@@ -164,6 +164,10 @@ func validatorQueue() {
 	}
 }
 func main() {
+	if len(os.Args) == 2 && (os.Args[1] == "slashing-params" || os.Args[1] == "slashing-nil") {
+		slashingParams(os.Args[1] == "slashing-nil")
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "dequeue" {
 		dequeue()
 		return

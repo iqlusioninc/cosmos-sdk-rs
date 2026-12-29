@@ -7,6 +7,8 @@
 extern crate alloc;
 
 mod chunk;
+#[cfg(feature = "params")]
+pub mod params;
 mod signing;
 mod vote;
 
