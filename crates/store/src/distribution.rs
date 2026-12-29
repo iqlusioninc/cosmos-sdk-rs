@@ -18,6 +18,32 @@ pub const ACCUMULATED_COMMISSION: u8 = 7;
 /// Validator slash events.
 pub const SLASH_EVENT: u8 = 8;
 
+/// Ordered writes of the distribution keeper's `AfterValidatorCreated`
+/// hook. Pass the length-prefixed operator address. The historical record
+/// starts at period zero with one reference. Current rewards start at one.
+/// The two empty protobuf values must be stored, even on a fresh account.
+#[must_use]
+pub fn initial_validator_rewards(validator_field: &[u8]) -> [(Vec<u8>, Vec<u8>); 4] {
+    // Field 2 is the uint32 reference count in ValidatorHistoricalRewards
+    // and the uint64 period in ValidatorCurrentRewards. Both encode one.
+    const FIELD_TWO_ONE: [u8; 2] = [0x10, 0x01];
+    [
+        (historical(validator_field, 0), FIELD_TWO_ONE.to_vec()),
+        (
+            address_key(CURRENT_REWARDS, validator_field),
+            FIELD_TWO_ONE.to_vec(),
+        ),
+        (
+            address_key(ACCUMULATED_COMMISSION, validator_field),
+            Vec::new(),
+        ),
+        (
+            address_key(OUTSTANDING_REWARDS, validator_field),
+            Vec::new(),
+        ),
+    ]
+}
+
 /// Starting info uses validator first, the opposite of a staking delegation.
 #[must_use]
 pub fn starting_info(validator_field: &[u8], delegator_field: &[u8]) -> Vec<u8> {
