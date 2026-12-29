@@ -2,7 +2,7 @@
 
 use cosmos_sdk_types::time::{
     duration_from_proto, duration_to_proto, format_json_duration, format_json_timestamp,
-    go_duration_string, parse_duration,
+    go_duration_string, parse_duration, validate_timestamp,
 };
 
 fn json(value: Option<String>) -> String {
@@ -10,11 +10,18 @@ fn json(value: Option<String>) -> String {
 }
 
 #[test]
-fn cosmos_json_and_go_duration() -> Result<(), Box<dyn std::error::Error>> {
-    let mut totals = [0; 4];
+fn cosmos_protobuf_time_and_json() -> Result<(), Box<dyn std::error::Error>> {
+    let mut totals = [0; 5];
     for line in include_str!("fixtures/time.tsv").lines() {
         let row: Vec<_> = line.split('\t').collect();
         match row.as_slice() {
+            ["timestamp", seconds, nanos, want] => {
+                match validate_timestamp(seconds.parse()?, nanos.parse()?) {
+                    Ok(()) => assert_eq!(*want, "ok", "{line}"),
+                    Err(error) => assert_eq!(error.to_string(), *want, "{line}"),
+                }
+                totals[4] += 1;
+            }
             ["convert", seconds, nanos, want] => {
                 let parts = (seconds.parse()?, nanos.parse()?);
                 match duration_from_proto(parts.0, parts.1) {
@@ -49,7 +56,7 @@ fn cosmos_json_and_go_duration() -> Result<(), Box<dyn std::error::Error>> {
             _ => return Err(line.into()),
         }
     }
-    assert_eq!(totals, [18, 22, 16, 21]);
+    assert_eq!(totals, [18, 22, 16, 21, 17]);
     Ok(())
 }
 

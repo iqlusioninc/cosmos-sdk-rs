@@ -1,3 +1,20 @@
+timestamp	-62135596801	999999999	before 0001-01-01
+timestamp	-62135596800	0	ok
+timestamp	-62135596800	1	ok
+timestamp	-1	999999999	ok
+timestamp	0	0	ok
+timestamp	0	1	ok
+timestamp	1798370087	494476740	ok
+timestamp	253402300799	999999999	ok
+timestamp	253402300800	0	after 10000-01-01
+timestamp	-62135596801	-1	before 0001-01-01
+timestamp	253402300800	1000000000	after 10000-01-01
+timestamp	-62135596800	-1	nanos not in range [0, 1e9)
+timestamp	0	-1	nanos not in range [0, 1e9)
+timestamp	0	1000000000	nanos not in range [0, 1e9)
+timestamp	253402300799	1000000000	nanos not in range [0, 1e9)
+timestamp	-9223372036854775808	-2147483648	before 0001-01-01
+timestamp	9223372036854775807	2147483647	after 10000-01-01
 convert	0	0	0
 convert	0	-1	-1
 convert	0	1	1

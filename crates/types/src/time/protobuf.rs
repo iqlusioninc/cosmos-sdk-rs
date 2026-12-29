@@ -1,4 +1,4 @@
-//! Conversion between protobuf Duration fields and signed Go nanoseconds.
+//! Go conversions for protobuf Timestamp and Duration fields.
 
 use core::fmt;
 
@@ -62,4 +62,47 @@ pub fn duration_from_proto(seconds: i64, nanos: i32) -> Result<i64, DurationErro
 #[must_use]
 pub const fn duration_to_proto(value: i64) -> (i64, i32) {
     (value / SECOND, (value % SECOND) as i32)
+}
+
+/// Failures in gogoproto `TimestampFromProto` validation order.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum TimestampError {
+    /// Earlier than the start of year 1 UTC.
+    Before,
+    /// At or beyond the start of year 10000 UTC.
+    After,
+    /// The subsecond value is negative or at least one second.
+    Nanos,
+}
+
+impl fmt::Display for TimestampError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Before => "before 0001-01-01",
+            Self::After => "after 10000-01-01",
+            Self::Nanos => "nanos not in range [0, 1e9)",
+        })
+    }
+}
+
+impl core::error::Error for TimestampError {}
+
+/// Validate the original protobuf fields before any normalization.
+/// Gogoproto checks seconds first, even when both fields are invalid.
+/// Times before the Unix epoch still use nonnegative nanoseconds.
+///
+/// # Errors
+///
+/// Returns the first field outside the protobuf timestamp range.
+pub fn validate_timestamp(seconds: i64, nanos: i32) -> Result<(), TimestampError> {
+    if seconds < super::GO_ZERO_UNIX_SECONDS {
+        return Err(TimestampError::Before);
+    }
+    if seconds >= 253_402_300_800 {
+        return Err(TimestampError::After);
+    }
+    if !(0..1_000_000_000).contains(&nanos) {
+        return Err(TimestampError::Nanos);
+    }
+    Ok(())
 }
