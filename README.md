@@ -294,6 +294,16 @@ when membership is fixed. Both keep the total-power write when two
 updates cancel out. Nine end-block traces per SDK check the record bytes,
 ordered ABCI powers and total against the Go staking keeper.
 
+For a changing validator set, pass last powers keyed by raw operator
+address to `ValidatorSelection`. The keeper bounds its reverse index
+scan by the validator limit and stops at zero power. Call `select` for
+each admitted operator and include the full token amount for new bonds.
+Visit `removals` in the returned order, adding each departing validator's
+tokens with `unbond` before deleting its last power. Apply the single
+net pool transfer, if present, before saving total power. Fourteen more
+cases per SDK compare the order of updates and the exact bank amounts,
+including stake smaller than one consensus power unit.
+
 `cosmos_sdk_coins::staking::ExchangeRate::unbond_shares` validates the
 request against a delegation. Use the returned share count with
 `remove_shares` to calculate the actual token payment and the validator's

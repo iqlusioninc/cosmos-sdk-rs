@@ -164,6 +164,10 @@ func validatorQueue() {
 	}
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "selection" {
+		validatorSelection()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "powers" {
 		votingPowers()
 		return
@@ -342,6 +346,9 @@ func deadline(nanos int64) time.Time { return time.Unix(1720000000, nanos).UTC()
 // Track only history accesses. Params and last validator powers use other
 // stores or prefixes, depending on the release.
 func (m memory) note(action string, key []byte) {
+	if m.power != nil && m.power.active && action == "del" && key[0] == 0x11 {
+		m.power.removed = append(m.power.removed, fmt.Sprint(key[2]))
+	}
 	m.traceCompletion(action, key)
 	if m.removals != nil && (action == "set" || action == "del") {
 		*m.removals = append(*m.removals, fmt.Sprintf("%s:%x", action, key))

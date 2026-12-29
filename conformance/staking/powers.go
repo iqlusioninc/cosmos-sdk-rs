@@ -11,6 +11,8 @@ import (
 )
 
 type powerTrace struct {
+	removed  []string
+	movement string
 	staking.BankKeeper
 	active bool
 	data   map[string][]byte
@@ -86,5 +88,75 @@ func votingPowers() {
 			panic("unexpected update count")
 		}
 		fmt.Printf("%s\t%s\t%s\t%s\t%s\n", strings.Join(previous, ","), strings.Join(current, ","), strings.Join(trace.writes, ","), strings.Join(powers, ","), trace.total)
+	}
+}
+
+func (t *powerTrace) SendCoinsFromModuleToModule(_ bankContext, from, to string, coins sdk.Coins) error {
+	if t.movement != "" || len(coins) != 1 {
+		panic("unexpected movement")
+	}
+	t.movement = from + ">" + to + ":" + coins[0].Amount.String()
+	return nil
+}
+
+// Exercise the keeper's end block with changing membership. Operators
+// have distinct suffixes in the token amount, including sub-power dust.
+func validatorSelection() {
+	for _, tc := range []struct {
+		max                uint32
+		prior, power, dust [4]int64
+	}{
+		{2, [4]int64{8, 6}, [4]int64{8, 6, 7, 1}, [4]int64{1, 2, 3, 4}},
+		{2, [4]int64{8, 6}, [4]int64{8, 6, 7, 1}, [4]int64{1, 2, 2, 4}},
+		{2, [4]int64{8, 6}, [4]int64{4, 6, 7, 9}, [4]int64{1, 2, 3, 4}},
+		{2, [4]int64{8, 6}, [4]int64{4, 6, 7, 9}, [4]int64{}},
+		{2, [4]int64{0, 0, 9, 8}, [4]int64{2, 2, 2, 2}, [4]int64{9, 8, 8, 9}},
+		{2, [4]int64{0, 0, 9, 8}, [4]int64{2, 2, 2, 2}, [4]int64{1, 2, 3, 4}},
+		{1, [4]int64{6, 7, 9, 8}, [4]int64{6, 7, 9, 8}, [4]int64{1, 2, 3, 4}},
+		{3, [4]int64{6, 7, 9}, [4]int64{0, 7, 0, 0}, [4]int64{1, 2, 3, 4}},
+		{4, [4]int64{6, 7, 9, 8}, [4]int64{}, [4]int64{1, 2, 3, 4}},
+		{4, [4]int64{}, [4]int64{0, 4, 0, 4}, [4]int64{1, 2, 3, 4}},
+		{4, [4]int64{}, [4]int64{}, [4]int64{1, 2, 3, 4}},
+		{2, [4]int64{6, 7}, [4]int64{6, 7, 6, 6}, [4]int64{1, 2, 3, 4}},
+		{2, [4]int64{6, 7}, [4]int64{7, 6, 0, 0}, [4]int64{1, 2, 3, 4}},
+		{3, [4]int64{6, 7}, [4]int64{6, 7, 5, 5}, [4]int64{1, 2, 3, 4}},
+	} {
+		trace := &powerTrace{total: "-"}
+		k, ctx := measuredKeeper(trace, nil, nil)
+		cfg := staking.DefaultParams()
+		cfg.MaxValidators = tc.max
+		k.SetParams(ctx, cfg)
+		var previous, current []string
+		for i, n := range tc.power {
+			op := sdk.ValAddress(bytes.Repeat([]byte{byte(i + 1)}, 20))
+			phase := staking.Bonded
+			prior := tc.prior[i]
+			if prior == 0 {
+				phase = staking.Unbonded
+				prior = -1
+			}
+			v := makeValidator(op, phase)
+			v.Tokens = k.PowerReduction(ctx).MulRaw(n).Add(number(tc.dust[i]))
+			seedPower(k, ctx, v, op, prior)
+			previous = append(previous, fmt.Sprint(tc.prior[i]))
+			current = append(current, v.Tokens.String())
+		}
+		trace.active = true
+		updates, err := k.ApplyAndReturnValidatorSetUpdates(ctx)
+		must(err)
+		var powers []string
+		for _, u := range updates {
+			powers = append(powers, fmt.Sprint(u.Power))
+		}
+		if len(powers) != len(trace.writes)+len(trace.removed) {
+			panic("unexpected validator update count")
+		}
+		fields := []string{fmt.Sprint(tc.max), strings.Join(previous, ","), strings.Join(current, ","), strings.Join(trace.writes, ","), strings.Join(trace.removed, ","), strings.Join(powers, ","), trace.movement, trace.total}
+		for i, f := range fields {
+			if f == "" {
+				fields[i] = "-"
+			}
+		}
+		fmt.Println(strings.Join(fields, "\t"))
 	}
 }
