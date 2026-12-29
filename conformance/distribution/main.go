@@ -150,6 +150,7 @@ func main() {
 	runEmptyValidators()
 	runSchedule()
 	runVoters()
+	runRemovals()
 }
 
 // A validator with one token and one delegator makes the period
@@ -199,7 +200,7 @@ func runPayouts() {
 
 // Exercise the public validator path independently of delegator rewards.
 // A fraction remains commission and outstanding until a later withdrawal.
-func runCommissions() {
+func forCommissions(apply func(sdk.DecCoins, sdk.DecCoins)) {
 	for _, test := range [][2]string{
 		{"", ""}, {"0", ""}, {"0.000000000000000001", ""},
 		{"0.999999999999999999", ""}, {"1", ""}, {"1.000000000000000001", ""},
@@ -215,12 +216,31 @@ func runCommissions() {
 			}
 		}
 		outstanding := earned.Add(coins("3.5")[0])
+		apply(earned, outstanding)
+	}
+}
+
+func runCommissions() {
+	forCommissions(func(earned, outstanding sdk.DecCoins) {
 		result := withdrawCommission(earned, outstanding)
 		fmt.Printf("%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n",
 			field(earned.String()), field(outstanding.String()), result.status,
 			field(result.paid), field(result.sent), field(result.kept), field(result.left),
 			field(strings.Join(result.writes, ",")))
-	}
+	})
+}
+
+// Exercise the actual distribution hooks, including the case where the
+// operator and its default withdrawal address are both blocked.
+func runRemovals() {
+	forCommissions(func(earned, outstanding sdk.DecCoins) {
+		for _, blocked := range []bool{false, true} {
+			result := removeValidator(earned, outstanding, blocked)
+			fmt.Printf("%s\t%s\t%t\t%s\t%s\t%s\n",
+				field(earned.String()), field(outstanding.String()), blocked,
+				field(result.sent), field(result.pool), strings.Join(result.writes, ","))
+		}
+	})
 }
 
 type commissionResult struct {

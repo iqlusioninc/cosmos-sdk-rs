@@ -1,6 +1,7 @@
 //! Validator commission withdrawal shared by the SDK keepers.
 
 use cosmos_sdk_math::{Int, Result};
+use cosmos_sdk_version::SdkVersion;
 
 use crate::DecCoin;
 
@@ -59,5 +60,100 @@ impl<T> Commission<T> {
             apply(CommissionStep::Pay(&amount))?;
         }
         Ok(amount)
+    }
+}
+
+/// Ordered distribution operations for a validator that leaves the store.
+#[derive(Debug, PartialEq, Eq)]
+pub enum RemovalStep<T> {
+    /// Add the decimal amount, including a possible empty write.
+    CommunityPool(Vec<DecCoin>),
+    /// Resolve the operator's withdrawal destination. Earlier SDKs have
+    /// already credited the fractional part. In v0.53.9 the destination
+    /// handler owns the change and may redirect the entire payment.
+    Withdraw {
+        /// Whole commission coins.
+        whole: Vec<T>,
+        /// Decimal change to credit after the optional bank transfer.
+        remainder: Vec<DecCoin>,
+    },
+    /// Delete exactly this validator record.
+    Delete(Vec<u8>),
+    /// Delete all records under this validator-specific prefix.
+    DeletePrefix(Vec<u8>),
+}
+
+/// Commission and residual rewards at the end of the validator's lifetime.
+#[derive(Debug, PartialEq, Eq)]
+pub struct ValidatorRemoval<T> {
+    sdk: SdkVersion,
+    commission: Option<Commission<T>>,
+    residual: Vec<DecCoin>,
+}
+
+/// Plan the distribution hook for a removed validator. Subtract the full
+/// decimal commission from outstanding rewards before routing any payment.
+/// Return None when that would leave a negative balance.
+///
+/// # Errors
+/// Returns the first arithmetic error during subtraction or truncation.
+pub fn validator_removal<T>(
+    sdk: SdkVersion,
+    outstanding: &[DecCoin],
+    earned: &[DecCoin],
+    make_coin: impl FnMut(&str, Int) -> T,
+) -> Result<Option<ValidatorRemoval<T>>> {
+    let residual = if earned.iter().all(DecCoin::is_zero) {
+        outstanding.to_vec()
+    } else {
+        let (rest, negative) = crate::safe_sub(outstanding, earned)?;
+        if negative {
+            return Ok(None);
+        }
+        rest
+    };
+    let commission = validator_commission(earned, make_coin)?;
+    Ok(Some(ValidatorRemoval {
+        sdk,
+        commission,
+        residual,
+    }))
+}
+
+impl<T> ValidatorRemoval<T> {
+    /// Apply the staking hook in keeper order. The validator field includes
+    /// its length byte. The application owns payout routing and rollback.
+    ///
+    /// # Errors
+    /// Stops at the first keeper failure, including during prefix deletion.
+    pub fn settle<E>(
+        self,
+        validator_field: &[u8],
+        mut apply: impl FnMut(RemovalStep<T>) -> std::result::Result<(), E>,
+    ) -> std::result::Result<(), E> {
+        use RemovalStep::{CommunityPool, Delete, DeletePrefix, Withdraw};
+        use cosmos_sdk_store::distribution as keys;
+
+        if let Some(Commission { whole, remainder }) = self.commission {
+            match self.sdk {
+                SdkVersion::UpstreamV0_53_9 => apply(Withdraw { whole, remainder })?,
+                SdkVersion::Celestia(_) | SdkVersion::OsmosisV0_50_14V30 => {
+                    apply(CommunityPool(remainder))?;
+                    if !whole.is_empty() {
+                        apply(Withdraw {
+                            whole,
+                            remainder: Vec::new(),
+                        })?;
+                    }
+                }
+            }
+        }
+        apply(CommunityPool(self.residual))?;
+        let key = |prefix| cosmos_sdk_store::address_key(prefix, validator_field);
+        apply(Delete(key(keys::OUTSTANDING_REWARDS)))?;
+        apply(Delete(key(keys::ACCUMULATED_COMMISSION)))?;
+        apply(DeletePrefix(key(keys::SLASH_EVENT)))?;
+        apply(DeletePrefix(key(keys::HISTORICAL_REWARDS)))?;
+        apply(Delete(key(keys::CURRENT_REWARDS)))
     }
 }

@@ -14,7 +14,10 @@ mod reference;
 mod voters;
 
 pub use accrual::{AccrualError, DelegationRewards};
-pub use commission::{Commission, CommissionStep, validator_commission};
+pub use commission::{
+    Commission, CommissionStep, RemovalStep, ValidatorRemoval, validator_commission,
+    validator_removal,
+};
 pub use increase::{CommunityTransfer, PeriodIncrease, RewardBalance, period_increase};
 pub use lookup::{WithdrawalError, WithdrawalSource, withdrawal_source};
 pub use payout::{Payment, Settlement, Split, Trigger, Withdrawal, split_commission, withdrawal};
