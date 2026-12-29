@@ -11,6 +11,7 @@ mod cache;
 pub mod errors;
 pub mod events;
 pub mod staking;
+pub mod submessage;
 pub use cache::ModuleCache;
 
 use alloc::format;
