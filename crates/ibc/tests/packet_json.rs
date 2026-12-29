@@ -1,26 +1,71 @@
 //! JSON transfer input at the two ibc-go entry points.
 use cosmos_sdk_ibc::IbcGo;
 
+use cosmos_sdk_ibc::transfer::{DecodedPacketData, PacketJsonError, decode_module_json};
+
+fn outcome(result: Result<Option<DecodedPacketData>, PacketJsonError>) -> String {
+    match result {
+        Ok(Some(data)) => {
+            let fields = data.into_fields().map(hex::encode);
+            format!("{}\tok", fields.join("\t"))
+        }
+        Ok(None) => "nil".to_owned(),
+        Err(err) => format!("err\t{}", hex::encode(err.to_string())),
+    }
+}
+
 #[test]
 fn packet_json_matches_the_executing_go_decoder() -> Result<(), String> {
-    for (host, cases) in [
-        (IbcGo::V8, include_str!("packet-json-v8.tsv")),
-        (IbcGo::V10, include_str!("packet-json-v10.tsv")),
-    ] {
+    const MODULE: &str = include_str!("packet-json-v8.tsv");
+    const STRUCT: &str = include_str!("packet-struct-v8.tsv");
+    const TRANSFER: &str = include_str!("packet-json-v10.tsv");
+    for cases in [MODULE, STRUCT, TRANSFER] {
         assert_eq!(cases.lines().count(), 72);
-        for (line, row) in cases.lines().enumerate() {
-            let (raw, want) = row.split_once('\t').ok_or("missing packet outcome")?;
-            let raw = hex::decode(raw).map_err(|err| err.to_string())?;
-            let got = match host.decode_packet_json(&raw) {
-                Ok(Some(data)) => {
-                    let fields = data.into_fields().map(hex::encode);
-                    format!("{}\tok", fields.join("\t"))
-                }
-                Ok(None) => "nil".to_owned(),
-                Err(err) => format!("err\t{}", hex::encode(err.to_string())),
-            };
-            assert_eq!(got, want, "{host:?} case {line}");
-        }
+    }
+    for (line, ((m, s), t)) in MODULE
+        .lines()
+        .zip(STRUCT.lines())
+        .zip(TRANSFER.lines())
+        .enumerate()
+    {
+        let (raw, module) = m.split_once('\t').ok_or("missing packet outcome")?;
+        let (v8_raw, structure) = s.split_once('\t').ok_or("missing struct outcome")?;
+        let (v10_raw, transfer) = t.split_once('\t').ok_or("missing transfer outcome")?;
+        assert_eq!(raw, v8_raw);
+        assert_eq!(raw, v10_raw);
+        let raw = hex::decode(raw).map_err(|err| err.to_string())?;
+        assert_eq!(
+            outcome(decode_module_json(&raw).map(Some)),
+            module,
+            "jsonpb {line}"
+        );
+        assert_eq!(
+            outcome(IbcGo::V8.decode_packet_json(&raw)),
+            module,
+            "transfer v8 {line}"
+        );
+        assert_eq!(
+            outcome(IbcGo::V10.decode_packet_json(&raw)),
+            transfer,
+            "transfer v10 {line}"
+        );
+        assert_eq!(
+            outcome(IbcGo::V8.decode_packet_struct(&raw).map(Some)),
+            structure,
+            "struct v8 {line}"
+        );
+        // Only a populated interface can be cleared. A concrete struct
+        // keeps its empty string fields instead.
+        let concrete = if transfer == "nil" {
+            "\t\t\t\t\tok"
+        } else {
+            transfer
+        };
+        assert_eq!(
+            outcome(IbcGo::V10.decode_packet_struct(&raw).map(Some)),
+            concrete,
+            "struct v10 {line}"
+        );
     }
     Ok(())
 }

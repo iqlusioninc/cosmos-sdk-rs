@@ -95,9 +95,20 @@ impl IbcGo {
         raw: &[u8],
     ) -> Result<Option<DecodedPacketData>, PacketJsonError> {
         match self {
-            Self::V8 => decode_v8(raw).map(Some),
-            Self::V10 => decode_v10(raw),
+            Self::V8 => decode_module_json(raw).map(Some),
+            Self::V10 => decode_struct(self, raw),
         }
+    }
+
+    /// Unmarshal with Go's encoding/json into a concrete transfer
+    /// struct. Used by middleware such as Osmosis's Wasm hooks. V8
+    /// ignores unrelated fields, while v10 disallows them.
+    ///
+    /// # Errors
+    ///
+    /// Fails on invalid JSON, invalid fields or incompatible types.
+    pub fn decode_packet_struct(self, raw: &[u8]) -> Result<DecodedPacketData, PacketJsonError> {
+        Ok(decode_struct(self, raw)?.unwrap_or_default())
     }
 }
 
@@ -108,11 +119,18 @@ fn wrong_type(kind: &Kind, target: &str) -> PacketJsonError {
     ))
 }
 
-// jsonpb reads one value into map[string]json.RawMessage. A duplicate
-// replaces the whole raw value, even when the last occurrence is null.
-// Unpack only the final instances, in protobuf field order, then report
-// unknown keys. A fixed array keeps the work linear in the member count.
-fn decode_v8(raw: &[u8]) -> Result<DecodedPacketData, PacketJsonError> {
+/// Decode one JSON value with the protobuf module codec. Both v8 and
+/// v10 packet-forward middleware use this entry point. A packet the
+/// middleware cannot decode may still be accepted by the transfer app.
+///
+/// # Errors
+///
+/// Rejects invalid input, unknown keys and non-string field values.
+pub fn decode_module_json(raw: &[u8]) -> Result<DecodedPacketData, PacketJsonError> {
+    // jsonpb reads one value into map[string]json.RawMessage. A duplicate
+    // replaces the whole raw value, even when the last occurrence is null.
+    // Unpack only the final instances, in protobuf field order, then report
+    // unknown keys. A fixed array keeps the work linear in the member count.
     let mut root = parse_first(raw).map_err(PacketJsonError::Invalid)?;
     let members = match &mut root.kind {
         Kind::Null => return Ok(DecodedPacketData::default()),
@@ -146,24 +164,37 @@ fn decode_v8(raw: &[u8]) -> Result<DecodedPacketData, PacketJsonError> {
 // v10 uses encoding/json with DisallowUnknownFields on a struct alias.
 // Check all syntax first, then apply members in order. Null has no effect
 // on a string field. An earlier type error survives later assignments.
-fn decode_v10(raw: &[u8]) -> Result<Option<DecodedPacketData>, PacketJsonError> {
+fn decode_struct(host: IbcGo, raw: &[u8]) -> Result<Option<DecodedPacketData>, PacketJsonError> {
     let mut root = parse(raw).map_err(PacketJsonError::Invalid)?;
     let members = match &mut root.kind {
         Kind::Null => return Ok(None),
         Kind::Object(members) => members,
-        other => return Err(wrong_type(other, "types.ftpdAlias")),
+        other => {
+            let target = match host {
+                IbcGo::V8 => "types.FungibleTokenPacketData",
+                IbcGo::V10 => "types.ftpdAlias",
+            };
+            return Err(wrong_type(other, target));
+        }
     };
     let mut fields: [String; 5] = Default::default();
     for (name, value) in members {
         let Some(index) = ascii_field_index(name, FIELDS) else {
-            return Err(PacketJsonError::UnknownField(IbcGo::V10, mem::take(name)));
+            if host == IbcGo::V8 {
+                continue;
+            }
+            return Err(PacketJsonError::UnknownField(host, mem::take(name)));
         };
         match &mut value.kind {
             Kind::Null => {}
             Kind::String(text) => fields[index] = mem::take(text),
             other => {
+                let target = match host {
+                    IbcGo::V8 => "FungibleTokenPacketData",
+                    IbcGo::V10 => "ftpdAlias",
+                };
                 return Err(PacketJsonError::Invalid(format!(
-                    "json: cannot unmarshal {} into Go struct field ftpdAlias.{} of type string",
+                    "json: cannot unmarshal {} into Go struct field {target}.{} of type string",
                     other.type_name(),
                     FIELDS[index]
                 )));

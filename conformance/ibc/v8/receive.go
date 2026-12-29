@@ -32,7 +32,5 @@ func refund(raw, src string) {
 }
 
 func decodePacketJSON(raw []byte) (*transfer.FungibleTokenPacketData, error) {
-	var d transfer.FungibleTokenPacketData
-	err := transfer.ModuleCdc.UnmarshalJSON(raw, &d)
-	return &d, err
+	return modulePacket(raw)
 }

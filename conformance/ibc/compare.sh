@@ -83,6 +83,8 @@ for project in celestia osmosis gaia; do
         ./vectors refund >refund.tsv &&
         ./vectors >vectors.tsv && ./vectors traces >traces.tsv && ./vectors packets >packets.tsv &&
         ./vectors packet-json >packet-json.tsv &&
+        ./vectors packet-module >packet-module.tsv &&
+        ./vectors packet-struct >packet-struct.tsv &&
         ./vectors destinations >destinations.tsv &&
         ./vectors hashes >hashes.tsv && ./vectors prefix >prefix.txt)
     cmp "$root/crates/ibc/tests/heights.tsv" "$work/heights.tsv"
@@ -115,6 +117,14 @@ for project in celestia osmosis gaia; do
     cmp "$root/crates/ibc/tests/basic-v$version.tsv" "$work/basic.tsv"
     cmp "$root/crates/ibc/tests/clients-v$version.tsv" "$work/clients.tsv"
     cmp "$root/crates/ibc/tests/packet-json-v$version.tsv" "$work/packet-json.tsv"
+    cmp "$root/crates/ibc/tests/packet-json-v8.tsv" "$work/packet-module.tsv"
+    if [[ $version == 8 ]]; then
+        cmp "$root/crates/ibc/tests/packet-struct-v8.tsv" "$work/packet-struct.tsv"
+    else
+        # A concrete v10 packet retains five empty fields on JSON null.
+        sed $'s/\tnil$/\t\t\t\t\t\tok/' "$work/packet-json.tsv" > "$work/concrete.tsv"
+        cmp "$work/concrete.tsv" "$work/packet-struct.tsv"
+    fi
     cmp "$root/crates/ibc/tests/packets-v$version.tsv" "$work/packets.tsv"
     cmp "$root/crates/ibc/tests/traces-v$version.tsv" "$work/traces.tsv"
     test "$(wc -l <"$work/vectors.tsv")" -eq 120

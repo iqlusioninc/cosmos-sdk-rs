@@ -253,9 +253,18 @@ func main() {
 		destinationRows()
 		return
 	}
-	if len(os.Args) == 2 && os.Args[1] == "packet-json" {
-		packetJSONRows()
-		return
+	if len(os.Args) == 2 {
+		switch os.Args[1] {
+		case "packet-json":
+			packetJSONRows(decodePacketJSON)
+			return
+		case "packet-module":
+			packetJSONRows(modulePacket)
+			return
+		case "packet-struct":
+			packetJSONRows(structPacket)
+			return
+		}
 	}
 	if len(os.Args) == 2 && os.Args[1] == "packets" {
 		packetRows()
@@ -625,11 +634,11 @@ func transferCheckRows() {
 	row("1", "s", "r", "transfer/channel-7/transfer/channel-8")
 }
 
-// Decode through the module's JSON entry point, before ValidateBasic. v10
-// decodes into a populated proto.Message interface, which null clears.
-func packetJSONRows() {
+// Exercise each decoder before ValidateBasic. The v10 transfer app decodes
+// into a populated proto.Message interface, which null clears.
+func packetJSONRows(decode func([]byte) (*transfer.FungibleTokenPacketData, error)) {
 	emit := func(input string) {
-		d, err := decodePacketJSON([]byte(input))
+		d, err := decode([]byte(input))
 		switch {
 		case err != nil:
 			fmt.Printf("%x\terr\t%x\n", input, err.Error())
@@ -660,4 +669,16 @@ func packetJSONRows() {
 		emit(fmt.Sprintf(`{%q:false,%q:"last"}`, name, name))
 		emit(fmt.Sprintf(`{%q:"mixed"}`, strings.ToUpper(name)))
 	}
+}
+
+func modulePacket(raw []byte) (*transfer.FungibleTokenPacketData, error) {
+	var d transfer.FungibleTokenPacketData
+	err := transfer.ModuleCdc.UnmarshalJSON(raw, &d)
+	return &d, err
+}
+
+func structPacket(raw []byte) (*transfer.FungibleTokenPacketData, error) {
+	var d transfer.FungibleTokenPacketData
+	err := json.Unmarshal(raw, &d)
+	return &d, err
 }

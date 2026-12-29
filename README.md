@@ -1090,6 +1090,13 @@ use `PacketJsonError::go_message` with the application's Go string
 quoting routine. Validation, channel versions and middleware still belong
 to the caller.
 
+Choose the decoder by the Go call site as well as the linked release.
+Both packet-forward versions call `ModuleCdc.UnmarshalJSON`, exposed as
+`transfer::decode_module_json`. If that fails they pass the packet to
+the next application. For hooks that call `json.Unmarshal` into a
+concrete packet, `IbcGo::decode_packet_struct` accepts extra fields on
+v8 and rejects them on v10. A top-level null yields an empty struct.
+
 Use the selected release's `packet_bytes` for the JSON committed by ICS-20.
 v8 sorts decoded JSON keys. v10 uses the protobuf field order.
 `transfer::PacketData::marshal_json` also uses field order for middleware

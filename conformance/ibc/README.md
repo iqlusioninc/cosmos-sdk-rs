@@ -42,6 +42,13 @@ The cases use at most one distinct unknown field each. With several,
 gogoproto v1.7.0 can report any one of them. The SDK follows v1.7.2
 and reports the lexicographically first unknown field.
 
+The same inputs exercise `ModuleCdc.UnmarshalJSON` and direct decoding
+into a concrete packet with `encoding/json`. The protobuf module codec
+produces the v8 result on every graph. Direct decoding produces the
+`packet-struct-v8.tsv` results on both v8 graphs. On v10, the concrete
+struct matches the v10 transfer fixture except that JSON null yields
+the zero value of the struct.
+
 ```sh
 bash conformance/ibc/compare.sh \
     ../celestia-rs/conformance/v11-oracle ../osmosis ../gaia
