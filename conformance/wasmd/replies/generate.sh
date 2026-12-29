@@ -28,9 +28,12 @@ for chain in osmosis gaia; do
         done <"$work/files"
         cp "$root/conformance/wasmd/replies/replies_test.go" "$work/replies_test.go"
         cp "$root/conformance/wasmd/replies/coins_test.go" "$work/coins_test.go"
+        cp "$root/conformance/wasmd/replies/runtime_test.go" "$work/runtime_test.go"
         export COSMOS_WASMD_OUT="$work/replies.tsv"
-        go test -mod=readonly -count=1 -p 2 "${files[@]}" "$work/replies_test.go" "$work/coins_test.go"
+        go test -mod=readonly -count=1 -p 2 "${files[@]}" "$work/replies_test.go" "$work/coins_test.go" "$work/runtime_test.go"
     )
+    test "$(wc -l < "$work/replies.tsv.runtime")" -eq 21
+    cmp "$work/replies.tsv.runtime" "crates/wasmd/tests/fixtures/runtime-$version.tsv"
     test "$(wc -l < "$work/replies.tsv.coins")" -eq 10
     test "$(wc -l < "$work/replies.tsv")" -eq 20
     test "$(wc -l < "$work/replies.tsv.events")" -eq 4
