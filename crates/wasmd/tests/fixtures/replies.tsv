@@ -1,0 +1,20 @@
+never	success	1	continue	-
+never	execution	0	abort	-
+never	reply	0	abort	-
+never	ordinary	0	abort	-
+never	unknown	0	abort	-
+success	success	1	success	-
+success	execution	0	abort	-
+success	reply	0	abort	-
+success	ordinary	0	abort	-
+success	unknown	0	abort	-
+error	success	1	continue	-
+error	execution	0	error	rejected: execute wasm contract failed
+error	reply	0	error	codespace: wasm, code: 5
+error	ordinary	0	error	codespace: wasm, code: 5
+error	unknown	0	error	codespace: undefined, code: 1
+always	success	1	success	-
+always	execution	0	error	rejected: execute wasm contract failed
+always	reply	0	error	codespace: wasm, code: 5
+always	ordinary	0	error	codespace: wasm, code: 5
+always	unknown	0	error	codespace: undefined, code: 1

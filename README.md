@@ -781,6 +781,22 @@ transaction result. Unknown codes return `None`. Run
 `bash conformance/wasmd/errors/generate.sh ../osmosis ../gaia`
 to compare the registered errors with and without keeper context.
 
+## Wasm submessages
+
+`cosmos_sdk_wasmd::submessage::ReplyOn::after` determines whether to
+continue, abort or call the parent for a completed child. Commit the
+child's state and events only when `Action::commits()` returns true.
+The parent handles a failed child on its original state. The application
+still accounts for the work already spent.
+
+`ReplyError` keeps the text of a top-level deterministic error. A wrapped
+error exposes just its codespace and code. Keep host failures that stop
+local replay outside this interface.
+
+Run `bash conformance/wasmd/replies/generate.sh ../osmosis ../gaia`
+to compare all four reply modes, cache and event visibility, reply
+envelopes and error strings against both Go dispatchers.
+
 ## Compiled Wasm modules
 
 The shared `events` module normalizes contract attributes and custom event

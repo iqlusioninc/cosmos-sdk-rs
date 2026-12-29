@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Run the two pinned keepers with the dependencies of the consuming applications.
+set -euo pipefail
+root="$PWD"
+export GOWORK=off GOEXPERIMENT=nojsonv2 GOMAXPROCS=3 GOMEMLIMIT=6GiB
+module=github.com/CosmWasm/wasmd
+for chain in osmosis gaia; do
+    if [[ $chain == osmosis ]]; then
+        dir="$1"; version=v0.54.12; export GOTOOLCHAIN=go1.26.10
+    else
+        dir="$2"; version=v0.60.11; export GOTOOLCHAIN=go1.26.11
+    fi
+    work="$root/target/wasmd-replies/$chain"
+    mkdir -p "$work"
+    (
+        cd "$dir"
+        test "$(go list -mod=readonly -m -f '{{.Version}}' "$module")" = "$version"
+        # The replyer interface has a package-private method. Compile the
+        # reference test alongside just the keeper's selected Go sources.
+        pkg="$module/x/wasm/keeper"
+        keeper=$(go list -mod=readonly -f '{{.Dir}}' "$pkg")
+        go list -mod=readonly -f '{{range .GoFiles}}{{println .}}{{end}}' "$pkg" >"$work/files"
+        files=()
+        while read -r file; do
+            [[ -n $file ]] || continue
+            install -m 0644 "$keeper/$file" "$work/$file"
+            files+=("$work/$file")
+        done <"$work/files"
+        cp "$root/conformance/wasmd/replies/replies_test.go" "$work/replies_test.go"
+        export COSMOS_WASMD_OUT="$work/replies.tsv"
+        go test -mod=readonly -count=1 -p 2 "${files[@]}" "$work/replies_test.go"
+    )
+    test "$(wc -l < "$work/replies.tsv")" -eq 20
+done
+cmp target/wasmd-replies/osmosis/replies.tsv target/wasmd-replies/gaia/replies.tsv
+cmp target/wasmd-replies/osmosis/replies.tsv crates/wasmd/tests/fixtures/replies.tsv

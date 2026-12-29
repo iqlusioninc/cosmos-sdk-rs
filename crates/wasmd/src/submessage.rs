@@ -1,0 +1,88 @@
+//! Submessage outcomes shared by wasmd v0.54.12 and v0.60.11.
+//! The caller owns the child cache and maps its native Wasm types.
+
+use alloc::{format, string::String};
+
+/// Which outcomes the parent contract requested.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ReplyOn {
+    /// No callbacks.
+    Never,
+    /// Call back only on successful completion.
+    Success,
+    /// Allow the parent to handle a failed child.
+    Error,
+    /// Call back for both outcomes.
+    Always,
+}
+
+/// Next step after executing one submessage.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Action<T, E> {
+    /// Commit the child and process the next sibling.
+    Continue,
+    /// Roll back and return this error to the caller.
+    Abort(E),
+    /// Call the parent on the resulting state. A successful child
+    /// contributes its writes and events, a failed child contributes none.
+    Reply(Result<T, E>),
+}
+
+impl<T, E> Action<T, E> {
+    /// Whether to commit the cache and emit its events before proceeding.
+    #[must_use]
+    pub const fn commits(&self) -> bool {
+        matches!(self, Self::Continue | Self::Reply(Ok(_)))
+    }
+}
+
+impl ReplyOn {
+    /// Whether the parent needs successful response data and Wasm events.
+    #[must_use]
+    pub const fn on_success(self) -> bool {
+        matches!(self, Self::Success | Self::Always)
+    }
+
+    /// Whether a parent may recover from a child error.
+    #[must_use]
+    pub const fn on_error(self) -> bool {
+        matches!(self, Self::Error | Self::Always)
+    }
+
+    /// Resolve a completed SDK submessage. The caller handles host stops
+    /// such as a missing state proof or an unwinding gas panic separately.
+    #[must_use]
+    pub fn after<T, E>(self, result: Result<T, E>) -> Action<T, E> {
+        match result {
+            Ok(_) if !self.on_success() => Action::Continue,
+            Err(error) if !self.on_error() => Action::Abort(error),
+            outcome => Action::Reply(outcome),
+        }
+    }
+}
+
+/// An error as seen by the Wasm dispatcher. The deterministic marker must
+/// be on the outer error. A keeper wrapping it removes that marker.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum ReplyError<'a> {
+    /// The explicit, deterministic contract result.
+    Deterministic(String),
+    /// An ordinary SDK error, including a wrapped deterministic error.
+    Redacted {
+        /// SDK module namespace.
+        codespace: &'a str,
+        /// Registered ABCI code in this namespace.
+        code: u32,
+    },
+}
+
+impl ReplyError<'_> {
+    /// Convert the error for the contract's reply entry point.
+    #[must_use]
+    pub fn into_text(self) -> String {
+        match self {
+            Self::Deterministic(text) => text,
+            Self::Redacted { codespace, code } => format!("codespace: {codespace}, code: {code}"),
+        }
+    }
+}
