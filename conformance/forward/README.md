@@ -42,3 +42,10 @@ raw bytes before its separate metadata validation. Its duration decoder
 rejects numbers outside the signed 64-bit range. Two upstream cases
 record the architecture-specific amd64 conversion and are excluded from
 the Go comparison on other architectures.
+
+The `metadata` driver decodes 43 complete documents as `PacketMetadata`
+with each module graph. Each row pairs the hex input with the Go error,
+a nil pointer, or the receiver, port and channel in hex followed by the
+timeout in nanoseconds, optional retry count and next memo result. The
+map check is separate so this fixture also covers case variants that
+typed decoding accepts on its own.

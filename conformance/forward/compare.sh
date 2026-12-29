@@ -34,6 +34,10 @@ for project in celestia osmosis gaia celestia12; do
         identity='{{with .Replace}}{{.Path}}@{{.Version}}{{else}}{{.Path}}@{{.Version}}{{end}}'
         test "$(go list -mod=readonly -m -f "$identity" "$module/$major")" = "$effective/$major@$version"
         sed "s|middleware/v8/|middleware/$major/|g" "$root/conformance/forward/rules/main.go" >rules.go
+        sed "s|middleware/v8/|middleware/$major/|g" "$root/conformance/forward/metadata/main.go" >metadata.go
+        go run -p 3 -mod=readonly metadata.go >metadata.tsv
+        test "$(wc -l <metadata.tsv)" -eq 43
+        cmp metadata.tsv "$root/crates/ibc/tests/metadata-${profile%-amd64}.tsv"
         go run -p 3 -mod=readonly rules.go >rules.tsv
         test "$(wc -l <rules.tsv)" -eq 54
         reference="$root/crates/ibc/tests/memo-$profile.tsv"
