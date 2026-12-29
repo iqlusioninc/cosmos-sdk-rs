@@ -30,3 +30,17 @@ the number of coins and the raw JSON. Single-denomination cases include
 the hex-encoded denomination in the first column. Invalid UTF-8 and
 special characters exercise serialization independently of SDK validation.
 The Rust tests check each list at its exact encoded size and one byte below.
+
+## Runtime gas
+
+Run `bash conformance/wasmd/replies/generate.sh ../osmosis ../gaia` from
+the SDK root. The script builds the selected keeper sources under
+`target` to reach the internal runtime functions. Each release supplies
+21 rows for finite and infinite meters, rounding, exact and excessive
+charges, and the uint64 conversion boundary.
+
+Each TSV row records the infinite flag, SDK limit, prior consumption,
+internal VM gas used, returned VM budget, conversion outcome, final SDK
+consumption and settlement outcome. Conversion and settlement run
+independently on the same meter, even if conversion panics. The error
+columns record the recovered Go type and its descriptor.

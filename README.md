@@ -834,6 +834,20 @@ and invalid lines. It stores 20-byte and 32-byte addresses separately.
 Each application supplies its own lists, activation conditions and
 transfer rules.
 
+## Wasm runtime gas
+
+`cosmos_sdk_wasmd::runtime::budget` converts the SDK meter's limit and
+current consumption to a wasmvm limit. A depleted meter returns zero.
+The two keepers use the same uint64 conversion but report different
+errors if the product is smaller than the input. Select the executing
+wasmd release independently of the SDK.
+
+After host calls have charged the meter, pass the remaining SDK gas
+and the VM's internal usage to `runtime::charge`. Consume the resulting
+SDK units first. If that succeeds and `at_limit` is set, the keeper
+reports exhaustion without adding another unit. Applications retain
+their own VM safety limits, transaction rollback and error reporting.
+
 ## Wasm host addresses
 
 `cosmos-sdk-wasmd` selects the host release, verifier and account prefix

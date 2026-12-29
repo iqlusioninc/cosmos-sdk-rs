@@ -10,6 +10,7 @@ pub mod bank;
 mod cache;
 pub mod errors;
 pub mod events;
+pub mod runtime;
 pub mod staking;
 pub mod submessage;
 pub use cache::ModuleCache;
