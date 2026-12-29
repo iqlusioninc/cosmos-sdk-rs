@@ -22,7 +22,41 @@ pub use reference::{ReferenceError, acquire_reference, release_reference};
 
 use cosmos_sdk_math::{LegacyDec, Result};
 
+use cosmos_sdk_version::{CelestiaSdk, SdkVersion};
+
 use crate::{DecCoin, mul_truncate};
+
+/// Which distribution keeper path runs at the start of a block.
+/// The proposer for the next block is always recorded, including on
+/// deferred heights.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BlockAllocation {
+    /// Leave the fee collector untouched.
+    Deferred,
+    /// Reserve the previous proposer's share, then distribute to voters.
+    PreviousProposer,
+    /// Distribute to voters after subtracting the community tax.
+    Voters,
+}
+
+impl BlockAllocation {
+    /// Select the SDK's allocation rules. Even a commit with no votes
+    /// normally transfers the fees to the community pool at a due height.
+    /// Applications can additionally defer allocation at an upgrade.
+    #[must_use]
+    pub const fn for_height(sdk: SdkVersion, height: i64) -> Self {
+        if height <= 1 {
+            return Self::Deferred;
+        }
+        match sdk {
+            SdkVersion::Celestia(CelestiaSdk::V0_46) => Self::PreviousProposer,
+            SdkVersion::OsmosisV0_50_14V30 if height % 50 != 0 => Self::Deferred,
+            SdkVersion::Celestia(_)
+            | SdkVersion::OsmosisV0_50_14V30
+            | SdkVersion::UpstreamV0_53_9 => Self::Voters,
+        }
+    }
+}
 
 /// Voter rewards before partitioning them by consensus power.
 #[derive(Debug, Clone)]

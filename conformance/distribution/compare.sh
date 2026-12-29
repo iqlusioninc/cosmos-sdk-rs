@@ -6,22 +6,26 @@ source "$root/conformance/sdk-module.sh"
 mkdir -p target/distribution-vectors
 lookup=target/distribution-vectors/withdrawal-lookup.tsv
 : >"$lookup"
+schedule=target/distribution-vectors/schedule.tsv
+: >"$schedule"
 for project in "${sdk_projects[@]}"; do
     work="$root/target/distribution-vectors/$project"
     sdk_module "$project" "$work" "$@"
     cp "$root/conformance/distribution/main.go" "$root/conformance/distribution/accrual.go" "$work/"
     cp "$root/conformance/distribution/$keeper" "$work/"
-    cp "$root/conformance/distribution/${keeper%keeper.go}payout.go" "$work/"
+    cp "$root/conformance/distribution/${keeper%keeper.go}payout.go" "$root/conformance/distribution/${keeper%keeper.go}schedule.go" "$work/"
     (
         cd "$work"
-        go run -p 3 -mod=readonly main.go keeper.go payout.go accrual.go >keeper.tsv
+        go run -p 3 -mod=readonly main.go keeper.go payout.go accrual.go schedule.go >keeper.tsv
         head -n 25 keeper.tsv >periods.tsv
         sed -n '26,30p' keeper.tsv >references.tsv
         sed -n '31,42p' keeper.tsv >payouts.tsv
         sed -n '43,52p' keeper.tsv >commissions.tsv
         sed -n '53,54p' keeper.tsv >lookup.tsv
         sed -n '55,75p' keeper.tsv >accruals.tsv
-        tail -n +76 keeper.tsv >empty.tsv
+        sed -n '76,79p' keeper.tsv >empty.tsv
+        tail -n +80 keeper.tsv >schedule.tsv
+        test "$(wc -l <schedule.tsv)" -eq 6
         test "$(wc -l <empty.tsv)" -eq 4
         test "$(wc -l <accruals.tsv)" -eq 21
         test "$(wc -l <lookup.tsv)" -eq 2
@@ -34,9 +38,11 @@ for project in "${sdk_projects[@]}"; do
     awk -v mod="$version" '{ print mod "\t" $0 }' "$work/lookup.tsv" >>"$lookup"
     cmp "$work/accruals.tsv" crates/coins/tests/fixtures/accruals.tsv
     cmp "$work/empty.tsv" crates/coins/tests/fixtures/empty-validator.tsv
-    echo "$version produced 4 empty validator cases, 25 period changes, 5 reference changes, 12 withdrawals, 10 commission cases, 2 stake lookups and 21 delegation calculations"
+    awk -v mod="$version" '{ print mod "\t" $0 }' "$work/schedule.tsv" >>"$schedule"
+    echo "$version produced 6 allocation heights, 4 empty validator cases, 25 period changes, 5 reference changes, 12 withdrawals, 10 commission cases, 2 stake lookups and 21 delegation calculations"
 done
 cmp "$lookup" crates/coins/tests/fixtures/withdrawal-lookup.tsv
+cmp "$schedule" crates/coins/tests/fixtures/schedule.tsv
 v=target/distribution-vectors
 for project in legacy v4 v5 v6 v7 v8 v9; do
     cmp "$v/$project/periods.tsv" "$v/osmosis/periods.tsv"
