@@ -154,3 +154,29 @@ fn local_clear_failures_always_abort_before_resetting_misses() -> Result<(), &'s
     assert_eq!(info, before);
     Ok(())
 }
+
+#[test]
+fn legacy_jail_cannot_return_a_recoverable_error() -> Result<(), &'static str> {
+    let mut info = SigningInfo::<Timestamp> {
+        missed_blocks_counter: 3,
+        ..Default::default()
+    };
+    let before = info.clone();
+    let mut keeper = Trace {
+        failure: "jail",
+        calls: String::new(),
+        height: 0,
+    };
+    let penalty = SigningWindow {
+        start_height: 0,
+        size: 4,
+        min_signed: 2,
+    }
+    .downtime(5, 3, 10)
+    .ok_or("missing penalty")?;
+    let sdk = SdkVersion::Celestia(CelestiaSdk::V0_46);
+    assert_eq!(penalty.execute(sdk, &mut keeper, &mut info), Err("jail"));
+    assert_eq!(keeper.calls, "SJ");
+    assert_eq!(info, before);
+    Ok(())
+}
