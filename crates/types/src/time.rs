@@ -66,6 +66,33 @@ pub fn unix_nanos(seconds: i64, nanos: i32) -> i128 {
     i128::from(seconds) * NANOS_PER_SEC + i128::from(nanos)
 }
 
+/// Inverse of [`unix_nanos`] after adding a signed duration. The fraction
+/// always lies in `0..1_000_000_000`, even before the epoch. Return wide
+/// seconds so the caller can check the range of its own wire type.
+#[must_use]
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the positive remainder is less than one billion"
+)]
+pub const fn split_unix_nanos(total: i128) -> (i128, i32) {
+    (
+        total.div_euclid(NANOS_PER_SEC),
+        total.rem_euclid(NANOS_PER_SEC) as i32,
+    )
+}
+
+/// Signed nanoseconds from `b` to `a` with the saturation of Go's
+/// `a.Sub(b)`. Each instant is (Unix seconds, fractional nanoseconds).
+#[must_use]
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the difference is clamped to the signed duration range"
+)]
+pub fn saturating_sub(a: (i64, i32), b: (i64, i32)) -> i64 {
+    let delta = unix_nanos(a.0, a.1) - unix_nanos(b.0, b.1);
+    delta.clamp(i128::from(i64::MIN), i128::from(i64::MAX)) as i64
+}
+
 // Howard Hinnant's civil-date algorithms.
 fn days_from_civil(y: i64, m: u32, d: u32) -> i64 {
     let y = if m <= 2 { y - 1 } else { y };
@@ -99,12 +126,12 @@ fn civil_from_days(z: i64) -> (i64, u32, u32) {
 #[must_use]
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "rem_euclid values are non-negative and below 1e9 or 86400; seconds come from i64"
+    reason = "keep Go Unix seconds wrapping after normalization, and seconds of day are below 86400"
 )]
 pub fn to_civil(seconds: i64, nanos: i32) -> (i64, u32, u32, u32, u32, u32, u32) {
-    let n = unix_nanos(seconds, nanos);
-    let secs = n.div_euclid(NANOS_PER_SEC) as i64;
-    let nanos = n.rem_euclid(NANOS_PER_SEC) as u32;
+    let (secs, nanos) = split_unix_nanos(unix_nanos(seconds, nanos));
+    let secs = secs as i64;
+    let nanos = nanos.cast_unsigned();
     let days = secs.div_euclid(86_400);
     let sod = secs.rem_euclid(86_400) as u32;
     let (y, m, d) = civil_from_days(days);
