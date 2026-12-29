@@ -1,6 +1,6 @@
 //! Typed packet-forward metadata, after the receive middleware's map check.
 use alloc::{format, string::String, vec::Vec};
-use cosmos_sdk_json::decode::{Kind, Value};
+use cosmos_sdk_json::decode::{Kind, Value, matches_ascii_field as field_is};
 
 use super::MemoRules;
 
@@ -20,21 +20,6 @@ pub struct ForwardMetadata {
     /// The next memo, if present. An upstream marshal error is observed
     /// only when forwarding, after the keeper has validated the route.
     pub next: Option<Result<Vec<u8>, String>>,
-}
-
-// Go folds JSON field names with Unicode SimpleFold. All names here are
-// ASCII. Only the long s and Kelvin sign fold into ASCII from outside it.
-fn field_is(key: &str, name: &str) -> bool {
-    if key.is_ascii() {
-        return key.eq_ignore_ascii_case(name);
-    }
-    key.chars()
-        .map(|ch| match ch {
-            'ſ' => 's',
-            'K' => 'k',
-            other => other.to_ascii_lowercase(),
-        })
-        .eq(name.chars())
 }
 
 fn field_error(value: &str, field: &str, ty: &str) -> String {

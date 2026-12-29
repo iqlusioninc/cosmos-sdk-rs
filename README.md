@@ -204,6 +204,11 @@ matters, use `check_valid` or `first_value`. The decoded tree preserves
 number text and every object member in source order, including duplicate
 keys. The scanner, builder, visitor and destructor use explicit stacks.
 
+For a Go struct with ASCII field tags, `decode::ascii_field_index` prefers
+an exact spelling and then the first case-insensitive match in declaration
+order. For one routing key in a generic map, `Value::map_field` returns the
+last exact match, including an explicit null. The map lookup also checks
+that every numeric value can be represented as a finite float64.
 
 Use `cosmos_sdk_json::normalize` for Amino inline JSON and other fields
 that Go decodes as `interface{}` before marshaling. It sorts decoded

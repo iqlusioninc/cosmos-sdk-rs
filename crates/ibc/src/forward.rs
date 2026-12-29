@@ -32,18 +32,8 @@ pub fn go_f64_to_i64(value: f64) -> i64 {
 /// and the entire memo must decode into a generic Go JSON object.
 #[must_use]
 pub fn forward_field(root: &Value) -> Option<&Value> {
-    let Kind::Object(fields) = &root.kind else {
-        return None;
-    };
-    let (_, field) = fields.iter().rev().find(|(key, _)| key == "forward")?;
-    if matches!(field.kind, Kind::Null) {
-        return None;
-    }
-    root.all(|value| match &value.kind {
-        Kind::Number(text) => text.parse().is_ok_and(f64::is_finite),
-        _ => true,
-    })
-    .then_some(field)
+    root.map_field("forward")
+        .filter(|field| !matches!(field.kind, Kind::Null))
 }
 
 /// Interpretation of the timeout and next fields in packet-forward metadata.
