@@ -324,6 +324,14 @@ serialized primary and each empty index in keeper order. Use `into_keys`
 to delete them in that same order. The caller handles the operation ID,
 completion queue and application hooks separately.
 
+### Unbonding entry limits
+
+Call `staking::has_max_unbonding_entries` before appending or merging a
+withdrawal. A missing delegation record skips the limit read on v0.46.
+Later keepers read the limit even for the first withdrawal. A stored
+empty record always incurs the read. The staking comparison checks the
+decision and the parameter read against each pinned Go keeper.
+
 ### Redelegation checks and timing
 
 Pass the source and destination to `staking::check_redelegation` in transfer

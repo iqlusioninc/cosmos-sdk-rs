@@ -149,6 +149,10 @@ func validatorQueue() {
 	}
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "unbonding-limit" {
+		unbondingLimit()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "self-delegation" {
 		selfDelegation()
 		return
@@ -308,12 +312,12 @@ func (m memory) note(action string, key []byte) {
 	if m.mutations != nil && (action == "set" || action == "del") {
 		*m.mutations = append(*m.mutations, fmt.Sprintf("%s:%x", action, key))
 	}
-	// Observe the duration read following the final source lookup.
+	// Observe parameter reads after setup or the final source lookup.
 	if m.readTime != nil && action == "get" {
 		if bytes.Equal(key, staking.GetValidatorKey(val)) {
 			*m.readTime = false
 		}
-		if bytes.Equal(key, []byte{0x51}) || bytes.HasSuffix(key, []byte("/UnbondingTime")) {
+		if bytes.Equal(key, []byte{0x51}) || bytes.HasSuffix(key, []byte("/UnbondingTime")) || bytes.HasSuffix(key, []byte("/MaxEntries")) {
 			*m.readTime = true
 		}
 	}
@@ -715,6 +719,27 @@ func selfDelegation() {
 				after := unbondOne(op, v, d)
 				fmt.Printf("%d\t%s\t%s\t%d\t%t\t%t\t%t\n", q.tokens, q.supply, q.remaining, q.minimum, self, jailed, after)
 			}
+		}
+	}
+}
+
+// A missing record and a stored empty record differ on the oldest SDK.
+// Use positive limits accepted by the parameter setter on every release.
+func unbondingLimit() {
+	for _, limit := range []uint32{2, 1} {
+		for _, count := range []int{-1, 0, 1, 2, 3} {
+			var record *staking.UnbondingDelegation
+			if count >= 0 {
+				record = &staking.UnbondingDelegation{DelegatorAddress: owner.String(), ValidatorAddress: val.String()}
+				for i := 0; i < count; i++ {
+					record.Entries = append(record.Entries, staking.UnbondingDelegationEntry{
+						CreationHeight: int64(i + 1), CompletionTime: deadline(int64(i)),
+						InitialBalance: number(1), Balance: number(1),
+					})
+				}
+			}
+			full, read := checkUnbondingLimit(record, limit)
+			fmt.Printf("%d\t%d\t%t\t%t\n", count, limit, full, read)
 		}
 	}
 }
