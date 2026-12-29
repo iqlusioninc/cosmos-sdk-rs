@@ -27,11 +27,23 @@ func (c *observedCache) CacheMultiStore() store.CacheMultiStore { return c }
 func (c *observedCache) Write()                                 { c.commits++ }
 
 type observedCall struct {
-	failure error
-	replies []vm.Reply
+	failure    error
+	withEvents bool
+	replies    []vm.Reply
 }
 
 func (c *observedCall) DispatchMsg(ctx sdk.Context, _ sdk.AccAddress, _ string, _ vm.CosmosMsg) ([]sdk.Event, [][]byte, [][]*codec.Any, error) {
+	if c.withEvents {
+		ctx.EventManager().EmitEvents(sdk.Events{
+			sdk.NewEvent("child", sdk.NewAttribute("z", "3"), sdk.NewAttribute("a", "2"), sdk.NewAttribute("a", "1")),
+			sdk.NewEvent("message", sdk.NewAttribute("skip", "manager")),
+			sdk.NewEvent("Message"),
+		})
+		return []sdk.Event{
+			sdk.NewEvent("message", sdk.NewAttribute("skip", "returned")),
+			sdk.NewEvent("returned", sdk.NewAttribute("Ω", "4"), sdk.NewAttribute("z", "5")),
+		}, nil, nil, c.failure
+	}
 	ctx.EventManager().EmitEvent(sdk.NewEvent("child"))
 	return nil, nil, nil, c.failure
 }
@@ -92,6 +104,59 @@ func TestSubmessageVectors(t *testing.T) {
 		}
 	}
 	if err := os.WriteFile(os.Getenv("COSMOS_WASMD_OUT"), []byte(out.String()), 0644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestEventVectors keeps the event manager's view separate from the
+// contract's view, including the messenger's returned events.
+func TestEventVectors(t *testing.T) {
+	var out strings.Builder
+	for _, kind := range []string{"bank", "wasm"} {
+		for _, success := range []bool{true, false} {
+			cache := &observedCache{}
+			ctx := sdk.Context{}.WithMultiStore(cache).WithLogger(log.NewNopLogger()).
+				WithEventManager(sdk.NewEventManager()).WithGasMeter(store.NewInfiniteGasMeter())
+			call := &observedCall{withEvents: true}
+			if !success {
+				call.failure = types.ErrExecuteFailed
+			}
+			msg := vm.SubMsg{ReplyOn: vm.ReplyAlways}
+			if kind == "wasm" {
+				msg.Msg.Wasm = &vm.WasmMsg{}
+			} else {
+				msg.Msg.Bank = &vm.BankMsg{}
+			}
+			dispatcher := NewMessageDispatcher(call, call)
+			_, err := dispatcher.DispatchSubmessages(ctx, sdk.AccAddress(bytes.Repeat([]byte{1}, 20)), "", []vm.SubMsg{msg})
+			if err != nil || len(call.replies) != 1 || (cache.commits == 1) != success {
+				t.Fatal("unexpected child result", err)
+			}
+			var committed, reply strings.Builder
+			for _, e := range ctx.EventManager().Events() {
+				fmt.Fprintf(&committed, "%s", e.Type)
+				for _, a := range e.Attributes {
+					fmt.Fprintf(&committed, ",%s=%s", a.Key, a.Value)
+				}
+				committed.WriteString("|")
+			}
+			ok := call.replies[0].Result.Ok
+			if (ok != nil) != success {
+				t.Fatal("unexpected reply result")
+			}
+			if ok != nil {
+				for _, e := range ok.Events {
+					fmt.Fprintf(&reply, "%s", e.Type)
+					for _, a := range e.Attributes {
+						fmt.Fprintf(&reply, ",%s=%s", a.Key, a.Value)
+					}
+					reply.WriteString("|")
+				}
+			}
+			fmt.Fprintf(&out, "%s\t%t\t[%s]\t[%s]\n", kind, success, committed.String(), reply.String())
+		}
+	}
+	if err := os.WriteFile(os.Getenv("COSMOS_WASMD_OUT")+".events", []byte(out.String()), 0644); err != nil {
 		t.Fatal(err)
 	}
 }
