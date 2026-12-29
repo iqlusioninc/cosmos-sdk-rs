@@ -21,6 +21,8 @@ for project in "${sdk_projects[@]}"; do
                 printf '%s\t%s\n' "$version" "$cap" >>"$out/commission-caps.tsv"
                 ;;
         esac
+        ./vectors slashes >slashes.tsv
+        test "$(wc -l <slashes.tsv)" -eq 24
         ./vectors removals >removals.tsv
         test "$(wc -l <removals.tsv)" -eq 8
         ./vectors completions >completions.tsv
@@ -62,11 +64,12 @@ for project in "${sdk_projects[@]}"; do
         test "$(wc -l <unbond.tsv)" -eq 8
         test "$(wc -l <accounts.tsv)" -eq 80
     )
-    echo "$version produced 8 validator removals, 10 validator completions, 22 commission cases, 10 unbonding limit cases, 28 self-delegation cases, 18 queue bounds, 32 pool decisions, 4 delegation traces, 9 prerequisite cases, 4 record traces, 6 redelegation cases, 48 time parses, 50 authorization cases, 30 validator queue cases, 70 share issues, 80 redemptions, 8 unbonding traces, 18 cancellations, 9 history traces and 126 power conversions"
+    echo "$version produced 24 validator slashes, 8 validator removals, 10 validator completions, 22 commission cases, 10 unbonding limit cases, 28 self-delegation cases, 18 queue bounds, 32 pool decisions, 4 delegation traces, 9 prerequisite cases, 4 record traces, 6 redelegation cases, 48 time parses, 50 authorization cases, 30 validator queue cases, 70 share issues, 80 redemptions, 8 unbonding traces, 18 cancellations, 9 history traces and 126 power conversions"
 done
 for project in "${sdk_projects[@]}"; do
     cmp "$out/$project/removals.tsv" "$out/osmosis/removals.tsv"
     if [[ $project != legacy ]]; then
+        cmp "$out/$project/slashes.tsv" "$out/osmosis/slashes.tsv"
         cmp "$out/$project/completions.tsv" "$out/osmosis/completions.tsv"
         cmp "$out/$project/commissions.tsv" "$out/osmosis/commissions.tsv"
     fi
@@ -123,3 +126,5 @@ cmp "$out/commission-caps.tsv" crates/coins/tests/fixtures/commission-caps.tsv
 cmp "$out/osmosis/completions.tsv" crates/coins/tests/fixtures/validator-completion.tsv
 cmp "$out/osmosis/removals.tsv" crates/coins/tests/fixtures/validator-removal.tsv
 cmp "$out/legacy/completions.tsv" crates/coins/tests/fixtures/validator-completion-legacy.tsv
+cmp "$out/osmosis/slashes.tsv" crates/coins/tests/fixtures/validator-slash.tsv
+cmp "$out/legacy/slashes.tsv" crates/coins/tests/fixtures/validator-slash-legacy.tsv

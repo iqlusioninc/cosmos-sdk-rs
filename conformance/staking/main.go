@@ -151,6 +151,10 @@ func validatorQueue() {
 	}
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "slashes" {
+		slashes()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "removals" {
 		removals()
 		return
@@ -932,5 +936,67 @@ func removals() {
 			}
 		}
 		fmt.Printf("%x\t%x\t%t\t%d\t%d\t%s\t[%s]\t%x\t%x\n", []byte(op), []byte(cons), test.present, test.status, test.tokens, got, strings.Join(writes, ","), slashing.ValidatorSigningInfoKey(cons), slashing.AddrPubkeyRelationKey(cons))
+	}
+}
+
+// Exercise the final stake charge at the infraction height, independently
+// of the keeper's historical unbonding and redelegation scans.
+type slashTrace struct {
+	staking.BankKeeper
+	staking.StakingHooks
+	modified               bool
+	fraction, pool, amount string
+}
+
+func (t *slashTrace) BeforeValidatorModified(_ bankContext, _ sdk.ValAddress) error {
+	if t.modified {
+		panic("duplicate modification")
+	}
+	t.modified = true
+	return nil
+}
+
+func (t *slashTrace) BeforeValidatorSlashed(_ bankContext, _ sdk.ValAddress, fraction slashDecimal) error {
+	if !t.modified || t.fraction != "" {
+		panic("unexpected slash hook")
+	}
+	t.fraction = fraction.String()
+	return nil
+}
+
+func (t *slashTrace) BurnCoins(_ bankContext, pool string, coins sdk.Coins) error {
+	if t.pool != "" || len(coins) != 1 || coins[0].Denom != staking.DefaultParams().BondDenom {
+		panic("unexpected burn")
+	}
+	t.pool = pool
+	t.amount = coins[0].Amount.String()
+	return nil
+}
+
+func slashes() {
+	for _, status := range []staking.BondStatus{staking.Bonded, staking.Unbonding} {
+		for _, test := range []struct {
+			tokens, power int64
+			factor        string
+		}{
+			{0, 1, "0.5"}, {1, 0, "1"}, {1, 1, "0"},
+			{1000000, 1, "0.000000999999999999"}, {1000000, 1, "0.000001"},
+			{3, 1, "0.000001"}, {7, 1, "0.000002"},
+			{1, 1, "1"}, {5000000, 5, "0.01"}, {5000000, 7, "1"},
+			{2000000000, 33, "0.123456789123456789"},
+			{9000000000000000000, 777777, "0.000000123456789123"},
+		} {
+			t := new(slashTrace)
+			v := makeValidator(operator, status)
+			v.Tokens = number(test.tokens)
+			burned := applySlash(t, v, test.power, decimal(test.factor))
+			if !t.modified || t.amount != "" && t.amount != burned {
+				panic("inconsistent keeper result")
+			}
+			if t.pool == "" {
+				t.pool = "-"
+			}
+			fmt.Printf("%d\t%d\t%d\t%s\t%s\t%s\t%s\n", status, test.tokens, test.power, test.factor, burned, t.fraction, t.pool)
+		}
 	}
 }

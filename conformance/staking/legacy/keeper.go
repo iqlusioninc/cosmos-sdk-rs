@@ -10,6 +10,7 @@ import (
 	params "github.com/cosmos/cosmos-sdk/x/params/types"
 	"github.com/cosmos/cosmos-sdk/x/staking/keeper"
 	staking "github.com/cosmos/cosmos-sdk/x/staking/types"
+	"github.com/tendermint/tendermint/libs/log"
 	"time"
 )
 
@@ -322,4 +323,17 @@ func (m memory) removeValidator(v staking.Validator, op sdk.ValAddress, present 
 	*m.removals = nil
 	k.RemoveValidator(ctx, op)
 	return nil
+}
+
+type slashDecimal = sdk.Dec
+
+func applySlash(t *slashTrace, v staking.Validator, power int64, factor slashDecimal) string {
+	k, ctx := delegationKeeper(t, nil)
+	ctx = ctx.WithLogger(log.NewNopLogger())
+	k.SetHooks(t)
+	k.SetValidator(ctx, v)
+	must(k.SetValidatorByConsAddr(ctx, v))
+	cons, err := v.GetConsAddr()
+	must(err)
+	return k.Slash(ctx, cons, ctx.BlockHeight(), power, factor).String()
 }

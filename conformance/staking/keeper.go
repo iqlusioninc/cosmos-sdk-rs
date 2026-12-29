@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"cosmossdk.io/log"
 	"errors"
 	"fmt"
 	crypto "github.com/cosmos/cosmos-sdk/crypto/codec"
@@ -332,4 +333,19 @@ func (m memory) removeValidator(v staking.Validator, op sdk.ValAddress, present 
 	}
 	*m.removals = nil
 	return k.RemoveValidator(ctx, op)
+}
+
+type slashDecimal = math.LegacyDec
+
+func applySlash(t *slashTrace, v staking.Validator, power int64, factor slashDecimal) string {
+	k, ctx := delegationKeeper(t, nil)
+	ctx = ctx.WithLogger(log.NewNopLogger())
+	k.SetHooks(t)
+	must(k.SetValidator(ctx, v))
+	must(k.SetValidatorByConsAddr(ctx, v))
+	cons, err := v.GetConsAddr()
+	must(err)
+	burned, err := k.Slash(ctx, cons, ctx.BlockHeight(), power, factor)
+	must(err)
+	return burned.String()
 }

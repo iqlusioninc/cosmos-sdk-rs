@@ -328,6 +328,21 @@ and breaks ties by consensus address. The staking comparison exercises
 nine retention cases per Go keeper, including a shorter window, gaps,
 equal powers, height zero and disabled history.
 
+### Validator slashing
+
+Use `PowerReduction::slash_target` after checking the factor. Deduct the
+amounts assessed on earlier unbonding and redelegation entries before
+calling `validator_slash`. It clamps the burn between zero and the current
+stake and rounds up the effective fraction for the distribution hook.
+The v0.46 keeper can run the hook and rewrite the validator for a zero
+burn. Later keepers return early. `BondStatus::pool` selects the module
+to debit for positive burns.
+
+The staking comparison checks both pools and hook fractions at the
+infraction height. Its 24 cases per SDK include empty stake, zero power,
+fractional truncation and burns capped by the current balance. The chain
+still owns the historical stake scans, hook errors and actual writes.
+
 ### Validator commission
 
 Use `cosmos_sdk_coins::staking::CommissionRates` to validate the initial
