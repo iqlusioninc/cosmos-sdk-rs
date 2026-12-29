@@ -805,6 +805,13 @@ still accounts for the work already spent.
 error exposes just its codespace and code. Keep host failures that stop
 local replay outside this interface.
 
+`ChildEvents::new` takes successful child events in emission order,
+followed by any events returned by the messenger. It removes the SDK
+`message` events. A Wasm child sorts attributes by key with a stable sort
+and exposes the same events to the parent and its reply handler. For
+other messages the parent sees the original attribute order and the
+reply contains no events.
+
 Run `bash conformance/wasmd/replies/generate.sh ../osmosis ../gaia`
 to compare all four reply modes, cache and event visibility, reply
 envelopes and error strings against both Go dispatchers.

@@ -31,6 +31,9 @@ for chain in osmosis gaia; do
         go test -mod=readonly -count=1 -p 2 "${files[@]}" "$work/replies_test.go"
     )
     test "$(wc -l < "$work/replies.tsv")" -eq 20
+    test "$(wc -l < "$work/replies.tsv.events")" -eq 4
 done
 cmp target/wasmd-replies/osmosis/replies.tsv target/wasmd-replies/gaia/replies.tsv
 cmp target/wasmd-replies/osmosis/replies.tsv crates/wasmd/tests/fixtures/replies.tsv
+cmp target/wasmd-replies/osmosis/replies.tsv.events target/wasmd-replies/gaia/replies.tsv.events
+cmp target/wasmd-replies/osmosis/replies.tsv.events crates/wasmd/tests/fixtures/child_events.tsv

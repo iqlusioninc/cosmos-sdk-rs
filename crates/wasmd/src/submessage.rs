@@ -1,7 +1,7 @@
 //! Submessage outcomes shared by wasmd v0.54.12 and v0.60.11.
 //! The caller owns the child cache and maps its native Wasm types.
 
-use alloc::{format, string::String};
+use alloc::{format, string::String, vec::Vec};
 
 /// Which outcomes the parent contract requested.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -84,5 +84,57 @@ impl ReplyError<'_> {
             Self::Deterministic(text) => text,
             Self::Redacted { codespace, code } => format!("codespace: {codespace}, code: {code}"),
         }
+    }
+}
+
+/// Views of the same successful child for the SDK event manager and
+/// the Wasm reply. Keep the application's own event representation.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ChildEvents<E> {
+    events: Vec<E>,
+    wasm: bool,
+}
+
+impl<E> ChildEvents<E> {
+    /// Supply the cache's events followed by the messenger's events.
+    /// The dispatcher drops exactly the SDK "message" events. For Wasm
+    /// it sorts attributes in place, so the manager also sees the sorted
+    /// attributes. Equal keys keep their original order.
+    #[must_use]
+    pub fn new<A>(
+        mut events: Vec<E>,
+        wasm: bool,
+        fields: impl Fn(&mut E) -> (&str, &mut [A]),
+        key: impl Fn(&A) -> &str,
+    ) -> Self {
+        events.retain_mut(|event| {
+            let (kind, attrs) = fields(event);
+            if kind == "message" {
+                return false;
+            }
+            if wasm {
+                attrs.sort_by(|left, right| key(left).cmp(key(right)));
+            }
+            true
+        });
+        Self { events, wasm }
+    }
+
+    /// The events visible to a successful reply handler.
+    #[must_use]
+    pub fn reply(&self) -> &[E] {
+        if self.wasm { &self.events } else { &[] }
+    }
+
+    /// Move events into a reply when no event manager needs a copy.
+    #[must_use]
+    pub fn into_reply(self) -> Vec<E> {
+        if self.wasm { self.events } else { Vec::new() }
+    }
+
+    /// Move all surviving events into the parent event manager.
+    #[must_use]
+    pub fn into_committed(self) -> Vec<E> {
+        self.events
     }
 }
