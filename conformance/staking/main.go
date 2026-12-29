@@ -51,6 +51,14 @@ var requests = []request{
 }
 
 func (m memory) record(key, value []byte) {
+	if m.power != nil && m.power.active {
+		switch key[0] {
+		case 0x11:
+			m.power.writes = append(m.power.writes, fmt.Sprintf("%d:%x", key[2], value))
+		case 0x12:
+			m.power.total = fmt.Sprintf("%x", value)
+		}
+	}
 	if m.slashWrites != nil && key[0] == 0x32 {
 		var u staking.UnbondingDelegation
 		must(u.Unmarshal(value))
@@ -156,6 +164,10 @@ func validatorQueue() {
 	}
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "powers" {
+		votingPowers()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "entries" {
 		entries()
 		return
@@ -386,6 +398,9 @@ func (i *powers) Error() error { return nil }
 func (i *powers) Close() error { return nil }
 
 func (m memory) last(start, end []byte) *powers {
+	if m.power != nil {
+		return m.ranked(start, end, false)
+	}
 	if m.bounds != nil {
 		*m.bounds = append(*m.bounds, fmt.Sprintf("%x\t%x", start, end))
 	}

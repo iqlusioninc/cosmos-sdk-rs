@@ -27,6 +27,7 @@ type powers struct {
 var prefixEnd = store.PrefixEndBytes
 
 type memory struct {
+	power           *powerTrace
 	slashWrites     *[]string
 	removals        *[]string
 	completion      *[]string
@@ -142,6 +143,10 @@ func delegationKeeper(bank staking.BankKeeper, read *bool) (*keeper.Keeper, sdk.
 
 func measuredKeeper(bank staking.BankKeeper, read *bool, reads *int) (*keeper.Keeper, sdk.Context) {
 	m := memory{data: make(map[string][]byte), readTime: read, commissionReads: reads}
+	if trace, ok := bank.(*powerTrace); ok {
+		m.power = trace
+		trace.data = m.data
+	}
 	if b, ok := bank.(*entryBank); ok {
 		m.removals = &b.steps
 		b.data = m.data
@@ -375,4 +380,13 @@ func setIdentity(_ *staking.UnbondingDelegationEntry, _ *staking.RedelegationEnt
 func seedEntries(k *keeper.Keeper, ctx sdk.Context, u staking.UnbondingDelegation, r staking.Redelegation) {
 	k.SetUnbondingDelegation(ctx, u)
 	k.SetRedelegation(ctx, r)
+}
+
+func (m memory) ReverseIterator(start, end []byte) store.Iterator { return m.ranked(start, end, true) }
+func seedPower(k *keeper.Keeper, ctx sdk.Context, v staking.Validator, op sdk.ValAddress, prior int64) {
+	k.SetValidator(ctx, v)
+	k.SetValidatorByPowerIndex(ctx, v)
+	if prior >= 0 {
+		k.SetLastValidatorPower(ctx, op, prior)
+	}
 }
