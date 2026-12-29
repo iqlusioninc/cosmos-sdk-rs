@@ -1,4 +1,4 @@
-//! Direct, auxiliary and legacy Amino JSON sign documents for the Cosmos SDK.
+//! Transaction signers and sign documents for the Cosmos SDK.
 //!
 //! The application selects its release's message and fee encoders and
 //! validates the transaction. This crate writes the common document in a
@@ -9,7 +9,9 @@ extern crate alloc;
 
 pub mod body;
 mod direct;
+mod signers;
 pub use direct::Direct;
+pub use signers::transaction_signers;
 
 use alloc::string::{String, ToString};
 

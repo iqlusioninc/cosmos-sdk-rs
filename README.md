@@ -165,6 +165,13 @@ the tip. The application still checks who can sign in each mode.
 
 ### Legacy Amino
 
+`cosmos_sdk_signing::transaction_signers` preserves first occurrence
+order across messages. For an explicit fee payer, SDK v0.46 compares
+its original spelling with canonical account addresses. The newer
+SDKs compare decoded bytes. Each application supplies its account codec
+and the ordered signer fields of its own message types.
+[Signer fixtures](conformance/signing/signers) cover all ten SDKs.
+
 `cosmos-sdk-signing` writes the common sign document in SDK field order,
 including decimal strings for integer fields and the SDK's escaping rules.
 The application supplies the fee coin and message encoders, preserving the
