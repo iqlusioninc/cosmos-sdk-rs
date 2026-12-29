@@ -884,6 +884,11 @@ The two keepers use the same uint64 conversion but report different
 errors if the product is smaller than the input. Select the executing
 wasmd release independently of the SDK.
 
+For each contract query, `runtime::subquery` supplies a fresh child
+limit and charges the parent the child's full consumption, including
+failed queries. The adapter isolates the child state and returns any
+recovered panic as part of the child outcome.
+
 After host calls have charged the meter, pass the remaining SDK gas
 and the VM's internal usage to `runtime::charge`. Consume the resulting
 SDK units first. If that succeeds and `at_limit` is set, the keeper

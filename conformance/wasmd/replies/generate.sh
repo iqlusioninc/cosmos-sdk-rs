@@ -32,6 +32,7 @@ for chain in osmosis gaia; do
         export COSMOS_WASMD_OUT="$work/replies.tsv"
         go test -mod=readonly -count=1 -p 2 "${files[@]}" "$work/replies_test.go" "$work/coins_test.go" "$work/runtime_test.go"
     )
+    test "$(wc -l < "$work/replies.tsv.query")" -eq 13
     test "$(wc -l < "$work/replies.tsv.runtime")" -eq 21
     cmp "$work/replies.tsv.runtime" "crates/wasmd/tests/fixtures/runtime-$version.tsv"
     test "$(wc -l < "$work/replies.tsv.coins")" -eq 10
@@ -44,3 +45,5 @@ cmp target/wasmd-replies/osmosis/replies.tsv.events target/wasmd-replies/gaia/re
 cmp target/wasmd-replies/osmosis/replies.tsv.events crates/wasmd/tests/fixtures/child_events.tsv
 cmp target/wasmd-replies/osmosis/replies.tsv.coins target/wasmd-replies/gaia/replies.tsv.coins
 cmp target/wasmd-replies/osmosis/replies.tsv.coins crates/coins/tests/fixtures/wasm-coins.tsv
+cmp target/wasmd-replies/osmosis/replies.tsv.query target/wasmd-replies/gaia/replies.tsv.query
+cmp target/wasmd-replies/osmosis/replies.tsv.query crates/wasmd/tests/fixtures/query.tsv

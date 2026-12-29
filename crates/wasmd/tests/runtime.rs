@@ -47,9 +47,66 @@ fn budgets_and_charges_match_the_two_keepers() -> Result<(), Box<dyn std::error:
                 Ok(()) if charge.at_limit => format!("out-of-gas:{}", runtime::AT_LIMIT),
                 Ok(()) => "ok".to_owned(),
             };
-            assert_eq!(meter.consumed(), after.parse()?, "{line}");
+            assert_eq!(meter.consumed(), after.parse::<u64>()?, "{line}");
             assert_eq!(failure, *end, "{line}");
         }
+    }
+    Ok(())
+}
+
+#[test]
+fn child_queries_settle_once_even_on_failure() -> Result<(), Box<dyn std::error::Error>> {
+    let rows = include_str!("fixtures/query.tsv");
+    assert_eq!(rows.lines().count(), 13);
+    for line in rows.lines() {
+        let columns: Vec<_> = line.split('\t').collect();
+        let [
+            outer,
+            prior,
+            vm_limit,
+            cost,
+            reject,
+            child_limit,
+            consumed,
+            status,
+        ] = columns.as_slice()
+        else {
+            return Err(line.into());
+        };
+        let mut parent = TransactionGas::new(outer.parse()?);
+        assert_eq!(parent.consume(prior.parse()?, "setup"), Ok(()));
+        let child_limit: u64 = child_limit.parse()?;
+        let cost: u64 = cost.parse()?;
+        let reject: bool = reject.parse()?;
+        let outcome = runtime::subquery(
+            &mut parent,
+            vm_limit.parse()?,
+            |_, limit| {
+                assert_eq!(limit, child_limit, "{line}");
+                let mut child = TransactionGas::new(limit);
+                let result = child.consume(cost, "plugin").map(|()| !reject);
+                (result, child.consumed())
+            },
+            TransactionGas::consume,
+        );
+        let got = match outcome {
+            Err(ChargeError::Overflow) => "overflow:contract sub-query",
+            Err(ChargeError::OutOfGas { .. }) => {
+                assert_eq!(
+                    parent.first_out_of_gas(),
+                    Some(("contract sub-query", parent.consumed()))
+                );
+                "out-of-gas:contract sub-query"
+            }
+            Ok(Err(ChargeError::OutOfGas { .. })) => "out-of-gas:plugin",
+            Ok(Err(ChargeError::Overflow)) => return Err(line.into()),
+            Ok(Ok(accepted)) => {
+                assert_eq!(accepted, !reject);
+                "ok"
+            }
+        };
+        assert_eq!(got, *status, "{line}");
+        assert_eq!(parent.consumed(), consumed.parse::<u64>()?, "{line}");
     }
     Ok(())
 }

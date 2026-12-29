@@ -72,3 +72,26 @@ pub const fn charge(vm_gas: u64, remaining: Option<u64>) -> Charge {
         at_limit: matches!(remaining, Some(left) if left == sdk_gas),
     }
 }
+
+/// Run a contract query on a fresh SDK meter and settle it on its parent.
+/// Both keeper versions truncate the VM allowance to whole SDK units.
+///
+/// The adapter installs the supplied child limit, discards cached writes
+/// and events, and restores the parent before returning its outcome and
+/// **uncapped** child consumption. Return plugin errors and recovered
+/// panics as values in `T` so the parent pays on those paths too.
+///
+/// # Errors
+///
+/// Returns the parent charge error in preference to the plugin outcome,
+/// matching the deferred charge in Go's query handler.
+pub fn subquery<C: ?Sized, T, E>(
+    context: &mut C,
+    vm_limit: u64,
+    run: impl FnOnce(&mut C, u64) -> (T, u64),
+    charge_parent: impl FnOnce(&mut C, u64, &'static str) -> Result<(), E>,
+) -> Result<T, E> {
+    let (outcome, consumed) = run(context, vm_limit / GAS_MULTIPLIER);
+    charge_parent(context, consumed, "contract sub-query")?;
+    Ok(outcome)
+}

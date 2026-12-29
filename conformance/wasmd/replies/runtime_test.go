@@ -6,6 +6,9 @@ import (
 	"os"
 	"testing"
 
+	"cosmossdk.io/log"
+	vm "github.com/CosmWasm/wasmvm/v2/types"
+
 	store "cosmossdk.io/store/types"
 	"github.com/CosmWasm/wasmd/x/wasm/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -64,5 +67,56 @@ func TestRuntimeCharges(t *testing.T) {
 		if _, err := fmt.Fprintf(f, "%t\t%d\t%d\t%d\t%d\t%s\t%d\t%s\n", c.infinite, c.limit, c.prior, c.vm, budget, start, meter.GasConsumed(), end); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+func TestSubQueryGas(t *testing.T) {
+	f, err := os.Create(os.Getenv("COSMOS_WASMD_OUT") + ".query")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := f.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}()
+	const m = 140_000
+	const max = math.MaxUint64
+	for _, tc := range []struct {
+		outer, prior, vmLimit, cost uint64
+		reject                      bool
+	}{
+		{0, 0, 0, 0, false}, {0, 0, m, 1, false}, {2, 0, m - 1, 1, false}, {3, 2, m + 1, 1, false},
+		{3, 1, m, 2, false}, {3, 2, m, 2, false}, {5, 1, 2 * m, 1, true}, {2, 2, m, 1, true},
+		{max, 0, max, max, false}, {max, max - 1, 2 * m, 2, false}, {10, 0, 7 * m, 7, false},
+		{176171, 130796, 45375 * m, 2453, false}, {1, 1, m - 1, 0, true},
+	} {
+		parent := store.NewGasMeter(tc.outer)
+		parent.ConsumeGas(tc.prior, "setup")
+		cache := &observedCache{}
+		ctx := sdk.Context{}.WithMultiStore(cache).WithLogger(log.NewNopLogger()).WithGasMeter(parent)
+		var limit uint64
+		plugin := WasmVMQueryHandlerFn(func(child sdk.Context, _ sdk.AccAddress, _ vm.QueryRequest) ([]byte, error) {
+			meter := child.GasMeter()
+			limit = meter.Limit()
+			if meter.GasConsumed() != 0 {
+				t.Fatal("initial child gas")
+			}
+			meter.ConsumeGas(tc.cost, "plugin")
+			if tc.reject {
+				return nil, fmt.Errorf("rejected")
+			}
+			return []byte("ok"), nil
+		})
+		handler := NewQueryHandler(ctx, plugin, nil, types.NewDefaultWasmGasRegister())
+		status := runtimeFailure(func() {
+			if _, err := handler.Query(vm.QueryRequest{}, tc.vmLimit); (err != nil) != tc.reject {
+				t.Fatal("unexpected query result", err)
+			}
+		})
+		if cache.commits != 0 {
+			t.Fatal("subquery committed")
+		}
+		fmt.Fprintf(f, "%d\t%d\t%d\t%d\t%t\t%d\t%d\t%s\n", tc.outer, tc.prior, tc.vmLimit, tc.cost, tc.reject, limit, parent.GasConsumed(), status)
 	}
 }
