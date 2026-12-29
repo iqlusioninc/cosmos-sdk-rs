@@ -1,0 +1,166 @@
+//! Receive decisions made before a packet-forward keeper moves funds.
+
+use alloc::{format, string::String};
+use cosmos_sdk_json::decode::{check_valid, parse};
+
+use super::{ForwardMetadata, MemoRules, PacketForwardVersion, forward_field};
+use crate::{
+    IbcGo, IbcVersion,
+    host::{Identifier, IdentifierError},
+    transfer::MAX_MEMO_BYTES,
+};
+
+/// A packet-forward release and its linked IBC host. Both affect error
+/// acknowledgements, even when they accept the same identifiers.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Middleware {
+    rules: MemoRules,
+    host: IbcGo,
+    release: IbcVersion,
+}
+
+/// Decision made by the middleware before invoking the transfer handler.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Receive {
+    /// Delegate to the underlying transfer application.
+    NotForward,
+    /// Metadata error for the acknowledgement or the fork's error event.
+    Error(String),
+    /// Upstream dereferences a nil pointer. The host handles recovery.
+    NilForwardPanic,
+    /// Ready for the keeper. Marshaling the next memo can still fail.
+    Forward(ForwardMetadata),
+}
+
+/// First route validation failure in keeper order.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ValidationError {
+    /// Receiver must be nonempty.
+    EmptyReceiver,
+    /// The port failed 24-host validation.
+    Port(IdentifierError),
+    /// The channel failed 24-host validation.
+    Channel(IdentifierError),
+    /// The fork requires an embedded JSON document.
+    Next,
+}
+
+impl Middleware {
+    /// Resolve only combinations compared with the Go module graphs.
+    #[must_use]
+    pub const fn for_releases(middleware: PacketForwardVersion, ibc: IbcVersion) -> Option<Self> {
+        use IbcVersion::{CelestiaV8_7_2, CelestiaV8_7_3, UpstreamV8_8_0, UpstreamV10_7_0};
+        use PacketForwardVersion::{CelestiaV8_2_1, UpstreamV8_2_0, UpstreamV10_6_0};
+        let host = match (middleware, ibc) {
+            (UpstreamV8_2_0, CelestiaV8_7_2 | UpstreamV8_8_0)
+            | (CelestiaV8_2_1, CelestiaV8_7_3) => IbcGo::V8,
+            (UpstreamV10_6_0, UpstreamV10_7_0) => IbcGo::V10,
+            _ => return None,
+        };
+        Some(Self {
+            rules: MemoRules::for_release(middleware),
+            host,
+            release: ibc,
+        })
+    }
+
+    /// The memo rules of this keeper, also used on timeout.
+    #[must_use]
+    pub const fn rules(self) -> MemoRules {
+        self.rules
+    }
+
+    /// Validate the original Go bytes, including any embedded next memo.
+    ///
+    /// # Errors
+    /// Returns the first receiver, port, channel or next-hop error.
+    pub fn validate_route(
+        self,
+        receiver: &[u8],
+        port: &[u8],
+        channel: &[u8],
+        next: Option<&[u8]>,
+    ) -> Result<(), ValidationError> {
+        if receiver.is_empty() {
+            return Err(ValidationError::EmptyReceiver);
+        }
+        self.host
+            .validate_identifier(Identifier::Port, port)
+            .map_err(ValidationError::Port)?;
+        self.host
+            .validate_identifier(Identifier::Channel, channel)
+            .map_err(ValidationError::Channel)?;
+        if self.rules == MemoRules::Fork && next.is_some_and(|memo| check_valid(memo).is_err()) {
+            return Err(ValidationError::Next);
+        }
+        Ok(())
+    }
+
+    /// Render the original error using the application's string representation.
+    /// Go's wrapped host errors include a module cache source location.
+    #[must_use]
+    pub fn validation_message(self, error: ValidationError, port: &str, channel: &str) -> String {
+        let (id, reason) = match error {
+            ValidationError::EmptyReceiver => {
+                return "failed to validate metadata. receiver cannot be empty".into();
+            }
+            ValidationError::Next => return "failed to validate metadata: next is not JSON".into(),
+            ValidationError::Port(reason) => (port, reason),
+            ValidationError::Channel(reason) => (channel, reason),
+        };
+        let line = match reason {
+            IdentifierError::Blank => 41,
+            IdentifierError::Separator => 45,
+            IdentifierError::Length { .. } => 49,
+            IdentifierError::Character => 53,
+        };
+        let module = self.release.module().trim_start_matches("github.com/");
+        let tag = self.release.tag();
+        let message = reason.log(id);
+        format!(
+            "failed to validate metadata: {message}: invalid identifier [{module}@{tag}/modules/core/24-host/validate.go:{line}]"
+        )
+    }
+
+    /// Classify, decode and validate a memo. The fork checks length after
+    /// the exact-key map check and before the typed metadata pass.
+    #[must_use]
+    pub fn on_recv(self, source: &[u8]) -> Receive {
+        let Ok(root) = parse(source) else {
+            return Receive::NotForward;
+        };
+        if forward_field(&root).is_none() {
+            return Receive::NotForward;
+        }
+        if self.rules == MemoRules::Fork && source.len() > MAX_MEMO_BYTES {
+            return Receive::Error(format!(
+                "forward memo length {} exceeds {MAX_MEMO_BYTES} bytes",
+                source.len()
+            ));
+        }
+        let route = match self.rules.decode_metadata(&root, source) {
+            Err(error) => {
+                return Receive::Error(format!("error parsing forward metadata: {error}"));
+            }
+            Ok(None) => {
+                return match self.rules {
+                    MemoRules::Upstream => Receive::NilForwardPanic,
+                    MemoRules::Fork => Receive::Error("forward metadata is null".into()),
+                };
+            }
+            Ok(Some(route)) => route,
+        };
+        let next = route.next.as_ref().and_then(|memo| memo.as_deref().ok());
+        match self.validate_route(
+            route.receiver.as_bytes(),
+            route.port.as_bytes(),
+            route.channel.as_bytes(),
+            next,
+        ) {
+            Ok(()) => Receive::Forward(route),
+            Err(error) => {
+                Receive::Error(self.validation_message(error, &route.port, &route.channel))
+            }
+        }
+    }
+}

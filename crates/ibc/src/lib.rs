@@ -39,6 +39,7 @@ impl IbcGo {
             IbcVersion::CelestiaV6_3_0 => None,
             IbcVersion::UpstreamV8_7_0
             | IbcVersion::CelestiaV8_7_2
+            | IbcVersion::CelestiaV8_7_3
             | IbcVersion::UpstreamV8_8_0 => Some(Self::V8),
             IbcVersion::UpstreamV10_7_0 => Some(Self::V10),
         }
@@ -55,6 +56,7 @@ mod tests {
         for v in [
             IbcVersion::UpstreamV8_7_0,
             IbcVersion::CelestiaV8_7_2,
+            IbcVersion::CelestiaV8_7_3,
             IbcVersion::UpstreamV8_8_0,
         ] {
             assert_eq!(IbcGo::for_release(v), Some(IbcGo::V8));

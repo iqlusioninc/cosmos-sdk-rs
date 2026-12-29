@@ -1076,7 +1076,13 @@ then select `cosmos_sdk_ibc::forward::MemoRules::for_release`. The
 upstream v8.2.0 and v10.6.0 keepers remarshal the next field. The
 v8.2.1-celestia replacement keeps the original bytes or the unquoted
 string and checks numeric timeout bounds before conversion. Applications
-own the activation height and metadata validation. Use `forward_field`
+own the activation height. For a full receive decision, resolve
+`cosmos_sdk_ibc::forward::Middleware::for_releases` with the effective
+packet-forward and IBC versions. Its `on_recv` checks the memo and route
+before any funds move. The IBC host tag supplies the source location
+embedded in identifier errors. Unknown release pairs return `None`.
+
+Applications that need a narrower replay policy can use `forward_field`
 for the exact-key map check. Then call `MemoRules::decode_metadata`
 on the same parsed object and source bytes. This second pass folds
 field names, merges repeated objects and retains errors from marshaling
