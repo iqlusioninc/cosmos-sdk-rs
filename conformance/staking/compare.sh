@@ -73,6 +73,8 @@ for project in "${sdk_projects[@]}"; do
         test "$(wc -l <prerequisites.tsv)" -eq 9
         ./vectors delegations >delegations.tsv
         test "$(wc -l <delegations.tsv)" -eq 4
+        ./vectors validator-indexes >validator-indexes.tsv
+        test "$(wc -l <validator-indexes.tsv)" -eq 18
         ./vectors records >records.tsv
         test "$(wc -l <records.tsv)" -eq 4
         ./vectors redelegate >redelegate.tsv
@@ -158,6 +160,7 @@ for project in "${sdk_projects[@]}"; do
     cmp "$out/$project/queue-times.tsv" "$out/osmosis/queue-times.tsv"
     cmp "$out/$project/validator-queue.tsv" "$out/osmosis/validator-queue.tsv"
     cmp "$out/$project/cancel.tsv" "$out/osmosis/cancel.tsv"
+    cmp "$out/$project/validator-indexes.tsv" "$out/osmosis/validator-indexes.tsv"
     cmp "$out/$project/records.tsv" "$out/osmosis/records.tsv"
     cmp "$out/$project/self-delegation.tsv" "$out/osmosis/self-delegation.tsv"
     cmp "$out/$project/pools.tsv" "$out/osmosis/pools.tsv"
@@ -180,6 +183,7 @@ cmp "$out/osmosis/queue-times.tsv" crates/store/tests/fixtures/queue-times.tsv
 cmp "$out/osmosis/redelegate.tsv" crates/store/tests/fixtures/redelegate.tsv
 cmp "$out/gaia/redelegate.tsv" crates/store/tests/fixtures/redelegate-gaia.tsv
 cmp "$out/legacy/redelegate.tsv" crates/store/tests/fixtures/redelegate-legacy.tsv
+cmp "$out/osmosis/validator-indexes.tsv" crates/store/tests/fixtures/validator-indexes.tsv
 cmp "$out/osmosis/records.tsv" crates/store/tests/fixtures/staking-records.tsv
 cmp "$out/osmosis/prerequisites.tsv" crates/store/tests/fixtures/redelegation-checks.tsv
 cmp "$out/legacy/prerequisites.tsv" crates/store/tests/fixtures/redelegation-checks-legacy.tsv
