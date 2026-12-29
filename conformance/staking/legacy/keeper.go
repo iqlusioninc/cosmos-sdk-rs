@@ -10,9 +10,11 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	params "github.com/cosmos/cosmos-sdk/x/params/types"
 	slashing "github.com/cosmos/cosmos-sdk/x/slashing/keeper"
+	slashtypes "github.com/cosmos/cosmos-sdk/x/slashing/types"
 	"github.com/cosmos/cosmos-sdk/x/staking/keeper"
 	staking "github.com/cosmos/cosmos-sdk/x/staking/types"
 	"github.com/tendermint/tendermint/libs/log"
+	"reflect"
 	"time"
 )
 
@@ -449,4 +451,20 @@ func (m memory) signatures(st *penalties, pub *ed25519.PubKey, votes string) {
 			break
 		}
 	}
+}
+
+// The legacy subspace validates concrete values in ParamSetPairs order.
+func (m memory) checkSlashing(p slashtypes.Params) string {
+	for _, pair := range p.ParamSetPairs() {
+		if err := pair.ValidatorFn(reflect.ValueOf(pair.Value).Elem().Interface()); err != nil {
+			return err.Error()
+		}
+	}
+	ctx := sdk.Context{}.WithLogger(log.NewNopLogger()).WithMultiStore(stores{kv: m, transient: memory{data: make(map[string][]byte)}}).WithGasMeter(store.NewInfiniteGasMeter())
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	key := store.NewKVStoreKey("slashing")
+	ps := params.NewSubspace(cdc, codec.NewLegacyAmino(), key, store.NewTransientStoreKey("params"), "slashing")
+	k := slashing.NewKeeper(cdc, key, &penalties{}, ps)
+	k.SetParams(ctx, p)
+	return fmt.Sprint(k.MinSignedPerWindow(ctx))
 }

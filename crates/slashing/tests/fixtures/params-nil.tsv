@@ -1,0 +1,4 @@
+1	-	1	0	0	min signed per window cannot be nil: <nil>
+1	0	1	-	0	double sign slash fraction cannot be nil: <nil>
+1	0	1	0	-	downtime slash fraction cannot be nil: <nil>
+1	-	-1	-	-	min signed per window cannot be nil: <nil>

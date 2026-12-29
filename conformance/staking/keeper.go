@@ -7,6 +7,7 @@ import (
 	"fmt"
 	crypto "github.com/cosmos/cosmos-sdk/crypto/codec"
 	slashing "github.com/cosmos/cosmos-sdk/x/slashing/keeper"
+	slashtypes "github.com/cosmos/cosmos-sdk/x/slashing/types"
 	"time"
 
 	"cosmossdk.io/core/address"
@@ -483,4 +484,17 @@ func (m memory) signatures(st *penalties, pub *ed25519.PubKey, votes string) {
 			break
 		}
 	}
+}
+
+func (m memory) checkSlashing(p slashtypes.Params) string {
+	if err := p.Validate(); err != nil {
+		return err.Error()
+	}
+	ctx := sdk.Context{}.WithLogger(log.NewNopLogger()).WithGasMeter(meterstore.NewInfiniteGasMeter())
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	k := slashing.NewKeeper(cdc, codec.NewLegacyAmino(), m, &penalties{}, owner.String())
+	must(k.SetParams(ctx, p))
+	minimum, err := k.MinSignedPerWindow(ctx)
+	must(err)
+	return fmt.Sprint(minimum)
 }
