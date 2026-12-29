@@ -20,7 +20,9 @@ for project in "${sdk_projects[@]}"; do
         sed -n '31,42p' keeper.tsv >payouts.tsv
         sed -n '43,52p' keeper.tsv >commissions.tsv
         sed -n '53,54p' keeper.tsv >lookup.tsv
-        tail -n +55 keeper.tsv >accruals.tsv
+        sed -n '55,75p' keeper.tsv >accruals.tsv
+        tail -n +76 keeper.tsv >empty.tsv
+        test "$(wc -l <empty.tsv)" -eq 4
         test "$(wc -l <accruals.tsv)" -eq 21
         test "$(wc -l <lookup.tsv)" -eq 2
         test "$(wc -l <commissions.tsv)" -eq 10
@@ -31,7 +33,8 @@ for project in "${sdk_projects[@]}"; do
     cmp "$root/crates/coins/tests/fixtures/commissions.tsv" "$work/commissions.tsv"
     awk -v mod="$version" '{ print mod "\t" $0 }' "$work/lookup.tsv" >>"$lookup"
     cmp "$work/accruals.tsv" crates/coins/tests/fixtures/accruals.tsv
-    echo "$version produced 25 period changes, 5 reference changes, 12 withdrawals, 10 commission cases, 2 stake lookups and 21 delegation calculations"
+    cmp "$work/empty.tsv" crates/coins/tests/fixtures/empty-validator.tsv
+    echo "$version produced 4 empty validator cases, 25 period changes, 5 reference changes, 12 withdrawals, 10 commission cases, 2 stake lookups and 21 delegation calculations"
 done
 cmp "$lookup" crates/coins/tests/fixtures/withdrawal-lookup.tsv
 v=target/distribution-vectors

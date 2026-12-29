@@ -50,7 +50,17 @@ func prepare(t *trace, c example) func() (string, uint64, error) {
 	v := staking.Validator{OperatorAddress: op.String(), Tokens: math.NewInt(c.tokens)}
 	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
 	k := keeper.NewKeeper(cdc, recording{trace: t}, accounts{}, nil, validators{}, "fee_collector", "")
-	if err := k.SetValidatorCurrentRewards(ctx, op, distr.NewValidatorCurrentRewards(coins(c.rewards), c.period)); err != nil {
+	var rewards sdk.DecCoins
+	if c.rewards != "" {
+		rewards = coins(c.rewards)
+	}
+	if c.tokens == 0 {
+		initialPool := distr.FeePool{CommunityPool: coins("1.125")}
+		left := distr.ValidatorOutstandingRewards{Rewards: coins("9.875")}
+		check(k.FeePool.Set(ctx, initialPool))
+		check(k.SetValidatorOutstandingRewards(ctx, op, left))
+	}
+	if err := k.SetValidatorCurrentRewards(ctx, op, distr.NewValidatorCurrentRewards(rewards, c.period)); err != nil {
 		panic(err)
 	}
 	if c.refs == 0 && !c.acquire {
@@ -89,6 +99,13 @@ func prepare(t *trace, c example) func() (string, uint64, error) {
 		current, err := k.GetValidatorCurrentRewards(ctx, op)
 		if err != nil {
 			panic(err)
+		}
+		if c.tokens == 0 {
+			pool, err := k.FeePool.Get(ctx)
+			check(err)
+			left, err := k.GetValidatorOutstandingRewardsCoins(ctx, op)
+			check(err)
+			t.pool, t.outstanding = pool.CommunityPool.String(), left.String()
 		}
 		if len(current.Rewards) != 0 {
 			panic("unclaimed current rewards")

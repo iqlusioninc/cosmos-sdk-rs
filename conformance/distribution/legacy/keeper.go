@@ -49,7 +49,17 @@ func prepare(t *trace, c example) func() (string, uint64, error) {
 	key := store.NewKVStoreKey("distribution")
 	ps := types.NewSubspace(cdc, codec.NewLegacyAmino(), key, store.NewTransientStoreKey("transient"), "distribution")
 	k := keeper.NewKeeper(cdc, key, ps, accounts{}, nil, validators{}, "fee_collector")
-	k.SetValidatorCurrentRewards(ctx, op, distr.NewValidatorCurrentRewards(coins(c.rewards), c.period))
+	var rewards sdk.DecCoins
+	if c.rewards != "" {
+		rewards = coins(c.rewards)
+	}
+	if c.tokens == 0 {
+		initialPool := distr.FeePool{CommunityPool: coins("1.125")}
+		left := distr.ValidatorOutstandingRewards{Rewards: coins("9.875")}
+		k.SetFeePool(ctx, initialPool)
+		k.SetValidatorOutstandingRewards(ctx, op, left)
+	}
+	k.SetValidatorCurrentRewards(ctx, op, distr.NewValidatorCurrentRewards(rewards, c.period))
 	if c.refs == 0 && !c.acquire {
 		got := k.GetValidatorHistoricalRewards(ctx, op, c.period-1)
 		if got.ReferenceCount != 0 || len(got.CumulativeRewardRatio) != 0 {
@@ -75,6 +85,10 @@ func prepare(t *trace, c example) func() (string, uint64, error) {
 			panic("wrong initial reference count")
 		}
 		current := k.GetValidatorCurrentRewards(ctx, op)
+		if c.tokens == 0 {
+			t.pool = k.GetFeePool(ctx).CommunityPool.String()
+			t.outstanding = k.GetValidatorOutstandingRewardsCoins(ctx, op).String()
+		}
 		if len(current.Rewards) != 0 {
 			panic("unclaimed current rewards")
 		}

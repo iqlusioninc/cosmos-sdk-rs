@@ -161,6 +161,12 @@ adapter reserves the previous proposer's share as well. The application
 controls the payout interval, validator lookups, zero-power case,
 metered reads and the transfer of any remainder to the community pool.
 
+The `distribution::period_increase` function divides the current rewards
+by the validator's tokens, truncating each denomination separately. When
+the validator has no tokens left, the keeper credits the community pool
+and deducts the same decimals from outstanding rewards. Both writes
+precede the historical update, even for an empty reward list.
+
 The distribution keeper closes a validator's current period with
 `distribution::Period`. Celestia SDK v0.52.12 adds the new reward
 ratio before releasing the previous record and recovers a decimal
@@ -205,7 +211,8 @@ the validator. A fractional-only withdrawal still writes commission and
 outstanding rewards. A whole-coin payment resolves its destination after
 both writes. All ten SDK releases use this order.
 
-To reproduce 250 period transitions, 50 reference changes, 120 delegator
+To reproduce 250 period transitions, 40 zero-token closures, 50 reference
+changes, 120 delegator
 withdrawals, 100 validator withdrawals and 20 missing stake lookups,
 pass the Celestia conformance directory and the two application checkouts
 to the comparison script.
