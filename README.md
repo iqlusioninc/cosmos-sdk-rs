@@ -1076,7 +1076,11 @@ then select `cosmos_sdk_ibc::forward::MemoRules::for_release`. The
 upstream v8.2.0 and v10.6.0 keepers remarshal the next field. The
 v8.2.1-celestia replacement keeps the original bytes or the unquoted
 string and checks numeric timeout bounds before conversion. Applications
-own the activation height and metadata validation.
+own the activation height and metadata validation. Use `forward_field`
+for the exact-key map check. Then call `MemoRules::decode_metadata`
+on the same parsed object and source bytes. This second pass folds
+field names, merges repeated objects and retains errors from marshaling
+the next memo until the keeper actually needs it.
 
 The [packet-forward comparison](conformance/forward) checks all three middleware
 versions. The shared forward module derives the intermediate receiver, builds
