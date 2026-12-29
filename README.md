@@ -842,8 +842,12 @@ on all targets, including the out-of-range conversion at 2^64.
 For ICS-20, `IbcGo::V8.parse_denom` splits off
 port and channel pairs, preserving slashes in the base denomination.
 `IbcGo::V10` also recognizes client IDs such as `08-wasm-1369`.
-Both return slices of the input. Applications keep their own protobuf
-types, identifier validation, proof checks and packet handling.
+Both return slices of the input. Use `validate_transfer_denom` to check
+a packet and obtain its trace. The v8 keeper checks the last segment for
+a blank name, while v10 checks the entire parsed base. For example,
+`factory/alice/` fails the v8 check and passes the v10 check. The first
+invalid hop retains its host error and the release-specific context.
+The application supplies the SDK error codes and any local bank rules.
 
 Pass a validated decimal amount to `IbcGo::send_amount`. Ordinary sends
 keep that amount. For the unbounded spend limit, v8 reads the total bank

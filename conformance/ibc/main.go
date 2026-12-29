@@ -142,6 +142,10 @@ func revisionRows() {
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "denom-check" {
+		denomCheckRows()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "ack-codec" {
 		acknowledgementCodecRows()
 		return
@@ -542,5 +546,32 @@ func acknowledgementCodecRows() {
 	}
 	for _, message := range []string{"", "remote failure", "a<&>b", "\x00\n\"\\", "\u2028\u2029", "π", "bad\xffutf8"} {
 		write("error", []byte(message), channel.Acknowledgement{Response: &channel.Acknowledgement_Error{Error: message}})
+	}
+}
+
+// Validate packet denoms through the public packet entry point. The
+// other fields pass validation in both versions of the module.
+func denomCheckRows() {
+	denoms := append(traceInputs(),
+		"  ", "base/ ", "/factory/", "transfer/channel-4/factory/a/b/",
+		"transfer/channel-4/transfer/channel-5", "transfer/channel-4/transfer/channel-5/ ",
+		"transfer/channel-4/p/channel-5/base", "p/channel-4/base", "path!/channel-4/base",
+		"transfer/a-1/base", "transfer/a-1234567/base", "transfer/foo-1/coin",
+		"transfer/channel-1/transfer/08-wasm-1/coin", "transfer/09-localhost/",
+		"transfer/channel-1/transfer/a-1/coin", "transfer/channel-1/transfer/a-1/",
+		"transfer/channel-1//channel-9/coin", "x/channel-1/",
+		strings.Repeat("p", 128)+"/channel-1/coin",
+		strings.Repeat("p", 129)+"/channel-1/coin",
+		"\u00a0/channel-1/foo", "\u2003", "transfer/channel-7/\u2003", "denom/with/slashes/",
+	)
+	for _, raw := range denoms {
+		data := transfer.FungibleTokenPacketData{Denom: raw, Amount: "1", Sender: "s", Receiver: "r"}
+		err := data.ValidateBasic()
+		if err == nil {
+			fmt.Printf("%x\tok\t0\t-\n", raw)
+			continue
+		}
+		space, code, _ := errorsmod.ABCIInfo(err, false)
+		fmt.Printf("%x\t%s\t%d\t%x\n", raw, space, code, err.Error())
 	}
 }
