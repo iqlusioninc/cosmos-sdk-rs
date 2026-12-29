@@ -511,3 +511,16 @@ func tryEdit(v staking.Validator, msg staking.MsgEditValidator) (int, error) {
 	_, err := keeper.NewMsgServerImpl(*k).EditValidator(sdk.WrapSDKContext(ctx), &msg)
 	return reads, err
 }
+
+func tryCreate(v staking.Validator, msg staking.MsgCreateValidator) (int, error) {
+	if err := msg.ValidateBasic(); err != nil {
+		return 0, err
+	}
+	var reads int
+	k, ctx := commissionKeeper(&reads)
+	ctx = ctx.WithLogger(log.NewNopLogger())
+	k.SetValidator(ctx, v)
+	reads = 0
+	_, err := keeper.NewMsgServerImpl(*k).CreateValidator(sdk.WrapSDKContext(ctx), &msg)
+	return reads, err
+}

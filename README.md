@@ -435,6 +435,21 @@ empty edit before reading the operator. Pass `str::len` for UTF-8 or a
 function that returns the original wire byte length if the node escapes
 non-UTF-8 Go strings.
 
+### Validator creation
+
+After checking the operator address, pass the coin amount, key presence,
+description and wire fields to `ValidatorCreation::validate_basic`. The
+legacy application also checks the delegator address first. Pass `None`
+for an invalid coin. Keep an omitted numeric field empty so the SDK can
+distinguish it from an explicit zero.
+
+Call `check_commission` before looking up the owner. Celestia's v0.46
+keeper rereads the minimum when reporting a rate below the floor. Later
+Celestia releases also enforce a 25% or 60% ceiling. Gaia and Osmosis
+use the validator's own maximum and the standard 100% bound. The caller
+still checks key uniqueness, the bond denomination, description lengths
+and consensus key types, in that order.
+
 ### Validator edits
 
 `ValidatorEdit::validate_basic` reads the minimum self-delegation before

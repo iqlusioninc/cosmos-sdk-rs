@@ -1,0 +1,43 @@
+key	0.1	1	0.05	10	1	0	staking	39	empty validator public key
+key	-	-	-	0	-2	0	staking	39	empty validator public key
+denom	0.1	1	0.05	10	1	0	sdk	18	invalid delegation amount: invalid request
+denom	-	-	-	0	-2	0	sdk	18	invalid delegation amount: invalid request
+description	0.1	1	0.05	10	1	0	sdk	18	empty description: invalid request
+description	-	-	-	0	-2	0	sdk	18	invalid delegation amount: invalid request
+identity	0.1	1	0.05	10	1	1	staking	4	validator already exist for this operator address; must use new validator operator address
+identity	-	-	-	0	-2	0	sdk	18	invalid delegation amount: invalid request
+rates	-	-	-	10	1	0	sdk	18	empty commission: invalid request
+rates	0	-	-	10	1	0	panic	0	nil number
+rates	-	0	-	10	1	0	panic	0	nil number
+rates	0	0	-	10	1	0	panic	0	nil number
+rates	-	-0.01	-	10	1	0	staking	9	commission must be positive
+rates	-	1.01	-	10	1	0	staking	10	commission cannot be more than 100%
+rates	-0.01	1	-	10	1	0	staking	9	commission must be positive
+rates	1	0.9	-	10	1	0	staking	11	commission cannot be more than the max rate
+rates	0.1	0.4	-0.01	10	1	0	staking	13	commission change rate must be positive
+rates	0.1	0.4	0.41	10	1	0	staking	14	commission change rate cannot be more than the max rate
+rates	0	0	0	10	1	1	staking	40	cannot set validator commission to less than minimum rate of 0.040000000000000000: commission cannot be less than min rate
+rates	0.1	0.1	0.1	10	1	1	staking	4	validator already exist for this operator address; must use new validator operator address
+minimum	0.1	1	0	10	-2	0	panic	0	nil number
+minimum	0.01	1	0	10	-2	0	panic	0	nil number
+minimum	0.1	1	0	10	-1	0	sdk	18	minimum self delegation must be a positive integer: invalid request
+minimum	0.01	1	0	10	-1	0	sdk	18	minimum self delegation must be a positive integer: invalid request
+minimum	0.1	1	0	10	0	0	sdk	18	minimum self delegation must be a positive integer: invalid request
+minimum	0.01	1	0	10	0	0	sdk	18	minimum self delegation must be a positive integer: invalid request
+minimum	0.1	1	0	10	1	1	staking	4	validator already exist for this operator address; must use new validator operator address
+minimum	0.01	1	0	10	1	1	staking	40	cannot set validator commission to less than minimum rate of 0.040000000000000000: commission cannot be less than min rate
+minimum	0.1	1	0	10	10	1	staking	4	validator already exist for this operator address; must use new validator operator address
+minimum	0.01	1	0	10	10	1	staking	40	cannot set validator commission to less than minimum rate of 0.040000000000000000: commission cannot be less than min rate
+minimum	0.1	1	0	10	11	0	staking	16	validator's self delegation must be greater than their minimum self delegation
+minimum	0.01	1	0	10	11	0	staking	16	validator's self delegation must be greater than their minimum self delegation
+commission	0	1	0.05	10	1	1	staking	40	cannot set validator commission to less than minimum rate of 0.040000000000000000: commission cannot be less than min rate
+commission	0.039999999999999999	1	0.05	10	1	1	staking	40	cannot set validator commission to less than minimum rate of 0.040000000000000000: commission cannot be less than min rate
+commission	0.04	1	0.05	10	1	1	staking	4	validator already exist for this operator address; must use new validator operator address
+commission	0.25	1	0.05	10	1	1	staking	4	validator already exist for this operator address; must use new validator operator address
+commission	0.250000000000000001	1	0.05	10	1	1	staking	4	validator already exist for this operator address; must use new validator operator address
+commission	0.6	1	0.05	10	1	1	staking	4	validator already exist for this operator address; must use new validator operator address
+commission	0.600000000000000001	1	0.05	10	1	1	staking	11	cannot set validator commission rate to greater than maximum rate of 0.600000000000000000, proposed 1.000000000000000000: commission cannot be more than the max rate
+commission	1	1	0.05	10	1	1	staking	11	cannot set validator commission rate to greater than maximum rate of 0.600000000000000000, proposed 1.000000000000000000: commission cannot be more than the max rate
+commission	1.000000000000000001	1	0.05	10	1	0	staking	11	commission cannot be more than the max rate
+amount	0.1	1	0.01	-1	1	0	sdk	18	invalid delegation amount: invalid request
+description	-	-	-	10	0	0	sdk	18	empty description: invalid request

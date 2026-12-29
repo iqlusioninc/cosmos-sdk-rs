@@ -8,6 +8,7 @@ mod authorization;
 mod cancellation;
 mod commission;
 mod completion;
+mod creation;
 mod description;
 mod edit;
 mod pools;
@@ -25,6 +26,7 @@ pub use completion::{
     RemovalError, ValidatorCompletion, ValidatorQueue, ValidatorStep, check_removal,
 };
 use cosmos_sdk_math::{Int, LegacyDec, MathError, Result};
+pub use creation::{CreationError, InitialRates, ValidatorCreation};
 pub use description::{Description, DescriptionLength, KEEP_DESCRIPTION};
 pub use edit::{MinimumError, ValidatorEdit};
 pub use pools::{

@@ -9,11 +9,11 @@ mkdir -p "$out"
 for project in "${sdk_projects[@]}"; do
     work="$out/$project"
     sdk_module "$project" "$work" "$@"
-    cp "$root/conformance/staking/main.go" "$root/conformance/staking/entries.go" "$root/conformance/staking/powers.go" "$root/conformance/staking/signing.go" "$root/conformance/staking/descriptions.go" "$work/"
+    cp "$root/conformance/staking/main.go" "$root/conformance/staking/entries.go" "$root/conformance/staking/powers.go" "$root/conformance/staking/signing.go" "$root/conformance/staking/descriptions.go" "$root/conformance/staking/creation.go" "$work/"
     cp "$root/conformance/staking/$keeper" "$work/"
     (
         cd "$work"
-        go build -p 3 -mod=readonly -o vectors main.go keeper.go entries.go powers.go signing.go descriptions.go
+        go build -p 3 -mod=readonly -o vectors main.go keeper.go entries.go powers.go signing.go descriptions.go creation.go
         case "$project" in
             legacy|osmosis|gaia) ;;
             *)
@@ -23,6 +23,8 @@ for project in "${sdk_projects[@]}"; do
         esac
         ./vectors dequeue >dequeue.tsv
         test "$(wc -l <dequeue.tsv)" -eq 24
+        ./vectors creations >creations.tsv
+        test "$(wc -l <creations.tsv)" -eq 43
         ./vectors edits >edits.tsv
         test "$(wc -l <edits.tsv)" -eq 28
         ./vectors descriptions >descriptions.tsv
@@ -96,7 +98,7 @@ for project in "${sdk_projects[@]}"; do
         test "$(wc -l <unbond.tsv)" -eq 8
         test "$(wc -l <accounts.tsv)" -eq 80
     )
-    echo "$version produced 28 validator edits, 62 description edits, 52 unjail cases, 63 slashing parameter cases, 24 rank decisions, 24 validator queue deletions, 24 vote windows, 16 signing records, 14 validator selections, 9 power traces, 18 entry completions, 54 redelegation slashes, 18 final-share cases, 50 unbonding slashes, 24 validator slashes, 8 validator removals, 10 validator completions, 22 commission cases, 10 unbonding limit cases, 28 self-delegation cases, 18 queue bounds, 32 pool decisions, 4 delegation traces, 9 prerequisite cases, 4 record traces, 6 redelegation cases, 48 time parses, 50 authorization cases, 30 validator queue cases, 70 share issues, 80 redemptions, 8 unbonding traces, 18 cancellations, 9 history traces and 126 power conversions"
+    echo "$version produced 43 creation checks, 28 validator edits, 62 description edits, 52 unjail cases, 63 slashing parameter cases, 24 rank decisions, 24 validator queue deletions, 24 vote windows, 16 signing records, 14 validator selections, 9 power traces, 18 entry completions, 54 redelegation slashes, 18 final-share cases, 50 unbonding slashes, 24 validator slashes, 8 validator removals, 10 validator completions, 22 commission cases, 10 unbonding limit cases, 28 self-delegation cases, 18 queue bounds, 32 pool decisions, 4 delegation traces, 9 prerequisite cases, 4 record traces, 6 redelegation cases, 48 time parses, 50 authorization cases, 30 validator queue cases, 70 share issues, 80 redemptions, 8 unbonding traces, 18 cancellations, 9 history traces and 126 power conversions"
 done
 for project in "${sdk_projects[@]}"; do
     if [[ "$project" == osmosis ]]; then
@@ -112,6 +114,7 @@ for project in "${sdk_projects[@]}"; do
         *) exit 1 ;;
     esac
     cmp "$out/$project/edits.tsv" "crates/coins/tests/fixtures/$edit.tsv"
+    cmp "$out/$project/creations.tsv" "crates/coins/tests/fixtures/create${edit#edit}.tsv"
     cmp "$out/$project/descriptions.tsv" crates/coins/tests/fixtures/descriptions.tsv
     head -n 50 "$out/$project/unjail.tsv" | cmp - crates/coins/tests/fixtures/unjail.tsv
     if [[ "$project" == legacy ]]; then
