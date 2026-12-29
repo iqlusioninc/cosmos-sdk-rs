@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	crypto "github.com/cosmos/cosmos-sdk/crypto/codec"
+	slashing "github.com/cosmos/cosmos-sdk/x/slashing/keeper"
 	"time"
 
 	"cosmossdk.io/core/address"
@@ -423,4 +424,13 @@ func seedPower(k *keeper.Keeper, ctx sdk.Context, v staking.Validator, op sdk.Va
 	if prior >= 0 {
 		must(k.SetLastValidatorPower(ctx, op, prior))
 	}
+}
+
+func (m memory) bondSigningInfo(height int64, cons sdk.ConsAddress) {
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+
+	ctx := sdk.Context{}.WithBlockHeight(height)
+	k := slashing.NewKeeper(cdc, codec.NewLegacyAmino(), m, nil, owner.String())
+
+	must(k.Hooks().AfterValidatorBonded(ctx, cons, operator))
 }

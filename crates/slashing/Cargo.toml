@@ -14,3 +14,7 @@ workspace = true
 [dependencies]
 cosmos-sdk-store.workspace = true
 cosmos-sdk-version.workspace = true
+prost = { version = "0.13", default-features = false, features = ["derive"] }
+
+[dev-dependencies]
+prost-types = "0.13"

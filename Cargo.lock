@@ -374,6 +374,8 @@ version = "0.1.0"
 dependencies = [
  "cosmos-sdk-store",
  "cosmos-sdk-version",
+ "prost",
+ "prost-types",
 ]
 
 [[package]]
