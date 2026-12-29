@@ -27,8 +27,13 @@ type recording struct {
 }
 
 func (r recording) Get(key []byte) []byte { return r.get(key) }
-func (r recording) Set(key, value []byte) { r.set(key, value) }
-func (r recording) Delete(key []byte)     { r.remove(key) }
+func (r recording) Set(key, value []byte) {
+	if err := r.failWrite(key); err != nil {
+		panic(err)
+	}
+	r.set(key, value)
+}
+func (r recording) Delete(key []byte) { r.remove(key) }
 
 type stores struct {
 	store.MultiStore

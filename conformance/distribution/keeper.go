@@ -37,8 +37,14 @@ type recording struct {
 
 func (r recording) OpenKVStore(context.Context) store.KVStore { return r }
 func (r recording) Get(key []byte) ([]byte, error)            { return r.get(key), nil }
-func (r recording) Set(key, value []byte) error               { r.set(key, value); return nil }
-func (r recording) Delete(key []byte) error                   { r.remove(key); return nil }
+func (r recording) Set(key, value []byte) error {
+	if err := r.failWrite(key); err != nil {
+		return err
+	}
+	r.set(key, value)
+	return nil
+}
+func (r recording) Delete(key []byte) error { r.remove(key); return nil }
 
 func coins(value string) sdk.DecCoins {
 	return sdk.DecCoins{{Denom: "uatom", Amount: math.LegacyMustNewDecFromStr(value)}}

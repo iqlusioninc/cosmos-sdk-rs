@@ -11,6 +11,7 @@ mod lookup;
 mod payout;
 mod period;
 mod reference;
+mod slash;
 mod voters;
 
 pub use accrual::{AccrualError, DelegationRewards};
@@ -23,6 +24,7 @@ pub use lookup::{WithdrawalError, WithdrawalSource, withdrawal_source};
 pub use payout::{Payment, Settlement, Split, Trigger, Withdrawal, split_commission, withdrawal};
 pub use period::{Period, PeriodError, requires_history};
 pub use reference::{ReferenceError, acquire_reference, release_reference};
+pub use slash::{RetainError, SlashError, SlashKeeper, record_slash, slash_event_value};
 
 pub use voters::AllocationError;
 

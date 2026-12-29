@@ -317,6 +317,13 @@ to the comparison script.
 bash conformance/distribution/compare.sh ../celestia-rs/conformance ../osmosis ../gaia
 ```
 
+Staking calls `distribution::record_slash` before reducing a validator's
+stake. The hook closes the current reward period, retains a reference and
+writes the event at the current block height. Gaia propagates an error
+returned by the reference update. Osmosis and modern Celestia continue
+to the event write. A panic stops the hook on every release. Celestia
+v0.46 only has a panic path for this operation.
+
 When calculating a delegation's rewards, the keeper applies slashes in
 period order. The shared routines truncate the stake after each slash.
 A final stake that exceeds the current delegation by up to three decimal

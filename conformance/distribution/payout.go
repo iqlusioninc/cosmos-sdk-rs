@@ -201,3 +201,12 @@ func calculate(t *trace, c accrual) sdk.DecCoins {
 	check(err)
 	return result
 }
+
+func prepareSlash(t *trace, op sdk.ValAddress, height int64, fraction string) func() error {
+	st := stakingView{val: staking.Validator{OperatorAddress: op.String(), Tokens: math.NewInt(10)}}
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	ctx := sdk.Context{}.WithContext(context.Background()).WithBlockHeight(height).WithEventManager(sdk.NewEventManager()).WithLogger(log.NewNopLogger())
+	k := keeper.NewKeeper(cdc, recording{trace: t}, accounts{}, nil, st, "fee_collector", "")
+	check(k.Hooks().AfterValidatorCreated(ctx, op))
+	return func() error { return k.Hooks().BeforeValidatorSlashed(ctx, op, math.LegacyMustNewDecFromStr(fraction)) }
+}

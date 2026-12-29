@@ -198,3 +198,15 @@ func calculate(t *trace, c accrual) sdk.DecCoins {
 	t.periods = []string{}
 	return k.CalculateDelegationRewards(ctx, val, d, 6)
 }
+
+func prepareSlash(t *trace, op sdk.ValAddress, height int64, fraction string) func() error {
+	st := stakingView{val: staking.Validator{OperatorAddress: op.String(), Tokens: sdk.NewInt(10)}}
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	ctx := sdk.Context{}.WithBlockHeight(height).WithEventManager(sdk.NewEventManager()).WithLogger(log.NewNopLogger())
+	ctx = ctx.WithMultiStore(stores{kv: recording{trace: t}}).WithGasMeter(store.NewInfiniteGasMeter())
+	key := store.NewKVStoreKey("distribution")
+	ps := types.NewSubspace(cdc, codec.NewLegacyAmino(), key, store.NewTransientStoreKey("transient"), "distribution")
+	k := keeper.NewKeeper(cdc, key, ps, accounts{}, nil, st, "fee_collector")
+	check(k.Hooks().AfterValidatorCreated(ctx, op))
+	return func() error { return k.Hooks().BeforeValidatorSlashed(ctx, op, sdk.MustNewDecFromStr(fraction)) }
+}
