@@ -1,0 +1,10 @@
+9	0	2	7	ok
+9	0	9	0	ok
+9	0	10	9	spendable balance 9utest is smaller than 10utest: insufficient funds
+0	0	1	0	spendable balance 0utest is smaller than 1utest: insufficient funds
+9	4	4	5	ok
+9	4	5	4	ok
+9	4	6	9	spendable balance 5utest is smaller than 6utest: insufficient funds
+9	9	1	9	spendable balance 0utest is smaller than 1utest: insufficient funds
+9	10	1	9	locked amount exceeds account balance funds: 10utest > 9utest: insufficient funds
+0	5	1	0	locked amount exceeds account balance funds: 5utest > 0utest: insufficient funds

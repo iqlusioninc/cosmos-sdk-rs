@@ -5,11 +5,13 @@
 //! from the store key. Only stored balances allow a legacy Coin.
 
 mod authorization;
+mod debit;
 mod multisend;
 mod send;
 mod supply;
 
 pub use authorization::{RemainingLimit, SendDecision, SpendError};
+pub use debit::{DebitError, debit_unlocked};
 pub use multisend::{MultiSendStep, RecipientText, multi_send};
 pub use send::{SendStep, send_coins};
 pub use supply::{SupplyField, supply_of};
