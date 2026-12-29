@@ -39,3 +39,17 @@ application prefixes and sixteen input lengths. The newer SDKs also
 check the x/auth address codec. The four columns hold prefix, length,
 raw encoding and account text. A dash marks the empty string. The
 Rust comparison also checks which lengths the default verifier accepts.
+
+## Printable account errors
+
+The default SDK verifier wraps address length errors with a source
+location. Go's `%v` includes it while `err.Error()` omits it. The
+[frame generator](frames/main.go) calls the Go account decoder for
+each of the eleven SDK releases. The [auth codec](frames/codec/main.go)
+also checks the wrapper location for a prefix mismatch on SDKs that
+include that codec. Run from the workspace root with the
+[recorded v12 application](../upgrade) as the fourth checkout.
+
+```sh
+bash conformance/address/frames/compare.sh ../celestia-rs/conformance ../osmosis ../gaia ../celestia-app
+```

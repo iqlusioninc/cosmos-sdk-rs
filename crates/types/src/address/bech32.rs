@@ -9,6 +9,7 @@ use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 use core::fmt;
+use cosmos_sdk_version::{CelestiaSdk, SdkVersion};
 
 /// Largest address accepted by the SDK default verifier, in bytes.
 pub const MAX_ADDRESS_LEN: usize = u8::MAX as usize;
@@ -50,6 +51,30 @@ pub enum Error {
 }
 
 impl Error {
+    /// The Go `%v` diagnostic for [`Codec::Sdk`] or [`Codec::Auth`].
+    /// The two codecs share the default SDK length verifier. The auth
+    /// codec also wraps a prefix mismatch. Use [`Self::detail`] for
+    /// the ABCI constructor instead.
+    #[must_use]
+    pub fn sdk_diagnostic(&self, sdk: SdkVersion) -> String {
+        let empty_line = match sdk {
+            SdkVersion::Celestia(CelestiaSdk::V0_46) => 171,
+            SdkVersion::Celestia(CelestiaSdk::V0_53_11) => 174,
+            _ => 173,
+        };
+        let (file, line) = match self {
+            Self::Empty => ("types/address.go", empty_line),
+            Self::TooLong(_) => ("types/address.go", empty_line + 4),
+            Self::Logic(_) if sdk != SdkVersion::Celestia(CelestiaSdk::V0_46) => {
+                ("codec/address/bech32_codec.go", 37)
+            }
+            Self::Undefined(_) | Self::Logic(_) => return self.to_string(),
+        };
+        let module = sdk.module().trim_start_matches("github.com/");
+        let tag = sdk.tag();
+        format!("{self} [{module}@{tag}/{file}:{line}]")
+    }
+
     /// Detail passed to the SDK error constructor, without the registered suffix.
     #[must_use]
     pub fn detail(&self) -> Cow<'_, str> {

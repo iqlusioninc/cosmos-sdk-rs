@@ -1160,7 +1160,10 @@ The Bech32 decoders in `cosmos_sdk_types::address::bech32` take raw
 bytes and a per-call prefix. `Codec::Sdk("osmo")` and
 `Codec::Auth("cosmos")` use the default SDK length check of 1 to 255
 decoded bytes. They preserve the two different error categories for a
-prefix mismatch. Applications with a custom verifier can use
+prefix mismatch. For Go's `%v` output, `Error::sdk_diagnostic` selects
+the SDK module and source line for length errors and auth prefix errors.
+Plain error strings keep their existing meaning.
+Applications with a custom verifier can use
 `decode_and_convert` and check the returned prefix and bytes. The SDK
 accepts encoded strings up to 1,023 bytes. `decode_to_base256` follows
 btcutil's 90-byte limit and returns its original errors. See the

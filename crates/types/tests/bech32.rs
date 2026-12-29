@@ -74,3 +74,68 @@ fn independent_prefixes_and_error_categories() -> Result<(), Error> {
     }
     Ok(())
 }
+
+#[test]
+fn default_account_errors_match_the_executing_sdk() -> Result<(), Box<dyn std::error::Error>> {
+    use cosmos_sdk_types::address::bech32::convert_and_encode;
+    use cosmos_sdk_version::SdkVersion;
+
+    let mut seen = Vec::new();
+    for row in include_str!("fixtures/address-frames.tsv").lines() {
+        let (name, data) = row.split_once('\t').ok_or(row)?;
+        let (module, tag) = name.split_once('@').ok_or(row)?;
+        let sdk = SdkVersion::from_module(module, tag).ok_or(name)?;
+        let (size, expected) = data.split_once('\t').ok_or(row)?;
+        let size = size.parse::<usize>()?;
+        let text = convert_and_encode("cosmos", &vec![1; size]).map_err(|err| err.to_string())?;
+        let error = Codec::Sdk("cosmos")
+            .decode(text.as_bytes())
+            .err()
+            .ok_or("decoded invalid length")?;
+        assert_eq!(error.sdk_diagnostic(sdk), expected, "{name}");
+        assert_eq!(error.to_string(), expected.split_once(" [").ok_or(row)?.0);
+        assert!(!seen.contains(&(sdk, size)));
+        seen.push((sdk, size));
+    }
+    for &sdk in SdkVersion::SUPPORTED {
+        assert!(seen.contains(&(sdk, 0)));
+        assert!(seen.contains(&(sdk, 256)));
+        let plain = Codec::Sdk("cosmos")
+            .decode(b"")
+            .err()
+            .ok_or("decoded empty input")?;
+        assert_eq!(plain.sdk_diagnostic(sdk), plain.to_string());
+    }
+    assert_eq!(seen.len(), SdkVersion::SUPPORTED.len() * 2);
+    Ok(())
+}
+
+#[test]
+fn auth_codec_verification_sites_match_go() -> Result<(), Box<dyn std::error::Error>> {
+    use cosmos_sdk_types::address::bech32::convert_and_encode;
+    use cosmos_sdk_version::{CelestiaSdk, SdkVersion};
+
+    let cases = include_str!("fixtures/address-codec-frames.tsv");
+    let mut checked = 0;
+    for &sdk in SdkVersion::SUPPORTED {
+        if sdk == SdkVersion::Celestia(CelestiaSdk::V0_46) {
+            continue;
+        }
+        for (prefix, size) in [("other", 20), ("cosmos", 0), ("cosmos", 256)] {
+            let text = convert_and_encode(prefix, &vec![1; size]).map_err(|e| e.to_string())?;
+            let error = Codec::Auth("cosmos")
+                .decode(text.as_bytes())
+                .err()
+                .ok_or("accepted invalid account")?;
+            let label = format!("{}@{}\t{prefix}\t{size}\t", sdk.module(), sdk.tag());
+            let expected = cases
+                .lines()
+                .find_map(|line| line.strip_prefix(&label))
+                .ok_or_else(|| label.clone())?;
+            assert_eq!(error.sdk_diagnostic(sdk), expected, "{label}");
+            checked += 1;
+        }
+    }
+    assert_eq!(checked, cases.lines().count());
+    Ok(())
+}
