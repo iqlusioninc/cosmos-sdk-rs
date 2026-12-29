@@ -527,3 +527,14 @@ func tryUnjail(v staking.Validator, d staking.Delegation, delegated, exists bool
 	}
 	return err
 }
+
+func tryEdit(v staking.Validator, msg staking.MsgEditValidator) (int, error) {
+	var reads int
+	k, ctx := commissionKeeper(&reads)
+	ctx = ctx.WithLogger(log.NewNopLogger()).WithGasMeter(meterstore.NewInfiniteGasMeter())
+	v.Commission.UpdateTime = ctx.BlockTime().Add(-24 * time.Hour)
+	must(k.SetValidator(ctx, v))
+	reads = 0
+	_, err := keeper.NewMsgServerImpl(k).EditValidator(ctx, &msg)
+	return reads, err
+}
