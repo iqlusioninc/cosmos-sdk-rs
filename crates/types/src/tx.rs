@@ -1,7 +1,10 @@
-//! Transaction expiry and memo rules from x/auth/ante/basic.go.
+//! Transaction wrapper, expiry and memo rules from x/auth.
 //!
 //! The caller supplies the execution phase. The initial block's `CheckTx`
 //! validates against that block, before the first commit advances the tip.
+
+mod basic;
+pub use basic::{BasicError, Fee, FeeAmount, MAX_GAS_WANTED, validate_basic};
 
 use core::fmt;
 use cosmos_sdk_version::{CelestiaSdk, SdkVersion};
