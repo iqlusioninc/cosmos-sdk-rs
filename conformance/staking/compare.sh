@@ -23,6 +23,8 @@ for project in "${sdk_projects[@]}"; do
         esac
         ./vectors unbonding-slashes >unbonding-slashes.tsv
         test "$(wc -l <unbonding-slashes.tsv)" -eq 50
+        ./vectors redelegation-slashes >redelegation-slashes.tsv
+        test "$(wc -l <redelegation-slashes.tsv)" -eq 54
         ./vectors last-share >last-share.tsv
         test "$(wc -l <last-share.tsv)" -eq 18
         ./vectors slashes >slashes.tsv
@@ -68,12 +70,13 @@ for project in "${sdk_projects[@]}"; do
         test "$(wc -l <unbond.tsv)" -eq 8
         test "$(wc -l <accounts.tsv)" -eq 80
     )
-    echo "$version produced 18 final-share cases, 50 unbonding slashes, 24 validator slashes, 8 validator removals, 10 validator completions, 22 commission cases, 10 unbonding limit cases, 28 self-delegation cases, 18 queue bounds, 32 pool decisions, 4 delegation traces, 9 prerequisite cases, 4 record traces, 6 redelegation cases, 48 time parses, 50 authorization cases, 30 validator queue cases, 70 share issues, 80 redemptions, 8 unbonding traces, 18 cancellations, 9 history traces and 126 power conversions"
+    echo "$version produced 54 redelegation slashes, 18 final-share cases, 50 unbonding slashes, 24 validator slashes, 8 validator removals, 10 validator completions, 22 commission cases, 10 unbonding limit cases, 28 self-delegation cases, 18 queue bounds, 32 pool decisions, 4 delegation traces, 9 prerequisite cases, 4 record traces, 6 redelegation cases, 48 time parses, 50 authorization cases, 30 validator queue cases, 70 share issues, 80 redemptions, 8 unbonding traces, 18 cancellations, 9 history traces and 126 power conversions"
 done
 for project in "${sdk_projects[@]}"; do
     cmp "$out/$project/last-share.tsv" "$out/osmosis/last-share.tsv"
     cmp "$out/$project/removals.tsv" "$out/osmosis/removals.tsv"
     if [[ $project != legacy ]]; then
+        cmp "$out/$project/redelegation-slashes.tsv" "$out/osmosis/redelegation-slashes.tsv"
         cmp "$out/$project/unbonding-slashes.tsv" "$out/osmosis/unbonding-slashes.tsv"
         cmp "$out/$project/slashes.tsv" "$out/osmosis/slashes.tsv"
         cmp "$out/$project/completions.tsv" "$out/osmosis/completions.tsv"
@@ -137,3 +140,5 @@ cmp "$out/osmosis/slashes.tsv" crates/coins/tests/fixtures/validator-slash.tsv
 cmp "$out/legacy/slashes.tsv" crates/coins/tests/fixtures/validator-slash-legacy.tsv
 cmp "$out/osmosis/unbonding-slashes.tsv" crates/coins/tests/fixtures/unbonding-slash.tsv
 cmp "$out/legacy/unbonding-slashes.tsv" crates/coins/tests/fixtures/unbonding-slash-legacy.tsv
+cmp "$out/osmosis/redelegation-slashes.tsv" crates/coins/tests/fixtures/redelegation-slash.tsv
+cmp "$out/legacy/redelegation-slashes.tsv" crates/coins/tests/fixtures/redelegation-slash-legacy.tsv

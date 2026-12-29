@@ -59,9 +59,7 @@ pub fn validator_slash(
 /// unbonding pool still holds after previous slashes.
 #[derive(Debug)]
 pub struct UnbondingSlash<'a> {
-    sdk: SdkVersion,
-    infraction_height: i64,
-    now_ns: i128,
+    window: SlashWindow,
     factor: &'a LegacyDec,
     assessed: Int,
     burned: Int,
@@ -77,9 +75,7 @@ impl<'a> UnbondingSlash<'a> {
         factor: &'a LegacyDec,
     ) -> Self {
         Self {
-            sdk,
-            infraction_height,
-            now_ns,
+            window: SlashWindow::new(sdk, infraction_height, now_ns),
             factor,
             assessed: Int::zero(),
             burned: Int::zero(),
@@ -94,11 +90,10 @@ impl<'a> UnbondingSlash<'a> {
     /// Returns the first arithmetic error in the keeper's order. Discard
     /// the operation on any error, including a failure to write a record.
     pub fn apply(&mut self, entry: UnbondingEntry<'_>, on_hold: bool) -> Result<Option<Int>> {
-        if entry.creation_height < self.infraction_height {
-            return Ok(None);
-        }
-        let held = on_hold && self.sdk != SdkVersion::Celestia(CelestiaSdk::V0_46);
-        if entry.completion_ns <= self.now_ns && !held {
+        if !self
+            .window
+            .eligible(entry.creation_height, entry.completion_ns, on_hold)
+        {
             return Ok(None);
         }
         let amount = self
@@ -124,5 +119,33 @@ impl<'a> UnbondingSlash<'a> {
     #[must_use]
     pub fn burned(&self) -> &Int {
         &self.burned
+    }
+}
+
+// Redelegations and pending withdrawals have the same eligibility
+// boundary, including the legacy keeper's lack of unbonding holds.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct SlashWindow {
+    sdk: SdkVersion,
+    infraction_height: i64,
+    now_ns: i128,
+}
+
+impl SlashWindow {
+    pub(super) fn new(sdk: SdkVersion, infraction_height: i64, now_ns: i128) -> Self {
+        Self {
+            sdk,
+            infraction_height,
+            now_ns,
+        }
+    }
+
+    pub(super) fn legacy(self) -> bool {
+        self.sdk == SdkVersion::Celestia(CelestiaSdk::V0_46)
+    }
+
+    pub(super) fn eligible(self, height: i64, completion: i128, on_hold: bool) -> bool {
+        height >= self.infraction_height
+            && (completion > self.now_ns || (on_hold && !self.legacy()))
     }
 }

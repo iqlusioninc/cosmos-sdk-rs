@@ -351,6 +351,17 @@ Burn only `burned()` from the not-bonded pool. Mature entries on hold
 remain eligible after v0.46. The comparison records the delegation after
 every write for 50 cases per keeper, including exact completion times.
 
+For a redelegation, use `RedelegationSlash::assess` once per entry.
+If `check_unbonding()` is true, read pending withdrawals again for each
+eligible entry and persist each debit in order. A partial debit leaves
+the original share calculation intact. The v0.46 keeper skips the scan
+and can still unbond shares when the token assessment rounds to zero.
+
+Cap the shares at the current delegation and run the unbond hooks. Pass
+the resulting validator status and actual payout to `record_unbond`.
+The 54 cases per keeper check both burn amounts, their order, the
+intermediate writes and the destination's final tokens and shares.
+
 ### Validator commission
 
 Use `cosmos_sdk_coins::staking::CommissionRates` to validate the initial

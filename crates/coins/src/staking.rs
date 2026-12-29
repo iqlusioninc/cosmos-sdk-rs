@@ -9,6 +9,7 @@ mod cancellation;
 mod commission;
 mod completion;
 mod pools;
+mod redelegation;
 mod slash;
 
 pub use authorization::{StakeLimitError, StakeUpdate, ValidatorPolicy};
@@ -24,6 +25,9 @@ pub use pools::{
     delegation_transfer,
 };
 
+pub use redelegation::{
+    BurnError, RedelegationDebit, RedelegationEntry, RedelegationSlash, RedelegationTotals,
+};
 pub use slash::{UnbondingSlash, ValidatorSlash, validator_slash};
 
 /// Default number of base token units per consensus power unit.

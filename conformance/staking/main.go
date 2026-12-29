@@ -156,6 +156,10 @@ func validatorQueue() {
 	}
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "redelegation-slashes" {
+		redelegationSlashes()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "last-share" {
 		lastShare()
 		return
@@ -1071,6 +1075,59 @@ func lastShare() {
 					panic("wrong remaining shares")
 				}
 				fmt.Printf("%d\t%t\t%s\t%t\n", phase, jailed, amount, !found)
+			}
+		}
+	}
+}
+
+// The modern keeper first charges the destination's pending withdrawals.
+// It may still unbond all calculated shares after a partial debit.
+type redelegationTrace struct {
+	staking.BankKeeper
+	writes, burns []string
+}
+
+func (t *redelegationTrace) BurnCoins(_ bankContext, pool string, coins sdk.Coins) error {
+	if len(coins) != 1 || coins[0].Denom != staking.DefaultParams().BondDenom {
+		panic("unexpected redelegation burn")
+	}
+	t.burns = append(t.burns, pool+":"+coins[0].Amount.String())
+	return nil
+}
+
+func redelegationSlashes() {
+	for _, phase := range []staking.BondStatus{staking.Bonded, staking.Unbonding, staking.Unbonded} {
+		for _, held := range []bool{false, true} {
+			for _, q := range []struct {
+				height            int64
+				delegated, factor string
+			}{
+				{6, "12", "0"}, {6, "12", "0.01"}, {6, "12", "0.333333333333333333"}, {6, "12", "0.5"},
+				{7, "12", "0.7"}, {8, "12", "1"}, {9, "12", "1"}, {6, "1.5", "1"}, {6, "0", "1"},
+			} {
+				t := new(redelegationTrace)
+				dst := makeValidator(val, phase)
+				dst.Tokens = number(23)
+				dst.DelegatorShares = decimal("20")
+				d := staking.Delegation{DelegatorAddress: owner.String(), ValidatorAddress: val.String(), Shares: decimal(q.delegated)}
+				r := staking.Redelegation{
+					DelegatorAddress: owner.String(), ValidatorSrcAddress: operator.String(), ValidatorDstAddress: val.String(),
+					Entries: []staking.RedelegationEntry{
+						{CreationHeight: 6, CompletionTime: deadline(5), InitialBalance: number(10), SharesDst: decimal("4")},
+						{CreationHeight: 7, CompletionTime: deadline(6), InitialBalance: number(13), SharesDst: decimal("7.5")},
+						{CreationHeight: 8, CompletionTime: deadline(7), InitialBalance: number(1), SharesDst: decimal("0.5")},
+					},
+				}
+				u := staking.UnbondingDelegation{
+					DelegatorAddress: owner.String(), ValidatorAddress: val.String(),
+					Entries: []staking.UnbondingDelegationEntry{
+						{CreationHeight: 6, CompletionTime: deadline(6), InitialBalance: number(6), Balance: number(3)},
+						{CreationHeight: 7, CompletionTime: deadline(5), InitialBalance: number(2), Balance: number(2)},
+						{CreationHeight: 8, CompletionTime: deadline(7), InitialBalance: number(3), Balance: number(1)},
+					},
+				}
+				assessed, after := applyRedelegationSlash(t, dst, d, r, u, q.height, decimal(q.factor), held)
+				fmt.Printf("%d\t%t\t%d\t%s\t%s\t%s\t%s\t%s\t[%s]\t[%s]\n", phase, held, q.height, q.delegated, q.factor, assessed, after.Tokens.String(), after.DelegatorShares.String(), strings.Join(t.writes, ";"), strings.Join(t.burns, ";"))
 			}
 		}
 	}
