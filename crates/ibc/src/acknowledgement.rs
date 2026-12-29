@@ -1,6 +1,9 @@
 //! Classic ICS-04 acknowledgements. Commit these exact bytes, including
 //! the JSON escaping and standard padded base64 used by ibc-go.
 
+mod decode;
+pub use decode::{DecodedResponse, decode_json};
+
 use crate::IbcGo;
 use alloc::{format, string::String, vec::Vec};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
