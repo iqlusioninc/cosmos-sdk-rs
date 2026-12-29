@@ -53,6 +53,7 @@ for project in celestia osmosis gaia; do
         cmp "$root/crates/ibc/tests/amount-v$version.tsv" amount.tsv
     )
     (cd "$work" && go build -p 4 -mod=readonly -o vectors main.go receive.go history.go delay.go delay_client.go &&
+        ./vectors basic >basic.tsv &&
         ./vectors acknowledgements >acknowledgements.tsv &&
         ./vectors heights >heights.tsv &&
         ./vectors blocks >blocks.tsv &&
@@ -70,6 +71,7 @@ for project in celestia osmosis gaia; do
     test "$(wc -l <"$work/acknowledgements.tsv")" -eq 27
     cmp "$root/crates/ibc/tests/acknowledgements-v$version.tsv" "$work/acknowledgements.tsv"
     test "$(wc -l <"$work/traces.tsv")" -eq 49
+    test "$(wc -l <"$work/basic.tsv")" -eq 20
     test "$(wc -l <"$work/packets.tsv")" -eq 44
     test "$(wc -l <"$work/destinations.tsv")" -eq 66
     cmp "$root/crates/ibc/tests/destinations.tsv" "$work/destinations.tsv"
@@ -81,6 +83,7 @@ for project in celestia osmosis gaia; do
     prefix=02
     if [[ $version == 10 ]]; then prefix=03; fi
     test "$(cat "$work/prefix.txt")" = "$prefix"
+    cmp "$root/crates/ibc/tests/basic-v$version.tsv" "$work/basic.tsv"
     cmp "$root/crates/ibc/tests/packets-v$version.tsv" "$work/packets.tsv"
     cmp "$root/crates/ibc/tests/traces-v$version.tsv" "$work/traces.tsv"
     test "$(wc -l <"$work/vectors.tsv")" -eq 120

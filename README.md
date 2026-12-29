@@ -755,6 +755,13 @@ proof heights.
 
 ## Classic IBC
 
+`IbcGo::validate_packet` checks classic packet identifiers, sequence,
+timeout and data length in keeper order. Pass the original identifier
+bytes in `packet::BasicPacket`. Host failures retain the bytes and
+the field name for the chain's error format. Only ibc-go v10 applies
+the 262,144-byte data limit here. A timeout with a nonzero revision
+and zero height still counts as present in both versions.
+
 `cosmos-sdk-ibc` builds ICS-24 store paths and ICS-07 iteration keys,
 parses and orders ICS-02 heights by revision then block number and computes classic ICS-04
 commitments and timeouts. The Tendermint helpers compare a verified header's

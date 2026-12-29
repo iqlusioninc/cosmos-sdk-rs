@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	transfer "github.com/cosmos/ibc-go/v8/modules/apps/transfer/types"
@@ -92,6 +93,10 @@ func heightRows() {
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "basic" {
+		packetBasicRows()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "acknowledgements" {
 		acknowledgementRows()
 		return
@@ -363,4 +368,57 @@ func acknowledgementRows() {
 		ack := channel.Acknowledgement{Response: &channel.Acknowledgement_Error{Error: message}}
 		fmt.Printf("text\t%x\t0\t%x\n", message, ack.Acknowledgement())
 	}
+}
+
+// Check classic Packet.ValidateBasic in the exact ibc-go module selected
+// by the application. Keep invalid fields together to check error order.
+func packetBasicRows() {
+	standard := channel.Packet{
+		Sequence: 1, SourcePort: "transfer", DestinationPort: "wasm.remote",
+		SourceChannel: "channel-0", DestinationChannel: "channel-13",
+		TimeoutHeight: client.NewHeight(1, 3),
+		Data:          []byte{1},
+	}
+	emit := func(p channel.Packet) {
+		err := p.ValidateBasic()
+		outcome := "ok"
+		if err != nil {
+			ns, code, _ := errorsmod.ABCIInfo(err, false)
+			outcome = fmt.Sprintf("%s/%d:%s", ns, code, err)
+		}
+		fmt.Printf("%x\t%x\t%x\t%x\t%d\t%d\t%d\t%d\t%d\t%s\n",
+			p.SourcePort, p.DestinationPort, p.SourceChannel, p.DestinationChannel, p.Sequence,
+			p.TimeoutHeight.RevisionNumber, p.TimeoutHeight.RevisionHeight, p.TimeoutTimestamp, len(p.Data), outcome)
+	}
+	for _, size := range []int{0, 1, 262143, 262144, 262145} {
+		p := standard
+		p.Data = make([]byte, size)
+		emit(p)
+		p.TimeoutHeight = client.Height{}
+		p.TimeoutTimestamp = math.MaxUint64
+		emit(p)
+	}
+	p := standard
+	p.TimeoutHeight = client.NewHeight(9, 0)
+	emit(p)
+	p.TimeoutHeight = client.Height{}
+	emit(p)
+	p.Data = nil
+	emit(p)
+	p.Sequence = 0
+	emit(p)
+	p.DestinationChannel = "channel/x"
+	emit(p)
+	p.SourceChannel = "a"
+	emit(p)
+	p.DestinationPort = ""
+	emit(p)
+	p.SourcePort = "bad%"
+	emit(p)
+	p = standard
+	p.SourcePort = strings.Repeat("x", 129)
+	emit(p)
+	p = standard
+	p.DestinationChannel = "channel-!1"
+	emit(p)
 }
