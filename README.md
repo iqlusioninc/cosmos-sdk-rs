@@ -525,6 +525,12 @@ serialized primary and each empty index in keeper order. Use `into_keys`
 to delete them in that same order. The caller handles the operation ID,
 completion queue and application hooks separately.
 
+Use `staking::ValidatorIndex::prefix` with a length-prefixed operator to
+scan withdrawals, outgoing redelegations or incoming redelegations in store
+order. Its `primary` method recovers the full record key from each index
+key. The final address extends to the end of the key, as in the Go keeper.
+A missing primary or invalid index must stop replay.
+
 ### Completing validator unbonding
 
 For each mature entry, check the validator status and use

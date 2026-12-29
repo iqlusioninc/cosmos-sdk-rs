@@ -164,6 +164,10 @@ func validatorQueue() {
 	}
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "validator-indexes" {
+		validatorIndexRows()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "creations" {
 		creationCases()
 		return
@@ -1301,4 +1305,23 @@ func editCases() {
 	emit("nonpositive", desc, "1.1", 0)
 	emit("minimum", desc, "0.01", 1)
 	emit("maximum", desc, "0.7", 101)
+}
+
+// The keeper iterates a validator prefix, then rebuilds each primary key
+// from the empty secondary entry. Use asymmetric lengths to expose swaps.
+func validatorIndexRows() {
+	for _, lengths := range [][3]int{{20, 20, 20}, {32, 20, 20}, {20, 32, 20}, {32, 20, 32}, {1, 2, 3}, {33, 32, 21}} {
+		del := sdk.AccAddress(bytes.Repeat([]byte{1}, lengths[0]))
+		src := sdk.ValAddress(bytes.Repeat([]byte{2}, lengths[1]))
+		dst := sdk.ValAddress(bytes.Repeat([]byte{3}, lengths[2]))
+		emit := func(name string, prefix, index, primary []byte, reverse func([]byte) []byte) {
+			if !bytes.HasPrefix(index, prefix) || !bytes.Equal(primary, reverse(index)) {
+				panic("validator index did not resolve to its primary")
+			}
+			fmt.Printf("%s\t%x\t%x\t%x\n", name, prefix, index, reverse(index))
+		}
+		emit("unbonding", staking.GetUBDsByValIndexKey(src), staking.GetUBDByValIndexKey(del, src), staking.GetUBDKey(del, src), staking.GetUBDKeyFromValIndexKey)
+		emit("outgoing", staking.GetREDsFromValSrcIndexKey(src), staking.GetREDByValSrcIndexKey(del, src, dst), staking.GetREDKey(del, src, dst), staking.GetREDKeyFromValSrcIndexKey)
+		emit("incoming", staking.GetREDsToValDstIndexKey(dst), staking.GetREDByValDstIndexKey(del, src, dst), staking.GetREDKey(del, src, dst), staking.GetREDKeyFromValDstIndexKey)
+	}
 }

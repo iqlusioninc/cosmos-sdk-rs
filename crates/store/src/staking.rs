@@ -1,8 +1,10 @@
 //! Staking keys shared by vote and reward processing. An address field
 //! includes its SDK length byte. A raw address omits that byte.
 
+mod index;
 mod redelegate;
 
+pub use index::ValidatorIndex;
 pub use redelegate::{
     RedelegationCheck, RedelegationError, RedelegationSource, RedelegationTiming,
     check_redelegation, redelegation_timing,
