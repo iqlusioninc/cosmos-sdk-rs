@@ -801,6 +801,12 @@ period has elapsed, including at the deadline, remove its records in
 those keys. The [Go traces](crates/ibc/tests/pruning.tsv) cover both
 a duplicate of the removed state and an update at a later height.
 
+After decoding, use `acknowledgement::Response::marshal_json` for the
+transfer module's comparison with the original bytes. The channel uses
+`Response::acknowledgement` with its ibc-go version. Keep nil results,
+empty byte slices and missing response fields separate. The keeper
+reports success for both result wrappers, even before validation.
+
 The `acknowledgement` module encodes classic result and error bytes before
 `packet::commit_acknowledgement`. The application chooses whether its
 ABCI error acknowledgement carries just a code or both codespace and

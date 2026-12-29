@@ -142,6 +142,10 @@ func revisionRows() {
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "ack-codec" {
+		acknowledgementCodecRows()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "revisions" {
 		revisionRows()
 		return
@@ -523,4 +527,20 @@ func clientParamRows() {
 	emit(200, "client-0", "*")
 	emit(200, "client-0", "client-0")
 	emit(200, "client-0", "")
+}
+
+// The channel authenticates Acknowledgement(), while the ICS-20 module
+// compares its codec's JSON directly to the bytes it received.
+func acknowledgementCodecRows() {
+	write := func(kind string, input []byte, ack channel.Acknowledgement) {
+		fmt.Printf("%s\t%x\t%t\t%x\t%x\n", kind, input, ack.Success(), transfer.ModuleCdc.MustMarshalJSON(&ack), ack.Acknowledgement())
+	}
+	write("empty", nil, channel.Acknowledgement{})
+	write("nil", nil, channel.Acknowledgement{Response: &channel.Acknowledgement_Result{}})
+	for _, data := range [][]byte{{}, {1}, {0xff, 0x80, 0x00, 0x01}} {
+		write("result", data, channel.NewResultAcknowledgement(data))
+	}
+	for _, message := range []string{"", "remote failure", "a<&>b", "\x00\n\"\\", "\u2028\u2029", "π", "bad\xffutf8"} {
+		write("error", []byte(message), channel.Acknowledgement{Response: &channel.Acknowledgement_Error{Error: message}})
+	}
 }

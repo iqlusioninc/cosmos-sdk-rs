@@ -68,6 +68,7 @@ for project in celestia osmosis gaia; do
         ./vectors clients >clients.tsv &&
         ./vectors client-ids >client-ids.tsv &&
         ./vectors acknowledgements >acknowledgements.tsv &&
+        ./vectors ack-codec >ack-codec.tsv &&
         ./vectors heights >heights.tsv &&
         ./vectors revisions >revisions.tsv &&
         ./vectors blocks >blocks.tsv &&
@@ -82,6 +83,8 @@ for project in celestia osmosis gaia; do
         ./vectors destinations >destinations.tsv &&
         ./vectors hashes >hashes.tsv && ./vectors prefix >prefix.txt)
     cmp "$root/crates/ibc/tests/heights.tsv" "$work/heights.tsv"
+    test "$(wc -l <"$work/ack-codec.tsv")" -eq 12
+    cmp "$root/crates/ibc/tests/ack-codec-v$version.tsv" "$work/ack-codec.tsv"
     test "$(wc -l <"$work/acknowledgements.tsv")" -eq 27
     cmp "$root/crates/ibc/tests/acknowledgements-v$version.tsv" "$work/acknowledgements.tsv"
     test "$(wc -l <"$work/traces.tsv")" -eq 49

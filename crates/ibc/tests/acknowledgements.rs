@@ -37,3 +37,37 @@ fn check(version: IbcGo, rows: &str) -> Result<(), Box<dyn Error>> {
 fn ics20_success_is_the_standard_single_byte_result() {
     assert_eq!(acknowledgement::SUCCESS, acknowledgement::result(&[1]));
 }
+
+#[test]
+fn channel_and_transfer_codec_bytes_match_both_keepers() -> Result<(), Box<dyn Error>> {
+    use acknowledgement::Response;
+
+    for (host, rows) in [
+        (IbcGo::V8, include_str!("ack-codec-v8.tsv")),
+        (IbcGo::V10, include_str!("ack-codec-v10.tsv")),
+    ] {
+        assert_eq!(rows.lines().count(), 12);
+        for row in rows.lines() {
+            let fields: Vec<_> = row.split('\t').collect();
+            let [kind, data, success, codec, committed] = fields.as_slice() else {
+                return Err("invalid codec row".into());
+            };
+            let data = hex::decode(data).map_err(|_| "invalid input hex")?;
+            let response = match *kind {
+                "empty" => Response::Empty,
+                "nil" => Response::Result(None),
+                "result" => Response::Result(Some(&data)),
+                "error" => Response::Error(&data),
+                _ => return Err("unknown response type".into()),
+            };
+            assert_eq!(response.success(), success.parse::<bool>()?, "{row}");
+            assert_eq!(hex::encode(response.marshal_json()), *codec, "{row}");
+            assert_eq!(
+                hex::encode(response.acknowledgement(host)),
+                *committed,
+                "{row}"
+            );
+        }
+    }
+    Ok(())
+}
