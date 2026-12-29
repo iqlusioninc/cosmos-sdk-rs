@@ -149,6 +149,11 @@ func validatorQueue() {
 	}
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "queue-bounds" {
+		queueBounds()
+		return
+	}
+
 	if len(os.Args) == 2 && os.Args[1] == "pools" {
 		poolRows()
 		return
@@ -321,6 +326,9 @@ func (i *powers) Error() error  { return nil }
 func (i *powers) Close() error  { return nil }
 
 func (m memory) last(start, end []byte) *powers {
+	if m.bounds != nil {
+		*m.bounds = append(*m.bounds, fmt.Sprintf("%x\t%x", start, end))
+	}
 	if m.checks != nil && *m.checks != nil {
 		prefix := staking.GetREDsByDelToValDstIndexKey(owner, val)
 		if !bytes.Equal(start, prefix) || !bytes.Equal(end, prefixEnd(prefix)) {
@@ -652,6 +660,26 @@ func poolRows() {
 			for to := staking.BondStatus(0); to <= staking.Bonded; to++ {
 				fmt.Printf("%d\t%d\t%t\t%s\n", int(from), int(to), account, poolCase(from, to, account))
 			}
+		}
+	}
+}
+
+// Read the actual ranges the keeper requests, including the byte just
+// beyond a record at the cutoff and the validator height suffix.
+func queueBounds() {
+	for i, h := range []int64{0, 1, 255, 256, 1<<32 + 1, 1<<63 - 1} {
+		instant := []time.Time{
+			{}, time.Unix(0, 0), deadline(1), deadline(999999999),
+			deadline(123456789).In(time.FixedZone("offset", -7*3600)),
+			time.Date(9999, 12, 31, 23, 59, 59, 999999999, time.UTC),
+		}[i]
+		var ranges []string
+		memory{bounds: &ranges}.observeQueues(instant, h)
+		if len(ranges) != 3 {
+			panic("unexpected queue range count")
+		}
+		for index, name := range []string{"unbonding", "redelegation", "validator"} {
+			fmt.Printf("%s\t%s\t%d\t%s\n", name, sdk.FormatTimeBytes(instant), h, ranges[index])
 		}
 	}
 }

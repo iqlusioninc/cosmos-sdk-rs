@@ -427,6 +427,39 @@ pub fn validator_queue(time: &[u8], height: i64) -> Vec<u8> {
     .concat()
 }
 
+/// End-block queues read by the staking keeper. All supported SDKs
+/// include the record scheduled exactly at the block's timestamp.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MaturityQueue {
+    /// Pending unbonding delegations.
+    Unbondings,
+    /// Pending redelegations, including inherited deadlines.
+    Redelegations,
+    /// Validators also have a height suffix.
+    Validators {
+        /// Current block height.
+        height: i64,
+    },
+}
+
+impl MaturityQueue {
+    /// Half-open range for an SDK timestamp in UTC with nine fractional
+    /// digits. Read through the current block's writes. Validator keys
+    /// inside this range still require [`ValidatorQueueKey::is_mature`]
+    /// because earlier timestamps can have later heights.
+    #[must_use]
+    pub fn range(self, time: &[u8]) -> core::ops::Range<Vec<u8>> {
+        let mut end = match self {
+            Self::Unbondings => unbonding_queue(time),
+            Self::Redelegations => redelegation_queue(time),
+            Self::Validators { height } => validator_queue(time, height),
+        };
+        let start = end[..1].to_vec();
+        end.push(0);
+        start..end
+    }
+}
+
 /// Borrowed fields of a validator expiration key.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ValidatorQueueKey<'a> {

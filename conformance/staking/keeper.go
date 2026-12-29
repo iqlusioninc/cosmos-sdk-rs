@@ -33,6 +33,7 @@ type powers struct {
 var prefixEnd = meterstore.PrefixEndBytes
 
 type memory struct {
+	bounds    *[]string
 	checks    *[]string
 	mutations *[]string
 	readTime  *bool
@@ -221,4 +222,20 @@ func (m memory) checkMove(q precondition) error {
 	*m.checks = []string{}
 	_, err := k.BeginRedelegation(ctx, owner, val, to, decimal("1"))
 	return err
+}
+
+func (m memory) observeQueues(t time.Time, height int64) {
+	ctx := sdk.Context{}
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	k := keeper.NewKeeper(cdc, m, accounts{}, nil, owner.String(),
+		addr.NewBech32Codec("cosmosvaloper"), addr.NewBech32Codec("cosmosvalcons"))
+	u, err := k.UBDQueueIterator(ctx, t)
+	must(err)
+	must(u.Close())
+	r, err := k.RedelegationQueueIterator(ctx, t)
+	must(err)
+	must(r.Close())
+	v, err := k.ValidatorQueueIterator(ctx, t, height)
+	must(err)
+	must(v.Close())
 }

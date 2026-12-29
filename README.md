@@ -488,6 +488,12 @@ validators the queue key also includes the starting height. An entry
 matures only once the block reaches both that height and the completion
 time. The [queue comparison](crates/store/tests/fixtures/validator-queue.tsv)
 checks the encoding and both boundaries across all ten SDK releases.
+The supplied `MaturityQueue::range` gives the half-open iterator bounds
+for each queue. Use it on the current block's state, since a newly
+created redelegation can inherit a deadline that is already due. The
+[keeper recordings](crates/store/tests/fixtures/queue-bounds.tsv) cover
+all three iterators, including the maximum signed height.
+
 Validator rank keys complement the operator address bytes after the length byte.
 Delegation indexes in collections-era SDKs have a raw terminal delegator
 address. SDK v0.46 writes only the primary delegation record.

@@ -25,6 +25,7 @@ type powers struct {
 var prefixEnd = store.PrefixEndBytes
 
 type memory struct {
+	bounds    *[]string
 	checks    *[]string
 	mutations *[]string
 	readTime  *bool
@@ -221,4 +222,15 @@ func (m memory) checkMove(q precondition) error {
 	*m.checks = []string{}
 	_, err := k.BeginRedelegation(ctx, owner, val, to, decimal("1"))
 	return err
+}
+
+func (m memory) observeQueues(t time.Time, height int64) {
+	ctx := sdk.Context{}.WithMultiStore(stores{kv: m}).WithGasMeter(store.NewInfiniteGasMeter())
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	key := store.NewKVStoreKey("staking")
+	ps := params.NewSubspace(cdc, codec.NewLegacyAmino(), key, nil, "staking")
+	k := keeper.NewKeeper(cdc, key, accounts{}, nil, ps)
+	must(k.UBDQueueIterator(ctx, t).Close())
+	must(k.RedelegationQueueIterator(ctx, t).Close())
+	must(k.ValidatorQueueIterator(ctx, t, height).Close())
 }
