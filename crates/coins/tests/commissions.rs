@@ -103,3 +103,97 @@ fn a_failed_accounting_write_stops_before_payout() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn validator_removal_matches_the_go_staking_hooks() -> Result<()> {
+    use cosmos_sdk_coins::add;
+    use cosmos_sdk_coins::distribution::{RemovalStep, validator_removal};
+    use cosmos_sdk_version::SdkVersion;
+    let cases = include_str!("fixtures/removals.tsv");
+    assert_eq!(cases.lines().count(), 20);
+    let address = [1, 42];
+    for &sdk in SdkVersion::SUPPORTED {
+        for line in cases.lines() {
+            let row: Vec<_> = line.split('\t').collect();
+            assert_eq!(row.len(), 9);
+            let earned = parse(row[0])?;
+            let outstanding = parse(row[1])?;
+            let blocked: bool = row[2].parse()?;
+            let plan = validator_removal(sdk, &outstanding, &earned, |d, n| (d.to_owned(), n))?
+                .ok_or("negative rewards")?;
+            let mut pool = Vec::new();
+            let mut sent = "-".to_owned();
+            let mut writes = Vec::new();
+            plan.settle(&address, |step| -> Result<()> {
+                match step {
+                    RemovalStep::CommunityPool(coins) => {
+                        pool = add(&pool, &coins)?;
+                        writes.push("set00".to_owned());
+                    }
+                    RemovalStep::Withdraw { whole, remainder } => {
+                        let change = if sdk == SdkVersion::UpstreamV0_53_9 && blocked {
+                            earned.clone()
+                        } else {
+                            if !whole.is_empty() {
+                                sent = integers(&whole);
+                                writes.push("send".to_owned());
+                            }
+                            remainder
+                        };
+                        if !change.is_empty() {
+                            pool = add(&pool, &change)?;
+                            writes.push("set00".to_owned());
+                        }
+                    }
+                    RemovalStep::Delete(key) => {
+                        assert!(matches!(key[0], 2 | 6 | 7));
+                        assert_eq!(key[1..], address);
+                        writes.push(format!("del{:02x}", key[0]));
+                    }
+                    RemovalStep::DeletePrefix(key) => {
+                        assert!(matches!(key[0], 5 | 8));
+                        assert_eq!(key[1..], address);
+                        writes.push(format!("del{:02x}", key[0]));
+                    }
+                }
+                Ok(())
+            })?;
+            let col = if sdk == SdkVersion::UpstreamV0_53_9 {
+                6
+            } else {
+                3
+            };
+            assert_eq!(sent, row[col], "{sdk:?} {line}");
+            assert_eq!(
+                field(pool.iter().map(ToString::to_string)),
+                row[col + 1],
+                "{sdk:?} {line}"
+            );
+            assert_eq!(writes.join(","), row[col + 2], "{sdk:?} {line}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn validator_removal_stops_before_cleanup_on_failure() -> Result<()> {
+    use cosmos_sdk_coins::distribution::{RemovalStep, validator_removal};
+    use cosmos_sdk_version::SdkVersion;
+    let earned = parse("1.25uatom")?;
+    for &sdk in SdkVersion::SUPPORTED {
+        assert!(validator_removal(sdk, &[], &earned, |_, n| n)?.is_none());
+        let plan = validator_removal(sdk, &earned, &earned, |_, n| n)?.ok_or("missing plan")?;
+        let mut deleted = false;
+        let result = plan.settle(&[1, 42], |step| match step {
+            RemovalStep::CommunityPool(_) => Ok(()),
+            RemovalStep::Withdraw { .. } => Err("send"),
+            _ => {
+                deleted = true;
+                Ok(())
+            }
+        });
+        assert_eq!(result, Err("send"));
+        assert!(!deleted);
+    }
+    Ok(())
+}

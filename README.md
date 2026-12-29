@@ -240,9 +240,16 @@ the validator. A fractional-only withdrawal still writes commission and
 outstanding rewards. A whole-coin payment resolves its destination after
 both writes. All ten SDK releases use this order.
 
+At validator removal, `distribution::validator_removal` subtracts the
+entire decimal commission. Osmosis and Celestia credit fractional change
+before the bank transfer. Gaia resolves the destination even for fractional
+commission and can redirect blocked payments to the community pool.
+`ValidatorRemoval::settle` credits the remaining outstanding rewards
+and removes validator records in keeper order.
+
 To reproduce 250 period transitions, 40 zero-token closures, 50 reference
-changes, 120 delegator
-withdrawals, 100 validator withdrawals and 20 missing stake lookups,
+changes, 120 delegator withdrawals, 100 validator withdrawals, 200 validator
+removals and 20 missing stake lookups,
 pass the Celestia conformance directory and the two application checkouts
 to the comparison script.
 

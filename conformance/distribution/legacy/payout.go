@@ -17,12 +17,13 @@ func (r recording) Has(k []byte) bool                         { return r.get(k) 
 func (r recording) Iterator(start, end []byte) store.Iterator { return r.events(start, end) }
 
 type payoutBank struct {
-	record *trace
+	blocked bool
+	record  *trace
 	distr.BankKeeper
 	paid sdk.Coins
 }
 
-func (b *payoutBank) BlockedAddr(sdk.AccAddress) bool { return false }
+func (b *payoutBank) BlockedAddr(sdk.AccAddress) bool { return b.blocked }
 func (b *payoutBank) SendCoinsFromModuleToAccount(_ sdk.Context, sender string, to sdk.AccAddress, amount sdk.Coins) error {
 	if sender != "distribution" || !to.Equals(sdk.AccAddress(make([]byte, 20))) {
 		panic("unexpected payout")
@@ -85,6 +86,28 @@ func withdraw(c payoutCase) payout {
 	pool := k.GetFeePool(ctx)
 	left := k.GetValidatorOutstandingRewardsCoins(ctx, op)
 	return payout{commission: comm.Commission.String(), shared: current.Rewards.String(), paid: paid.String(), sent: bank.paid.String(), remaining: left.String(), pool: pool.CommunityPool.String(), writes: t.writes}
+}
+
+func removeValidator(earned, outstanding sdk.DecCoins, blocked bool) payout {
+	t := &trace{data: make(map[string][]byte)}
+	op := sdk.ValAddress(make([]byte, 20))
+	bank := &payoutBank{record: t, blocked: blocked}
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	ctx := sdk.Context{}.WithBlockHeight(2).WithEventManager(sdk.NewEventManager()).WithLogger(log.NewNopLogger())
+	ctx = ctx.WithMultiStore(stores{kv: recording{trace: t}}).WithGasMeter(store.NewInfiniteGasMeter())
+	key := store.NewKVStoreKey("distribution")
+	ps := types.NewSubspace(cdc, codec.NewLegacyAmino(), key, store.NewTransientStoreKey("transient"), "distribution")
+	k := keeper.NewKeeper(cdc, key, ps, accounts{}, bank, stakingView{}, "fee_collector")
+	k.SetValidatorOutstandingRewards(ctx, op, distr.ValidatorOutstandingRewards{Rewards: outstanding})
+	k.SetValidatorAccumulatedCommission(ctx, op, distr.ValidatorAccumulatedCommission{Commission: earned})
+	k.SetValidatorCurrentRewards(ctx, op, distr.NewValidatorCurrentRewards(nil, 1))
+	k.SetValidatorHistoricalRewards(ctx, op, 0, distr.NewValidatorHistoricalRewards(nil, 2))
+	k.SetValidatorSlashEvent(ctx, op, 1, 1, distr.ValidatorSlashEvent{ValidatorPeriod: 1, Fraction: coins("0.25")[0].Amount})
+	k.SetFeePool(ctx, distr.FeePool{})
+	t.writes = nil
+	check(k.Hooks().AfterValidatorRemoved(ctx, nil, op))
+	pool := k.GetFeePool(ctx)
+	return payout{sent: bank.paid.String(), pool: pool.CommunityPool.String(), writes: t.writes}
 }
 
 func withdrawCommission(earned, outstanding sdk.DecCoins) commissionResult {

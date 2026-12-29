@@ -25,7 +25,9 @@ for project in "${sdk_projects[@]}"; do
         sed -n '55,75p' keeper.tsv >accruals.tsv
         sed -n '76,79p' keeper.tsv >empty.tsv
         sed -n '80,85p' keeper.tsv >schedule.tsv
-        tail -n +86 keeper.tsv >voters.tsv
+        sed -n '86,101p' keeper.tsv >voters.tsv
+        tail -n +102 keeper.tsv >removals.tsv
+        test "$(wc -l <removals.tsv)" -eq 20
         test "$(wc -l <voters.tsv)" -eq 16
         test "$(wc -l <schedule.tsv)" -eq 6
         test "$(wc -l <empty.tsv)" -eq 4
@@ -42,11 +44,22 @@ for project in "${sdk_projects[@]}"; do
     cmp "$work/empty.tsv" crates/coins/tests/fixtures/empty-validator.tsv
     awk -v mod="$version" '{ print mod "\t" $0 }' "$work/schedule.tsv" >>"$schedule"
     cmp "$work/voters.tsv" crates/coins/tests/fixtures/voters.tsv
-    echo "$version produced 16 voter allocations, 6 allocation heights, 4 empty validator cases, 25 period changes, 5 reference changes, 12 withdrawals, 10 commission cases, 2 stake lookups and 21 delegation calculations"
+    echo "$version produced 20 validator removals, 16 voter allocations, 6 allocation heights, 4 empty validator cases, 25 period changes, 5 reference changes, 12 withdrawals, 10 commission cases, 2 stake lookups and 21 delegation calculations"
 done
 cmp "$lookup" crates/coins/tests/fixtures/withdrawal-lookup.tsv
 cmp "$schedule" crates/coins/tests/fixtures/schedule.tsv
 v=target/distribution-vectors
+# Check the payout and ordered cleanup from AfterValidatorRemoved.
+for project in legacy v4 v5 v6 v7 v8 v9 celestia; do
+    cmp "$v/$project/removals.tsv" "$v/osmosis/removals.tsv"
+done
+paste "$v/osmosis/removals.tsv" "$v/gaia/removals.tsv" |
+    awk -F '\t' '
+    BEGIN { OFS="\t" }
+    NF!=12 || $1!=$7 || $2!=$8 || $3!=$9 { exit 1 }
+    { print $1,$2,$3,$4,$5,$6,$10,$11,$12 }' >"$v/removals.tsv"
+cmp "$v/removals.tsv" crates/coins/tests/fixtures/removals.tsv
+
 for project in legacy v4 v5 v6 v7 v8 v9; do
     cmp "$v/$project/periods.tsv" "$v/osmosis/periods.tsv"
 done
