@@ -25,12 +25,13 @@ type powers struct {
 var prefixEnd = store.PrefixEndBytes
 
 type memory struct {
-	bounds    *[]string
-	checks    *[]string
-	mutations *[]string
-	readTime  *bool
-	trace     *[]string
-	keys      [][]byte
+	commissionReads *int
+	bounds          *[]string
+	checks          *[]string
+	mutations       *[]string
+	readTime        *bool
+	trace           *[]string
+	keys            [][]byte
 	store.KVStore
 	data   map[string][]byte
 	writes *[]string
@@ -131,7 +132,11 @@ var meter = store.NewInfiniteGasMeter
 type bankContext = sdk.Context
 
 func delegationKeeper(bank staking.BankKeeper, read *bool) (*keeper.Keeper, sdk.Context) {
-	m := memory{data: make(map[string][]byte), readTime: read}
+	return measuredKeeper(bank, read, nil)
+}
+
+func measuredKeeper(bank staking.BankKeeper, read *bool, reads *int) (*keeper.Keeper, sdk.Context) {
+	m := memory{data: make(map[string][]byte), readTime: read, commissionReads: reads}
 	registry := codectypes.NewInterfaceRegistry()
 	crypto.RegisterInterfaces(registry)
 	cdc := codec.NewProtoCodec(registry)
@@ -260,4 +265,12 @@ func checkUnbondingLimit(record *staking.UnbondingDelegation, limit uint32) (boo
 	read = false
 	full := k.HasMaxUnbondingDelegationEntries(ctx, owner, val)
 	return full, read
+}
+
+func commissionKeeper(reads *int) (*keeper.Keeper, sdk.Context) {
+	k, ctx := measuredKeeper(nil, nil, reads)
+	cfg := staking.DefaultParams()
+	cfg.MinCommissionRate = decimal("0.04")
+	k.SetParams(ctx, cfg)
+	return k, ctx
 }

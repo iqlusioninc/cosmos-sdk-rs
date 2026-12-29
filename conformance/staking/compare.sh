@@ -4,6 +4,8 @@ set -euo pipefail
 root="$PWD"
 source "$root/conformance/sdk-module.sh"
 out="$root/target/staking-vectors"
+mkdir -p "$out"
+: >"$out/commission-caps.tsv"
 for project in "${sdk_projects[@]}"; do
     work="$out/$project"
     sdk_module "$project" "$work" "$@"
@@ -12,6 +14,15 @@ for project in "${sdk_projects[@]}"; do
     (
         cd "$work"
         go build -p 3 -mod=readonly -o vectors main.go keeper.go
+        case "$project" in
+            legacy|osmosis|gaia) ;;
+            *)
+                cap=$(go run -p 3 -mod=readonly "$root/conformance/staking/cap/main.go")
+                printf '%s\t%s\n' "$version" "$cap" >>"$out/commission-caps.tsv"
+                ;;
+        esac
+        ./vectors commissions >commissions.tsv
+        test "$(wc -l <commissions.tsv)" -eq 22
         ./vectors unbonding-limit >unbonding-limit.tsv
         test "$(wc -l <unbonding-limit.tsv)" -eq 10
         ./vectors self-delegation >self-delegation.tsv
@@ -47,9 +58,12 @@ for project in "${sdk_projects[@]}"; do
         test "$(wc -l <unbond.tsv)" -eq 8
         test "$(wc -l <accounts.tsv)" -eq 80
     )
-    echo "$version produced 10 unbonding limit cases, 28 self-delegation cases, 18 queue bounds, 32 pool decisions, 4 delegation traces, 9 prerequisite cases, 4 record traces, 6 redelegation cases, 48 time parses, 50 authorization cases, 30 validator queue cases, 70 share issues, 80 redemptions, 8 unbonding traces, 18 cancellations, 9 history traces and 126 power conversions"
+    echo "$version produced 22 commission cases, 10 unbonding limit cases, 28 self-delegation cases, 18 queue bounds, 32 pool decisions, 4 delegation traces, 9 prerequisite cases, 4 record traces, 6 redelegation cases, 48 time parses, 50 authorization cases, 30 validator queue cases, 70 share issues, 80 redemptions, 8 unbonding traces, 18 cancellations, 9 history traces and 126 power conversions"
 done
 for project in "${sdk_projects[@]}"; do
+    if [[ $project != legacy ]]; then
+        cmp "$out/$project/commissions.tsv" "$out/osmosis/commissions.tsv"
+    fi
     if [[ $project != legacy && $project != gaia ]]; then
         cmp "$out/$project/redelegate.tsv" "$out/osmosis/redelegate.tsv"
     fi
@@ -97,3 +111,6 @@ cmp "$out/osmosis/queue-bounds.tsv" crates/store/tests/fixtures/queue-bounds.tsv
 cmp "$out/osmosis/self-delegation.tsv" crates/coins/tests/fixtures/self-delegation.tsv
 cmp "$out/osmosis/unbonding-limit.tsv" crates/store/tests/fixtures/unbonding-limit.tsv
 cmp "$out/legacy/unbonding-limit.tsv" crates/store/tests/fixtures/unbonding-limit-legacy.tsv
+cmp "$out/osmosis/commissions.tsv" crates/coins/tests/fixtures/staking-commission.tsv
+cmp "$out/legacy/commissions.tsv" crates/coins/tests/fixtures/staking-commission-legacy.tsv
+cmp "$out/commission-caps.tsv" crates/coins/tests/fixtures/commission-caps.tsv
