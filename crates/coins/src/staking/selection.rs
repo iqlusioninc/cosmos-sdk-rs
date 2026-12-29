@@ -2,9 +2,80 @@
 //! The application owns status transitions and hooks. A validator moving
 //! between pools contributes all its tokens, including sub-power amounts.
 
-use super::{LastPower, PowerUpdates};
+use super::{BondStatus, LastPower, PowerReduction, PowerUpdates};
 use cosmos_sdk_math::{Int, MathError};
+use cosmos_sdk_version::SdkVersion;
 use std::{cmp::Ordering, collections::BTreeMap};
+
+/// What to do with a validator read from the reverse power index.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RankDecision {
+    /// End the scan at zero voting power.
+    Stop,
+    /// Keep a bonded validator at this power.
+    Retain(i64),
+    /// Bond the validator and run the keeper hooks before selecting it.
+    Bond(i64),
+}
+
+/// Failure during the staking keeper's power-index scan.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RankError {
+    /// The executing Go SDK panics on this invalid record.
+    Panic(&'static str),
+    /// The executing Go SDK returns this error to its caller.
+    Keeper(&'static str),
+    /// Token conversion failed before the keeper checked the status.
+    Power(MathError),
+}
+
+impl std::fmt::Display for RankError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Panic(detail) | Self::Keeper(detail) => f.write_str(detail),
+            Self::Power(error) => error.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for RankError {}
+
+impl PowerReduction {
+    /// Apply the keeper checks in order to one ranked record, after
+    /// checking the validator limit. A new bond contributes all its tokens
+    /// to [`ValidatorSelection::select`], including sub-power amounts.
+    ///
+    /// # Errors
+    /// Reports a jailed validator even at zero power. A malformed status
+    /// only matters for nonzero power. The error distinguishes the legacy
+    /// panic path from a returned keeper error without unwinding in Rust.
+    pub fn ranked(
+        &self,
+        sdk: SdkVersion,
+        tokens: &Int,
+        status: BondStatus,
+        jailed: bool,
+    ) -> Result<RankDecision, RankError> {
+        let invalid = |detail| match sdk {
+            SdkVersion::Celestia(_) | SdkVersion::OsmosisV0_50_14V30 => RankError::Panic(detail),
+            SdkVersion::UpstreamV0_53_9 => RankError::Keeper(detail),
+        };
+        if jailed {
+            return Err(invalid(
+                "should never retrieve a jailed validator from the power store",
+            ));
+        }
+        let power = self.potential(tokens).map_err(RankError::Power)?;
+        if power == 0 {
+            return Ok(RankDecision::Stop);
+        }
+        match status {
+            BondStatus::Bonded => Ok(RankDecision::Retain(power)),
+            BondStatus::Unbonded | BondStatus::Unbonding => Ok(RankDecision::Bond(power)),
+            BondStatus::Unspecified => Err(invalid("unexpected validator status")),
+        }
+    }
+}
 
 /// The only bank transfer needed after updating the active set.
 #[derive(Debug, PartialEq, Eq)]

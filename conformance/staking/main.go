@@ -172,6 +172,10 @@ func main() {
 		signingInfo()
 		return
 	}
+	if len(os.Args) == 2 && os.Args[1] == "ranked" {
+		rankedOperators()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "selection" {
 		validatorSelection()
 		return

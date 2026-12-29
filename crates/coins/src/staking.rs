@@ -31,7 +31,7 @@ pub use power::{IndexedPower, LastPower, PowerDelta, PowerUpdates};
 pub use redelegation::{
     BurnError, RedelegationDebit, RedelegationEntry, RedelegationSlash, RedelegationTotals,
 };
-pub use selection::{PoolTransfer, ValidatorChanges, ValidatorSelection};
+pub use selection::{PoolTransfer, RankDecision, RankError, ValidatorChanges, ValidatorSelection};
 pub use slash::{UnbondingSlash, ValidatorSlash, validator_slash};
 
 /// Default number of base token units per consensus power unit.

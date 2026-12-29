@@ -302,7 +302,12 @@ ordered ABCI powers and total against the Go staking keeper.
 
 For a changing validator set, pass last powers keyed by raw operator
 address to `ValidatorSelection`. The keeper bounds its reverse index
-scan by the validator limit and stops at zero power. Call `select` for
+scan by the validator limit. Use `PowerReduction::ranked` on each record
+to decide whether to stop, keep a validator or run the bonding hooks.
+All ten Go keepers reject jailed records before checking power and stop
+at zero power before checking status. The Celestia and Osmosis keepers
+panic on invalid records. Gaia returns an error. The Rust API preserves
+that distinction as data. Call `select` for
 each admitted operator and include the full token amount for new bonds.
 Visit `removals` in the returned order, adding each departing validator's
 tokens with `unbond` before deleting its last power. Apply the single
