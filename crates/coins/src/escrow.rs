@@ -75,3 +75,25 @@ pub fn total(value: Option<&[u8]>) -> Result<String, prost::DecodeError> {
 pub fn decode_entry(value: &[u8]) -> Result<String, prost::DecodeError> {
     Ok(IntProto::decode(value)?.int)
 }
+
+/// Read the total for bounded replay. Refuse to discard unmodeled fields
+/// when the caller later writes back an updated balance.
+///
+/// # Errors
+/// Rejects invalid or noncanonical protobuf fields, and any amount other
+/// than a canonical unsigned decimal integer within the SDK's range.
+pub fn canonical_total(
+    value: Option<&[u8]>,
+) -> Result<cosmos_sdk_math::Int, crate::bank::BalanceError> {
+    use crate::bank::{BalanceError, canonical_amount};
+
+    let Some(bytes) = value.filter(|bytes| !bytes.is_empty()) else {
+        return Ok(cosmos_sdk_math::Int::zero());
+    };
+    let entry = IntProto::decode(bytes).map_err(BalanceError::Wire)?;
+    let amount = canonical_amount(entry.int.as_bytes())?;
+    if entry.encode_to_vec() != bytes {
+        return Err(BalanceError::Invalid("noncanonical escrow record"));
+    }
+    Ok(amount)
+}
