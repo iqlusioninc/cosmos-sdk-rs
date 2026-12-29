@@ -111,7 +111,41 @@ func clientIdentifiers() {
 	}
 }
 
+func parsedRevision(raw string) (result string) {
+	defer func() {
+		if err := recover(); err != nil {
+			result = fmt.Sprint(err)
+		}
+	}()
+	return fmt.Sprint(client.ParseChainID(raw))
+}
+
+func revisionRows() {
+	for _, raw := range []string{
+		"", "celestia", "osmosis-1", "cosmoshub-4", "test-net-7",
+		"a-0", "a-01", "a-+1", "a--1", "-3", "a-1-2", "a--b-1",
+		"a-1\n", "a\nb-1", "a\rb-1", "a -3", "α-2", "a-２", "a-",
+		"a-9223372036854775807", "a-9223372036854775808",
+		"a-18446744073709551615", "a-18446744073709551616", "a-123456789012345678901234",
+	} {
+		fmt.Printf("x%x\t%t\tx%x", raw, client.IsRevisionFormat(raw), parsedRevision(raw))
+		for _, target := range []uint64{0, 9, math.MaxInt64, 1 << 63, math.MaxUint64} {
+			updated, err := client.SetRevisionNumber(raw, target)
+			if err != nil {
+				fmt.Print("\t-")
+			} else {
+				fmt.Printf("\tx%x", updated)
+			}
+		}
+		fmt.Println()
+	}
+}
+
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "revisions" {
+		revisionRows()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "client-ids" {
 		clientIdentifiers()
 		return

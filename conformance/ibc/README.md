@@ -77,6 +77,11 @@ formatter on 30 client IDs. The localhost sentinel has no numeric suffix.
 A decimal suffix may pass the format test and still overflow. Transfer
 denomination paths in v10 require a successful parse.
 
+The chain revision comparison covers 24 chain IDs and five replacement
+values for each. The fixture distinguishes missing revisions from a
+well-formed suffix that overflows. Both v8 keepers use a signed 64-bit
+conversion when replacing the suffix. The v10 keeper keeps it unsigned.
+
 Each ibc-go build runs 25 strings through `clienttypes.ParseHeight`.
 The first column of `heights.tsv` is the hex input. The second column
 gives the canonical height or the first failed check (format, revision

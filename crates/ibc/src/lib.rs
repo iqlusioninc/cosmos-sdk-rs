@@ -13,6 +13,7 @@ mod height;
 pub mod host;
 pub mod packet;
 pub mod replay;
+pub mod revision;
 pub mod tendermint;
 pub mod transfer;
 
