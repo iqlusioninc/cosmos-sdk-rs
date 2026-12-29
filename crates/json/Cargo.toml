@@ -1,6 +1,6 @@
 [package]
 name = "cosmos-sdk-json"
-description = "Go JSON string and number encoding for Cosmos SDK signing, events and Wasm requests."
+description = "Go JSON decoding and encoding for Cosmos SDK signing, events and Wasm requests."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

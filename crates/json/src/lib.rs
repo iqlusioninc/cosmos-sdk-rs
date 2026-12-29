@@ -5,6 +5,7 @@
 
 extern crate alloc;
 
+pub mod decode;
 mod float;
 pub use float::float64;
 

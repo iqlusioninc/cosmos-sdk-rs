@@ -189,7 +189,15 @@ strings can pass raw bytes so every invalid byte receives its own escape.
 The encoder produces JSON for signing. Transaction validation and
 signature verification stay in the application.
 
-## Go JSON numbers and escaping
+## Go JSON decoding and encoding
+
+`cosmos_sdk_json::decode` reads JSON using Go's `encoding/json` v1 rules.
+Use `parse` for `json.Unmarshal` and `parse_first` for a single
+`json.Decoder.Decode` call. When only validity, source range or depth
+matters, use `check_valid` or `first_value`. The decoded tree preserves
+number text and every object member in source order, including duplicate
+keys. The scanner, builder, visitor and destructor use explicit stacks.
+
 
 `cosmos_sdk_json::float64` formats numbers decoded through Go's generic
 JSON interface. It preserves negative zero, rounds shortest decimal ties

@@ -35,3 +35,25 @@ mkdir -p target
 GOWORK=off GOTOOLCHAIN=go1.26.10 GOEXPERIMENT=nojsonv2 go run conformance/json/float/main.go -extra 250000 > target/float.tsv
 COSMOS_SDK_JSON_FLOAT_CASES="$PWD/target/float.tsv" cargo test --locked -p cosmos-sdk-json --test float
 ~~~
+
+## Document and streaming decoders
+
+The `scan` generator compares `json.Unmarshal` and one `Decoder.Decode`
+into `json.RawMessage`. This preserves an accepted number's literal even
+if it would overflow a floating point field. Each tab-separated case holds
+hexadecimal input, the whole-document result, the first-value result and
+a decoded string when applicable. A result is `ok:` and the hex bytes of
+the accepted value, or `err:` and Go's diagnostic. The string field uses
+`+` and the hex bytes of a Go string, or `-` when the input is not a string.
+
+~~~sh
+export GOWORK=off GOTOOLCHAIN=go1.26.10 GOEXPERIMENT=nojsonv2
+go run conformance/json/scan/main.go > crates/json/tests/fixtures/scan.tsv
+cargo test --locked -p cosmos-sdk-json --test scan
+mkdir -p target
+go run conformance/json/scan/main.go -extra 20000 > target/scan.tsv
+COSMOS_SDK_JSON_SCAN_CASES="$PWD/target/scan.tsv" cargo test --locked -p cosmos-sdk-json --test scan
+~~~
+
+The larger run checks all 256 bytes in selected token positions and
+deterministic edits to a document with escapes, numbers and containers.
