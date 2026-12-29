@@ -16,6 +16,7 @@ for project in celestia osmosis gaia; do
     mkdir -p "$work"
     install -m 0644 "$dir/go.mod" "$dir/go.sum" "$work/"
     cp "$root/conformance/forward/main.go" "$work/"
+    sed "s|middleware/v8/|middleware/$major/|g" "$root/conformance/forward/next/main.go" >"$work/next.go"
     if [[ $project == gaia ]]; then
         sed -i 's|middleware/v8/|middleware/v10/|g' "$work/main.go"
     fi
@@ -23,9 +24,11 @@ for project in celestia osmosis gaia; do
         cd "$work"
         test "$(go list -mod=readonly -m -f '{{.Version}}' "$module/$major")" = "$version"
         go run -p 3 -mod=readonly main.go >checks.tsv
+        go run -p 3 -mod=readonly next.go >next.tsv
     )
     test "$(wc -l <"$work/checks.tsv")" -eq 46
     cmp "$work/checks.tsv" "$root/target/forward-vectors/celestia/checks.tsv"
+    cmp "$work/next.tsv" "$root/crates/ibc/tests/forward-next.tsv"
     echo "$project agrees"
 done
 cmp target/forward-vectors/celestia/checks.tsv crates/ibc/tests/forward.tsv

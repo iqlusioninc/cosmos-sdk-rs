@@ -1072,7 +1072,9 @@ omit empty fields. The input is borrowed and can contain raw Go bytes.
 
 The [packet-forward comparison](conformance/forward) checks both middleware
 versions. The shared forward module derives the intermediate receiver, builds
-the refund key and handles the timeout and retry defaults. The caller keeps
+the refund key and handles the timeout and retry defaults. Its `marshal_next`
+helper preserves the order of object keys, compacts embedded documents and
+matches the Go middleware's treatment of primitive values. The caller keeps
 its own account prefix and stores the source packet until acknowledgement.
 
 The [Go comparison](conformance/ibc) checks 16 client updates, 120 values, 49 transfer paths

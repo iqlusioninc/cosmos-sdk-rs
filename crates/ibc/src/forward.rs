@@ -1,6 +1,7 @@
 //! Packet-forward middleware v8.2.0 and v10.6.0 on classic channels.
 
-use alloc::{format, vec::Vec};
+use alloc::{format, string::String, vec::Vec};
+use cosmos_sdk_json::decode::{Kind, Value, check_valid};
 
 /// Keep the historical spelling used in address derivation and state.
 pub const MODULE_NAME: &str = "packetfowardmiddleware";
@@ -8,6 +9,36 @@ pub const MODULE_NAME: &str = "packetfowardmiddleware";
 pub const STORE_KEY: &str = MODULE_NAME;
 /// Default duration of a forwarded transfer, ten minutes in nanoseconds.
 pub const DEFAULT_FORWARD_TIMEOUT_NS: i64 = 600_000_000_000;
+
+/// Marshal a packet-forward `JSONObject` from a decoded memo member.
+///
+/// Object keys retain their last occurrence order. Strings contain a
+/// second JSON document, while other primitive forms retain the input
+/// number literals. A missing or null `Next` pointer is handled by the
+/// caller before invoking this method.
+///
+/// # Errors
+/// Returns the Go scanner error for invalid embedded JSON, or an error
+/// if the value's span is outside its original input.
+pub fn marshal_next(value: &Value, source: &[u8]) -> Result<Vec<u8>, String> {
+    let raw = source
+        .get(value.span.clone())
+        .ok_or("next value outside memo")?;
+    if matches!(value.kind, Kind::Object(_)) {
+        // If orderedmap cannot decode a number, JSONObject falls back
+        // to the raw JSON primitive just as it does for arrays.
+        if let Ok(text) = cosmos_sdk_json::marshal_ordered(value) {
+            return Ok(text.into_bytes());
+        }
+    }
+    let primitive = match &value.kind {
+        Kind::String(text) => text.as_bytes(),
+        Kind::Null => &[],
+        _ => raw,
+    };
+    check_valid(primitive)?;
+    Ok(cosmos_sdk_json::compact(primitive))
+}
 
 /// Raw intermediate account for the incoming local channel and original sender.
 /// The application encodes these bytes with its own account prefix.
