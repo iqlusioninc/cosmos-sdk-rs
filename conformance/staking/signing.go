@@ -45,6 +45,8 @@ func signingInfo() {
 type penalties struct {
 	slashing.StakingKeeper
 	distributed int64
+	failure     string
+	calls       string
 	jailed      bool
 }
 
@@ -60,7 +62,7 @@ func downtime() {
 			key := string(slashing.ValidatorSigningInfoKey(cons))
 			m.data[key] = before
 			st := &penalties{}
-			m.signatures(st, pub, votes)
+			must(m.signatures(st, pub, votes))
 			if (st.distributed != 0) != st.jailed {
 				panic("incomplete downtime penalty")
 			}
@@ -120,4 +122,30 @@ func slashingParams(nilFields bool) {
 	emit(2, "1.1", 0, "2", "-1")
 	emit(2, "0.9", 0, "2", "-1")
 	emit(2, "0.9", 1, "2", "-1")
+}
+
+// Drive the real slashing keeper at its first eligible height. Return errors
+// at the staking interface where the pinned SDK exposes them.
+func downtimePenalties() {
+	pub := &ed25519.PubKey{Key: bytes.Repeat([]byte{0x34}, 32)}
+	cons := sdk.ConsAddress(pub.Address())
+	for _, vote := range []string{"m", "s"} {
+		missed := int64(2)
+		if vote == "s" {
+			missed++
+		}
+		for _, failure := range penaltyFailures {
+			for _, cursor := range []int64{0, 7, 4097} {
+				m := memory{data: make(map[string][]byte), power: &powerTrace{}}
+				v := slashing.ValidatorSigningInfo{Address: cons.String(), IndexOffset: cursor, JailedUntil: time.Unix(0, 0).UTC(), MissedBlocksCounter: missed}
+				before, err := v.Marshal()
+				must(err)
+				key := string(slashing.ValidatorSigningInfoKey(cons))
+				m.data[key] = before
+				st := &penalties{failure: failure}
+				err = m.signatures(st, pub, vote)
+				fmt.Printf("%s\t%s\t%x\t%d\t%s\t%t\t%x\n", vote, failure, before, st.distributed, st.calls, err != nil, m.data[key])
+			}
+		}
+	}
 }

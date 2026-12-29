@@ -1,12 +1,13 @@
 //! Missed blocks, signing records and equivocation evidence.
 //!
 //! A layout selects the key and position rules. An application still owns
-//! address validation, gas accounting, writes, events and downtime penalties.
+//! address validation, gas accounting, writes, events and the staking operations.
 #![no_std]
 
 extern crate alloc;
 
 mod chunk;
+mod downtime;
 pub mod evidence;
 #[cfg(feature = "params")]
 pub mod params;
@@ -18,6 +19,7 @@ use core::num::TryFromIntError;
 use cosmos_sdk_version::{CelestiaSdk, SdkVersion};
 
 pub use chunk::{CHUNK_BITS, CHUNK_BYTES, Chunk, InvalidChunk};
+pub use downtime::{Downtime, DowntimeKeeper};
 pub use signing::SigningInfo;
 pub use vote::{SigningWindow, VoteUpdate};
 

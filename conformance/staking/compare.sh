@@ -37,6 +37,7 @@ for project in "${sdk_projects[@]}"; do
             ./vectors slashing-nil >slashing-nil.tsv
             test "$(wc -l <slashing-nil.tsv)" -eq 4
         fi
+        ./vectors downtime-penalties >downtime-penalties.tsv
         ./vectors downtime >downtime.tsv
         test "$(wc -l <downtime.tsv)" -eq 24
         ./vectors signing-info >signing-info.tsv
@@ -105,6 +106,11 @@ for project in "${sdk_projects[@]}"; do
     echo "$version produced 43 creation checks, 28 validator edits, 62 description edits, 52 unjail cases, 63 slashing parameter cases, 24 rank decisions, 24 validator queue deletions, 24 vote windows, 16 signing records, 14 validator selections, 9 power traces, 18 entry completions, 54 redelegation slashes, 18 final-share cases, 50 unbonding slashes, 24 validator slashes, 8 validator removals, 10 validator completions, 22 commission cases, 10 unbonding limit cases, 28 self-delegation cases, 18 queue bounds, 32 pool decisions, 4 delegation traces, 9 prerequisite cases, 4 record traces, 6 redelegation cases, 48 time parses, 50 authorization cases, 30 validator queue cases, 70 share issues, 80 redemptions, 8 unbonding traces, 18 cancellations, 9 history traces and 126 power conversions"
 done
 for project in "${sdk_projects[@]}"; do
+    case "$project" in
+        gaia|osmosis|legacy) penalties=$project ;;
+        *) penalties=celestia ;;
+    esac
+    cmp "$out/$project/downtime-penalties.tsv" "crates/slashing/tests/fixtures/downtime-penalty-$penalties.tsv"
     if [[ "$project" == osmosis ]]; then
         cmp "$out/$project/downtime.tsv" crates/slashing/tests/fixtures/downtime-osmosis.tsv
     else
