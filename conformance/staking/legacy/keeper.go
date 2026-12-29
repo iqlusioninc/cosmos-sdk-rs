@@ -247,3 +247,17 @@ func (m memory) observeQueues(t time.Time, height int64) {
 	must(k.RedelegationQueueIterator(ctx, t).Close())
 	must(k.ValidatorQueueIterator(ctx, t, height).Close())
 }
+
+func checkUnbondingLimit(record *staking.UnbondingDelegation, limit uint32) (bool, bool) {
+	var read bool
+	k, ctx := delegationKeeper(nil, &read)
+	cfg := staking.DefaultParams()
+	cfg.MaxEntries = limit
+	k.SetParams(ctx, cfg)
+	if record != nil {
+		k.SetUnbondingDelegation(ctx, *record)
+	}
+	read = false
+	full := k.HasMaxUnbondingDelegationEntries(ctx, owner, val)
+	return full, read
+}

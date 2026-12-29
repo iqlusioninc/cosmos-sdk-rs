@@ -10,7 +10,7 @@ pub use redelegate::{
 
 use alloc::string::ToString;
 use alloc::vec::Vec;
-use cosmos_sdk_version::StoreLayout;
+use cosmos_sdk_version::{CelestiaSdk, SdkVersion, StoreLayout};
 
 /// Validator records by operator address.
 pub const VALIDATORS: u8 = 0x21;
@@ -195,6 +195,25 @@ pub const REDELEGATION_QUEUE: u8 = 0x42;
 pub const VALIDATOR_QUEUE: u8 = 0x43;
 /// Parameters in the staking store after migration from x/params.
 pub const PARAMS: &[u8] = &[0x51];
+
+/// Check the entry limit before initiating a withdrawal, even if the new
+/// amount could merge into an existing entry. Pass `None` for an absent
+/// record and `Some(0)` for a stored record with no entries. Only v0.46
+/// skips the parameter read when the record is absent.
+///
+/// # Errors
+///
+/// Propagates the keeper's error when reading the limit.
+pub fn has_max_unbonding_entries<E>(
+    version: SdkVersion,
+    entries: Option<usize>,
+    max_entries: impl FnOnce() -> Result<u32, E>,
+) -> Result<bool, E> {
+    if entries.is_none() && version == SdkVersion::Celestia(CelestiaSdk::V0_46) {
+        return Ok(false);
+    }
+    Ok(entries.unwrap_or(0) >= max_entries()? as usize)
+}
 
 /// Primary unbonding delegation key.
 #[must_use]
