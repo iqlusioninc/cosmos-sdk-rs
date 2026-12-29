@@ -145,6 +145,9 @@ func measuredKeeper(bank staking.BankKeeper, read *bool, reads *int) (*keeper.Ke
 	if t, ok := bank.(*slashTrace); ok {
 		m.slashWrites = &t.writes
 	}
+	if t, ok := bank.(*redelegationTrace); ok {
+		m.slashWrites = &t.writes
+	}
 	registry := codectypes.NewInterfaceRegistry()
 	crypto.RegisterInterfaces(registry)
 	cdc := codec.NewProtoCodec(registry)
@@ -341,4 +344,22 @@ func applySlash(t *slashTrace, v staking.Validator, power int64, factor slashDec
 func applyUnbondingSlash(t *slashTrace, u staking.UnbondingDelegation, height int64, factor slashDecimal, _ bool) string {
 	k, ctx := delegationKeeper(t, nil)
 	return k.SlashUnbondingDelegation(ctx, u, height, factor).String()
+}
+
+func applyRedelegationSlash(t *redelegationTrace, dst staking.Validator, d staking.Delegation, r staking.Redelegation, u staking.UnbondingDelegation, height int64, factor slashDecimal, held bool) (string, staking.Validator) {
+	k, ctx := delegationKeeper(t, nil)
+	src := makeValidator(operator, staking.Bonded)
+
+	k.SetValidator(ctx, dst)
+	if d.Shares.IsPositive() {
+		k.SetDelegation(ctx, d)
+	}
+	k.SetUnbondingDelegation(ctx, u)
+	t.writes = nil
+	total := k.SlashRedelegation(ctx, src, r, height, factor)
+	after, ok := k.GetValidator(ctx, val)
+	if !ok {
+		panic("missing destination")
+	}
+	return total.String(), after
 }

@@ -154,6 +154,9 @@ func measuredKeeper(bank staking.BankKeeper, params *bool, reads *int) (*keeper.
 	if t, ok := bank.(*slashTrace); ok {
 		m.slashWrites = &t.writes
 	}
+	if t, ok := bank.(*redelegationTrace); ok {
+		m.slashWrites = &t.writes
+	}
 	registry := codectypes.NewInterfaceRegistry()
 	crypto.RegisterInterfaces(registry)
 	cdc := codec.NewProtoCodec(registry)
@@ -366,4 +369,25 @@ func applyUnbondingSlash(t *slashTrace, u staking.UnbondingDelegation, height in
 	total, err := k.SlashUnbondingDelegation(ctx, u, height, factor)
 	must(err)
 	return total.String()
+}
+
+func applyRedelegationSlash(t *redelegationTrace, dst staking.Validator, d staking.Delegation, r staking.Redelegation, u staking.UnbondingDelegation, height int64, factor slashDecimal, held bool) (string, staking.Validator) {
+	k, ctx := delegationKeeper(t, nil)
+	src := makeValidator(operator, staking.Bonded)
+
+	if held {
+		r.Entries[0].UnbondingOnHoldRefCount = 2
+		u.Entries[1].UnbondingOnHoldRefCount = 1
+	}
+	must(k.SetValidator(ctx, dst))
+	if d.Shares.IsPositive() {
+		must(k.SetDelegation(ctx, d))
+	}
+	must(k.SetUnbondingDelegation(ctx, u))
+	t.writes = nil
+	total, err := k.SlashRedelegation(ctx, src, r, height, factor)
+	must(err)
+	after, err := k.GetValidator(ctx, val)
+	must(err)
+	return total.String(), after
 }
