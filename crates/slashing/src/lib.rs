@@ -1,4 +1,4 @@
-//! Missed-block storage and vote-window arithmetic from x/slashing.
+//! Missed blocks, signing records and equivocation evidence.
 //!
 //! A layout selects the key and position rules. An application still owns
 //! address validation, gas accounting, writes, events and downtime penalties.
@@ -7,6 +7,7 @@
 extern crate alloc;
 
 mod chunk;
+pub mod evidence;
 #[cfg(feature = "params")]
 pub mod params;
 mod signing;

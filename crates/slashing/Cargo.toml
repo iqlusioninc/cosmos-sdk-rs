@@ -1,6 +1,6 @@
 [package]
 name = "cosmos-sdk-slashing"
-description = "Versioned Cosmos SDK missed-vote positions, storage keys and bitset encoding."
+description = "Versioned Cosmos SDK missed votes, signing records and evidence handling."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,14 +12,18 @@ publish.workspace = true
 workspace = true
 
 [features]
-params = ["dep:cosmos-sdk-math", "dep:cosmos-sdk-types"]
+params = ["dep:cosmos-sdk-math"]
 
 [dependencies]
 cosmos-sdk-math = { workspace = true, optional = true }
-cosmos-sdk-types = { workspace = true, optional = true }
+cosmos-sdk-types.workspace = true
 cosmos-sdk-store.workspace = true
 cosmos-sdk-version.workspace = true
 prost = { version = "0.13", default-features = false, features = ["derive"] }
+prost-types = { version = "0.13", default-features = false }
+sha2 = { version = "0.10", default-features = false }
 
 [dev-dependencies]
-prost-types = "0.13"
+hex = "0.4"
+# Fixture tests convert prost decoding errors into std::error::Error.
+prost = "0.13"
