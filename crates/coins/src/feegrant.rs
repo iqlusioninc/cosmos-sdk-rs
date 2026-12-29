@@ -1,5 +1,8 @@
 //! Fee grant checks shared by cosmossdk.io/x/feegrant v0.1.1 and v0.2.0.
 
+mod acceptance;
+
+pub use acceptance::{Basic, Decision, Limit, Periodic};
 use std::collections::HashSet;
 
 /// SDK gas charged per entry in each list, including repeated names.

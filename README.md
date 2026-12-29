@@ -629,7 +629,14 @@ remaining balances and gas totals on each of the three SDKs.
 the requested messages through the first denial. A borrowed set keeps
 membership checks independent of list length. `feegrant::period_denoms_covered`
 walks the two validated lists once. The [fee grant comparison](conformance/feegrant)
-checks 358 cases against the v0.1.1 and v0.2.0 modules.
+checks 358 filter and subset cases against the v0.1.1 and v0.2.0 modules.
+
+`feegrant::Basic` and `feegrant::Periodic` accept the application's coin
+type and subtraction routine. A payment at the exact expiration time is
+allowed. On a reset, the keeper switches to the entire remaining lifetime
+balance when a denomination would exceed that balance. The comparisons
+include 300 payment decisions, removal flags, updated balances and reset
+times. Discard changes when a payment fails.
 
 Account keys use the raw address as the terminal field. Updating the
 account also rewrites its `accountNumber` index. Staking stores the list of

@@ -1,0 +1,300 @@
+basic	-	-	99	100	false/ok	0,0	-	-
+basic	-	-	100	100	false/ok	0,0	-	-
+basic	-	-	101	100	true/expired/basic allowance	0,0	-	-
+periodic	-	-	99	150	false/ok	0,0	1,0	100
+periodic	-	-	100	150	false/ok	0,0	2,0	110
+periodic	-	-	101	150	false/ok	0,0	2,0	110
+periodic	-	-	110	150	false/ok	0,0	2,0	110
+periodic	-	-	111	150	false/ok	0,0	2,0	121
+periodic	-	-	150	150	false/ok	0,0	2,0	160
+periodic	-	-	151	150	true/expired/absolute limit	0,0	1,0	100
+basic	-	a	99	100	false/ok	0,0	-	-
+basic	-	a	100	100	false/ok	0,0	-	-
+basic	-	a	101	100	true/expired/basic allowance	0,0	-	-
+periodic	-	a	99	150	false/ok	0,0	0,0	100
+periodic	-	a	100	150	false/ok	0,0	1,0	110
+periodic	-	a	101	150	false/ok	0,0	1,0	110
+periodic	-	a	110	150	false/ok	0,0	1,0	110
+periodic	-	a	111	150	false/ok	0,0	1,0	121
+periodic	-	a	150	150	false/ok	0,0	1,0	160
+periodic	-	a	151	150	true/expired/absolute limit	0,0	1,0	100
+basic	-	aa	99	100	false/ok	0,0	-	-
+basic	-	aa	100	100	false/ok	0,0	-	-
+basic	-	aa	101	100	true/expired/basic allowance	0,0	-	-
+periodic	-	aa	99	150	false/exceeded/period limit	0,0	-1,0	100
+periodic	-	aa	100	150	false/ok	0,0	0,0	110
+periodic	-	aa	101	150	false/ok	0,0	0,0	110
+periodic	-	aa	110	150	false/ok	0,0	0,0	110
+periodic	-	aa	111	150	false/ok	0,0	0,0	121
+periodic	-	aa	150	150	false/ok	0,0	0,0	160
+periodic	-	aa	151	150	true/expired/absolute limit	0,0	1,0	100
+basic	-	b	99	100	false/ok	0,0	-	-
+basic	-	b	100	100	false/ok	0,0	-	-
+basic	-	b	101	100	true/expired/basic allowance	0,0	-	-
+periodic	-	b	99	150	false/exceeded/period limit	0,0	1,-1	100
+periodic	-	b	100	150	false/exceeded/period limit	0,0	2,-1	110
+periodic	-	b	101	150	false/exceeded/period limit	0,0	2,-1	110
+periodic	-	b	110	150	false/exceeded/period limit	0,0	2,-1	110
+periodic	-	b	111	150	false/exceeded/period limit	0,0	2,-1	121
+periodic	-	b	150	150	false/exceeded/period limit	0,0	2,-1	160
+periodic	-	b	151	150	true/expired/absolute limit	0,0	1,0	100
+basic	-	aab	99	100	false/ok	0,0	-	-
+basic	-	aab	100	100	false/ok	0,0	-	-
+basic	-	aab	101	100	true/expired/basic allowance	0,0	-	-
+periodic	-	aab	99	150	false/exceeded/period limit	0,0	-1,-1	100
+periodic	-	aab	100	150	false/exceeded/period limit	0,0	0,-1	110
+periodic	-	aab	101	150	false/exceeded/period limit	0,0	0,-1	110
+periodic	-	aab	110	150	false/exceeded/period limit	0,0	0,-1	110
+periodic	-	aab	111	150	false/exceeded/period limit	0,0	0,-1	121
+periodic	-	aab	150	150	false/exceeded/period limit	0,0	0,-1	160
+periodic	-	aab	151	150	true/expired/absolute limit	0,0	1,0	100
+basic	empty	-	99	100	true/ok	0,0	-	-
+basic	empty	-	100	100	true/ok	0,0	-	-
+basic	empty	-	101	100	true/expired/basic allowance	0,0	-	-
+periodic	empty	-	99	150	true/ok	0,0	1,0	100
+periodic	empty	-	100	150	true/ok	0,0	2,0	110
+periodic	empty	-	101	150	true/ok	0,0	2,0	110
+periodic	empty	-	110	150	true/ok	0,0	2,0	110
+periodic	empty	-	111	150	true/ok	0,0	2,0	121
+periodic	empty	-	150	150	true/ok	0,0	2,0	160
+periodic	empty	-	151	150	true/expired/absolute limit	0,0	1,0	100
+basic	empty	a	99	100	false/exceeded/basic allowance	0,0	-	-
+basic	empty	a	100	100	false/exceeded/basic allowance	0,0	-	-
+basic	empty	a	101	100	true/expired/basic allowance	0,0	-	-
+periodic	empty	a	99	150	false/exceeded/absolute limit	-1,0	0,0	100
+periodic	empty	a	100	150	false/exceeded/absolute limit	-1,0	1,0	110
+periodic	empty	a	101	150	false/exceeded/absolute limit	-1,0	1,0	110
+periodic	empty	a	110	150	false/exceeded/absolute limit	-1,0	1,0	110
+periodic	empty	a	111	150	false/exceeded/absolute limit	-1,0	1,0	121
+periodic	empty	a	150	150	false/exceeded/absolute limit	-1,0	1,0	160
+periodic	empty	a	151	150	true/expired/absolute limit	0,0	1,0	100
+basic	empty	aa	99	100	false/exceeded/basic allowance	0,0	-	-
+basic	empty	aa	100	100	false/exceeded/basic allowance	0,0	-	-
+basic	empty	aa	101	100	true/expired/basic allowance	0,0	-	-
+periodic	empty	aa	99	150	false/exceeded/period limit	0,0	-1,0	100
+periodic	empty	aa	100	150	false/exceeded/absolute limit	-2,0	0,0	110
+periodic	empty	aa	101	150	false/exceeded/absolute limit	-2,0	0,0	110
+periodic	empty	aa	110	150	false/exceeded/absolute limit	-2,0	0,0	110
+periodic	empty	aa	111	150	false/exceeded/absolute limit	-2,0	0,0	121
+periodic	empty	aa	150	150	false/exceeded/absolute limit	-2,0	0,0	160
+periodic	empty	aa	151	150	true/expired/absolute limit	0,0	1,0	100
+basic	empty	b	99	100	false/exceeded/basic allowance	0,0	-	-
+basic	empty	b	100	100	false/exceeded/basic allowance	0,0	-	-
+basic	empty	b	101	100	true/expired/basic allowance	0,0	-	-
+periodic	empty	b	99	150	false/exceeded/period limit	0,0	1,-1	100
+periodic	empty	b	100	150	false/exceeded/period limit	0,0	2,-1	110
+periodic	empty	b	101	150	false/exceeded/period limit	0,0	2,-1	110
+periodic	empty	b	110	150	false/exceeded/period limit	0,0	2,-1	110
+periodic	empty	b	111	150	false/exceeded/period limit	0,0	2,-1	121
+periodic	empty	b	150	150	false/exceeded/period limit	0,0	2,-1	160
+periodic	empty	b	151	150	true/expired/absolute limit	0,0	1,0	100
+basic	empty	aab	99	100	false/exceeded/basic allowance	0,0	-	-
+basic	empty	aab	100	100	false/exceeded/basic allowance	0,0	-	-
+basic	empty	aab	101	100	true/expired/basic allowance	0,0	-	-
+periodic	empty	aab	99	150	false/exceeded/period limit	0,0	-1,-1	100
+periodic	empty	aab	100	150	false/exceeded/period limit	0,0	0,-1	110
+periodic	empty	aab	101	150	false/exceeded/period limit	0,0	0,-1	110
+periodic	empty	aab	110	150	false/exceeded/period limit	0,0	0,-1	110
+periodic	empty	aab	111	150	false/exceeded/period limit	0,0	0,-1	121
+periodic	empty	aab	150	150	false/exceeded/period limit	0,0	0,-1	160
+periodic	empty	aab	151	150	true/expired/absolute limit	0,0	1,0	100
+basic	a	-	99	100	false/ok	1,0	-	-
+basic	a	-	100	100	false/ok	1,0	-	-
+basic	a	-	101	100	true/expired/basic allowance	1,0	-	-
+periodic	a	-	99	150	false/ok	1,0	1,0	100
+periodic	a	-	100	150	false/ok	1,0	1,0	110
+periodic	a	-	101	150	false/ok	1,0	1,0	110
+periodic	a	-	110	150	false/ok	1,0	1,0	110
+periodic	a	-	111	150	false/ok	1,0	1,0	121
+periodic	a	-	150	150	false/ok	1,0	1,0	160
+periodic	a	-	151	150	true/expired/absolute limit	1,0	1,0	100
+basic	a	a	99	100	true/ok	0,0	-	-
+basic	a	a	100	100	true/ok	0,0	-	-
+basic	a	a	101	100	true/expired/basic allowance	1,0	-	-
+periodic	a	a	99	150	true/ok	0,0	0,0	100
+periodic	a	a	100	150	true/ok	0,0	0,0	110
+periodic	a	a	101	150	true/ok	0,0	0,0	110
+periodic	a	a	110	150	true/ok	0,0	0,0	110
+periodic	a	a	111	150	true/ok	0,0	0,0	121
+periodic	a	a	150	150	true/ok	0,0	0,0	160
+periodic	a	a	151	150	true/expired/absolute limit	1,0	1,0	100
+basic	a	aa	99	100	false/exceeded/basic allowance	1,0	-	-
+basic	a	aa	100	100	false/exceeded/basic allowance	1,0	-	-
+basic	a	aa	101	100	true/expired/basic allowance	1,0	-	-
+periodic	a	aa	99	150	false/exceeded/period limit	1,0	-1,0	100
+periodic	a	aa	100	150	false/exceeded/period limit	1,0	-1,0	110
+periodic	a	aa	101	150	false/exceeded/period limit	1,0	-1,0	110
+periodic	a	aa	110	150	false/exceeded/period limit	1,0	-1,0	110
+periodic	a	aa	111	150	false/exceeded/period limit	1,0	-1,0	121
+periodic	a	aa	150	150	false/exceeded/period limit	1,0	-1,0	160
+periodic	a	aa	151	150	true/expired/absolute limit	1,0	1,0	100
+basic	a	b	99	100	false/exceeded/basic allowance	1,0	-	-
+basic	a	b	100	100	false/exceeded/basic allowance	1,0	-	-
+basic	a	b	101	100	true/expired/basic allowance	1,0	-	-
+periodic	a	b	99	150	false/exceeded/period limit	1,0	1,-1	100
+periodic	a	b	100	150	false/exceeded/period limit	1,0	1,-1	110
+periodic	a	b	101	150	false/exceeded/period limit	1,0	1,-1	110
+periodic	a	b	110	150	false/exceeded/period limit	1,0	1,-1	110
+periodic	a	b	111	150	false/exceeded/period limit	1,0	1,-1	121
+periodic	a	b	150	150	false/exceeded/period limit	1,0	1,-1	160
+periodic	a	b	151	150	true/expired/absolute limit	1,0	1,0	100
+basic	a	aab	99	100	false/exceeded/basic allowance	1,0	-	-
+basic	a	aab	100	100	false/exceeded/basic allowance	1,0	-	-
+basic	a	aab	101	100	true/expired/basic allowance	1,0	-	-
+periodic	a	aab	99	150	false/exceeded/period limit	1,0	-1,-1	100
+periodic	a	aab	100	150	false/exceeded/period limit	1,0	-1,-1	110
+periodic	a	aab	101	150	false/exceeded/period limit	1,0	-1,-1	110
+periodic	a	aab	110	150	false/exceeded/period limit	1,0	-1,-1	110
+periodic	a	aab	111	150	false/exceeded/period limit	1,0	-1,-1	121
+periodic	a	aab	150	150	false/exceeded/period limit	1,0	-1,-1	160
+periodic	a	aab	151	150	true/expired/absolute limit	1,0	1,0	100
+basic	aa	-	99	100	false/ok	2,0	-	-
+basic	aa	-	100	100	false/ok	2,0	-	-
+basic	aa	-	101	100	true/expired/basic allowance	2,0	-	-
+periodic	aa	-	99	150	false/ok	2,0	1,0	100
+periodic	aa	-	100	150	false/ok	2,0	2,0	110
+periodic	aa	-	101	150	false/ok	2,0	2,0	110
+periodic	aa	-	110	150	false/ok	2,0	2,0	110
+periodic	aa	-	111	150	false/ok	2,0	2,0	121
+periodic	aa	-	150	150	false/ok	2,0	2,0	160
+periodic	aa	-	151	150	true/expired/absolute limit	2,0	1,0	100
+basic	aa	a	99	100	false/ok	1,0	-	-
+basic	aa	a	100	100	false/ok	1,0	-	-
+basic	aa	a	101	100	true/expired/basic allowance	2,0	-	-
+periodic	aa	a	99	150	false/ok	1,0	0,0	100
+periodic	aa	a	100	150	false/ok	1,0	1,0	110
+periodic	aa	a	101	150	false/ok	1,0	1,0	110
+periodic	aa	a	110	150	false/ok	1,0	1,0	110
+periodic	aa	a	111	150	false/ok	1,0	1,0	121
+periodic	aa	a	150	150	false/ok	1,0	1,0	160
+periodic	aa	a	151	150	true/expired/absolute limit	2,0	1,0	100
+basic	aa	aa	99	100	true/ok	0,0	-	-
+basic	aa	aa	100	100	true/ok	0,0	-	-
+basic	aa	aa	101	100	true/expired/basic allowance	2,0	-	-
+periodic	aa	aa	99	150	false/exceeded/period limit	2,0	-1,0	100
+periodic	aa	aa	100	150	true/ok	0,0	0,0	110
+periodic	aa	aa	101	150	true/ok	0,0	0,0	110
+periodic	aa	aa	110	150	true/ok	0,0	0,0	110
+periodic	aa	aa	111	150	true/ok	0,0	0,0	121
+periodic	aa	aa	150	150	true/ok	0,0	0,0	160
+periodic	aa	aa	151	150	true/expired/absolute limit	2,0	1,0	100
+basic	aa	b	99	100	false/exceeded/basic allowance	2,0	-	-
+basic	aa	b	100	100	false/exceeded/basic allowance	2,0	-	-
+basic	aa	b	101	100	true/expired/basic allowance	2,0	-	-
+periodic	aa	b	99	150	false/exceeded/period limit	2,0	1,-1	100
+periodic	aa	b	100	150	false/exceeded/period limit	2,0	2,-1	110
+periodic	aa	b	101	150	false/exceeded/period limit	2,0	2,-1	110
+periodic	aa	b	110	150	false/exceeded/period limit	2,0	2,-1	110
+periodic	aa	b	111	150	false/exceeded/period limit	2,0	2,-1	121
+periodic	aa	b	150	150	false/exceeded/period limit	2,0	2,-1	160
+periodic	aa	b	151	150	true/expired/absolute limit	2,0	1,0	100
+basic	aa	aab	99	100	false/exceeded/basic allowance	2,0	-	-
+basic	aa	aab	100	100	false/exceeded/basic allowance	2,0	-	-
+basic	aa	aab	101	100	true/expired/basic allowance	2,0	-	-
+periodic	aa	aab	99	150	false/exceeded/period limit	2,0	-1,-1	100
+periodic	aa	aab	100	150	false/exceeded/period limit	2,0	0,-1	110
+periodic	aa	aab	101	150	false/exceeded/period limit	2,0	0,-1	110
+periodic	aa	aab	110	150	false/exceeded/period limit	2,0	0,-1	110
+periodic	aa	aab	111	150	false/exceeded/period limit	2,0	0,-1	121
+periodic	aa	aab	150	150	false/exceeded/period limit	2,0	0,-1	160
+periodic	aa	aab	151	150	true/expired/absolute limit	2,0	1,0	100
+basic	ab	-	99	100	false/ok	1,1	-	-
+basic	ab	-	100	100	false/ok	1,1	-	-
+basic	ab	-	101	100	true/expired/basic allowance	1,1	-	-
+periodic	ab	-	99	150	false/ok	1,1	1,0	100
+periodic	ab	-	100	150	false/ok	1,1	1,1	110
+periodic	ab	-	101	150	false/ok	1,1	1,1	110
+periodic	ab	-	110	150	false/ok	1,1	1,1	110
+periodic	ab	-	111	150	false/ok	1,1	1,1	121
+periodic	ab	-	150	150	false/ok	1,1	1,1	160
+periodic	ab	-	151	150	true/expired/absolute limit	1,1	1,0	100
+basic	ab	a	99	100	false/ok	0,1	-	-
+basic	ab	a	100	100	false/ok	0,1	-	-
+basic	ab	a	101	100	true/expired/basic allowance	1,1	-	-
+periodic	ab	a	99	150	false/ok	0,1	0,0	100
+periodic	ab	a	100	150	false/ok	0,1	0,1	110
+periodic	ab	a	101	150	false/ok	0,1	0,1	110
+periodic	ab	a	110	150	false/ok	0,1	0,1	110
+periodic	ab	a	111	150	false/ok	0,1	0,1	121
+periodic	ab	a	150	150	false/ok	0,1	0,1	160
+periodic	ab	a	151	150	true/expired/absolute limit	1,1	1,0	100
+basic	ab	aa	99	100	false/exceeded/basic allowance	1,1	-	-
+basic	ab	aa	100	100	false/exceeded/basic allowance	1,1	-	-
+basic	ab	aa	101	100	true/expired/basic allowance	1,1	-	-
+periodic	ab	aa	99	150	false/exceeded/period limit	1,1	-1,0	100
+periodic	ab	aa	100	150	false/exceeded/period limit	1,1	-1,1	110
+periodic	ab	aa	101	150	false/exceeded/period limit	1,1	-1,1	110
+periodic	ab	aa	110	150	false/exceeded/period limit	1,1	-1,1	110
+periodic	ab	aa	111	150	false/exceeded/period limit	1,1	-1,1	121
+periodic	ab	aa	150	150	false/exceeded/period limit	1,1	-1,1	160
+periodic	ab	aa	151	150	true/expired/absolute limit	1,1	1,0	100
+basic	ab	b	99	100	false/ok	1,0	-	-
+basic	ab	b	100	100	false/ok	1,0	-	-
+basic	ab	b	101	100	true/expired/basic allowance	1,1	-	-
+periodic	ab	b	99	150	false/exceeded/period limit	1,1	1,-1	100
+periodic	ab	b	100	150	false/ok	1,0	1,0	110
+periodic	ab	b	101	150	false/ok	1,0	1,0	110
+periodic	ab	b	110	150	false/ok	1,0	1,0	110
+periodic	ab	b	111	150	false/ok	1,0	1,0	121
+periodic	ab	b	150	150	false/ok	1,0	1,0	160
+periodic	ab	b	151	150	true/expired/absolute limit	1,1	1,0	100
+basic	ab	aab	99	100	false/exceeded/basic allowance	1,1	-	-
+basic	ab	aab	100	100	false/exceeded/basic allowance	1,1	-	-
+basic	ab	aab	101	100	true/expired/basic allowance	1,1	-	-
+periodic	ab	aab	99	150	false/exceeded/period limit	1,1	-1,-1	100
+periodic	ab	aab	100	150	false/exceeded/period limit	1,1	-1,0	110
+periodic	ab	aab	101	150	false/exceeded/period limit	1,1	-1,0	110
+periodic	ab	aab	110	150	false/exceeded/period limit	1,1	-1,0	110
+periodic	ab	aab	111	150	false/exceeded/period limit	1,1	-1,0	121
+periodic	ab	aab	150	150	false/exceeded/period limit	1,1	-1,0	160
+periodic	ab	aab	151	150	true/expired/absolute limit	1,1	1,0	100
+basic	aaaab	-	99	100	false/ok	4,1	-	-
+basic	aaaab	-	100	100	false/ok	4,1	-	-
+basic	aaaab	-	101	100	true/expired/basic allowance	4,1	-	-
+periodic	aaaab	-	99	150	false/ok	4,1	1,0	100
+periodic	aaaab	-	100	150	false/ok	4,1	2,0	110
+periodic	aaaab	-	101	150	false/ok	4,1	2,0	110
+periodic	aaaab	-	110	150	false/ok	4,1	2,0	110
+periodic	aaaab	-	111	150	false/ok	4,1	2,0	121
+periodic	aaaab	-	150	150	false/ok	4,1	2,0	160
+periodic	aaaab	-	151	150	true/expired/absolute limit	4,1	1,0	100
+basic	aaaab	a	99	100	false/ok	3,1	-	-
+basic	aaaab	a	100	100	false/ok	3,1	-	-
+basic	aaaab	a	101	100	true/expired/basic allowance	4,1	-	-
+periodic	aaaab	a	99	150	false/ok	3,1	0,0	100
+periodic	aaaab	a	100	150	false/ok	3,1	1,0	110
+periodic	aaaab	a	101	150	false/ok	3,1	1,0	110
+periodic	aaaab	a	110	150	false/ok	3,1	1,0	110
+periodic	aaaab	a	111	150	false/ok	3,1	1,0	121
+periodic	aaaab	a	150	150	false/ok	3,1	1,0	160
+periodic	aaaab	a	151	150	true/expired/absolute limit	4,1	1,0	100
+basic	aaaab	aa	99	100	false/ok	2,1	-	-
+basic	aaaab	aa	100	100	false/ok	2,1	-	-
+basic	aaaab	aa	101	100	true/expired/basic allowance	4,1	-	-
+periodic	aaaab	aa	99	150	false/exceeded/period limit	4,1	-1,0	100
+periodic	aaaab	aa	100	150	false/ok	2,1	0,0	110
+periodic	aaaab	aa	101	150	false/ok	2,1	0,0	110
+periodic	aaaab	aa	110	150	false/ok	2,1	0,0	110
+periodic	aaaab	aa	111	150	false/ok	2,1	0,0	121
+periodic	aaaab	aa	150	150	false/ok	2,1	0,0	160
+periodic	aaaab	aa	151	150	true/expired/absolute limit	4,1	1,0	100
+basic	aaaab	b	99	100	false/ok	4,0	-	-
+basic	aaaab	b	100	100	false/ok	4,0	-	-
+basic	aaaab	b	101	100	true/expired/basic allowance	4,1	-	-
+periodic	aaaab	b	99	150	false/exceeded/period limit	4,1	1,-1	100
+periodic	aaaab	b	100	150	false/exceeded/period limit	4,1	2,-1	110
+periodic	aaaab	b	101	150	false/exceeded/period limit	4,1	2,-1	110
+periodic	aaaab	b	110	150	false/exceeded/period limit	4,1	2,-1	110
+periodic	aaaab	b	111	150	false/exceeded/period limit	4,1	2,-1	121
+periodic	aaaab	b	150	150	false/exceeded/period limit	4,1	2,-1	160
+periodic	aaaab	b	151	150	true/expired/absolute limit	4,1	1,0	100
+basic	aaaab	aab	99	100	false/ok	2,0	-	-
+basic	aaaab	aab	100	100	false/ok	2,0	-	-
+basic	aaaab	aab	101	100	true/expired/basic allowance	4,1	-	-
+periodic	aaaab	aab	99	150	false/exceeded/period limit	4,1	-1,-1	100
+periodic	aaaab	aab	100	150	false/exceeded/period limit	4,1	0,-1	110
+periodic	aaaab	aab	101	150	false/exceeded/period limit	4,1	0,-1	110
+periodic	aaaab	aab	110	150	false/exceeded/period limit	4,1	0,-1	110
+periodic	aaaab	aab	111	150	false/exceeded/period limit	4,1	0,-1	121
+periodic	aaaab	aab	150	150	false/exceeded/period limit	4,1	0,-1	160
+periodic	aaaab	aab	151	150	true/expired/absolute limit	4,1	1,0	100
