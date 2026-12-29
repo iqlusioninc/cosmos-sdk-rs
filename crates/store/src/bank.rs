@@ -7,6 +7,8 @@ use cosmos_sdk_version::{SdkVersion, StoreLayout};
 
 /// Supply by denomination.
 pub const SUPPLY: u8 = 0;
+/// Osmosis v33 signed supply offset. The v27 migration retired prefix 0x88.
+pub const SUPPLY_OFFSET: u8 = 88;
 /// Bank denomination metadata.
 pub const DENOM_METADATA: u8 = 1;
 /// Balances by address and denomination.

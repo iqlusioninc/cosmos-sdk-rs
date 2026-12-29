@@ -47,3 +47,13 @@ keeper, restriction and hooks. A suffix gives the address number.
 | D, C | Coin spent and received events |
 | T, U | Transfer with lowercase or uppercase recipient |
 | M | Message event |
+
+## Supply queries
+
+Run `bash conformance/bank/supply.sh CELESTIA_CONFORMANCE OSMOSIS GAIA` from the
+workspace root, passing the Celestia conformance directory and the two Go
+module directories. This compares nine states per chain, reading the same
+bank both through `GetSupply` and the gRPC `SupplyOf` handler. The Osmosis
+query reads the signed offset under decimal prefix 88. All cases seed the
+retired prefix `0x88` to catch a mistaken lookup. Raw supply remains the
+value used for token accounting and native Wasm queries.
