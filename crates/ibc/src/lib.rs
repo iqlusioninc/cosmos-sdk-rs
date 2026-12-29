@@ -12,6 +12,7 @@ pub mod events;
 pub mod forward;
 mod height;
 pub mod host;
+mod jsonpb;
 pub mod packet;
 pub mod replay;
 pub mod revision;

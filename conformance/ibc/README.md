@@ -42,6 +42,15 @@ The cases use at most one distinct unknown field each. With several,
 gogoproto v1.7.0 can report any one of them. The SDK follows v1.7.2
 and reports the lexicographically first unknown field.
 
+The 58 rows in `ack-decode.tsv` compare `SubModuleCdc.UnmarshalJSON` with
+`ModuleCdc.UnmarshalJSON` on every graph. They include unknown fields,
+duplicate keys, null wrappers, byte arrays and noncanonical encodings.
+Each accepted case records `Success()` and the exact re-encoded module
+bytes. A rejection records the diagnostic. Acknowledgements containing
+both oneof alternatives are excluded because older Go modules may
+choose either order. Rust applies result last, as the existing nodes do.
+A canonical encoding contains at most one of the alternatives.
+
 The same inputs exercise `ModuleCdc.UnmarshalJSON` and direct decoding
 into a concrete packet with `encoding/json`. The protobuf module codec
 produces the v8 result on every graph. Direct decoding produces the

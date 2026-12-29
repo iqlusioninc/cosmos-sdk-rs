@@ -1016,7 +1016,10 @@ period has elapsed, including at the deadline, remove its records in
 those keys. The [Go traces](crates/ibc/tests/pruning.tsv) cover both
 a duplicate of the removed state and an update at a later height.
 
-After decoding, use `acknowledgement::Response::marshal_json` for the
+Both channel and transfer codecs decode classic acknowledgements with
+`acknowledgement::decode_json`. Borrow the result with `as_response()`.
+A successful decode alone says nothing about canonical encoding.
+Use `acknowledgement::Response::marshal_json` for the
 transfer module's comparison with the original bytes. The channel uses
 `Response::acknowledgement` with its ibc-go version. Keep nil results,
 empty byte slices and missing response fields separate. The keeper

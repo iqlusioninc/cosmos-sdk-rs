@@ -92,3 +92,19 @@ mkdir -p target
 go run conformance/json/fields/main.go -all > target/fields.tsv
 COSMOS_SDK_JSON_FIELD_CASES="$PWD/target/fields.tsv" cargo test --locked -p cosmos-sdk-json --test fields
 ```
+
+## Byte slices
+
+`decode::bytes_value` follows `encoding/json` for a Go `[]byte`. The
+fixture distinguishes nil and empty slices and keeps the byte offset
+on malformed base64. The extended comparison enumerates every string
+of up to seven characters over six representative symbols including
+padding, newline and an invalid digit.
+
+```sh
+export GOEXPERIMENT=nojsonv2
+go run conformance/json/bytes/main.go > crates/json/tests/fixtures/bytes.tsv
+cargo test --locked -p cosmos-sdk-json --test bytes
+go run conformance/json/bytes/main.go -exhaustive > target/bytes.tsv
+COSMOS_SDK_JSON_BYTES_CASES="$PWD/target/bytes.tsv" cargo test --locked -p cosmos-sdk-json --test bytes
+```

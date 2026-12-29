@@ -143,6 +143,10 @@ func revisionRows() {
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "ack-decode" {
+		acknowledgementDecodeRows()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "transfer-check" {
 		transferCheckRows()
 		return
@@ -681,4 +685,51 @@ func structPacket(raw []byte) (*transfer.FungibleTokenPacketData, error) {
 	var d transfer.FungibleTokenPacketData
 	err := json.Unmarshal(raw, &d)
 	return &d, err
+}
+
+// The channel and transfer module use separate instances of the codec.
+// Each parses the first JSON value, before the keeper compares wire bytes.
+// A single oneof alternative makes the reference output deterministic
+// across the older Go module's map iteration orders.
+func acknowledgementDecodeRows() {
+	inputs := []string{
+		"", " ", "{", "null", "{}", "[]", "true", "1", "\"x\"",
+		"{\"response\":null}", "{\"response\":1}", "{\"response\":{}}",
+		"{\"Response\":null}", "{\"Result\":null}", "{\"unknown\":null}",
+		"{\"result\":null}", "{\"result\":\"\"}", "{\"result\":[]}",
+		"{\"result\":[0,255,null]}", "{\"result\":[256]}", "{\"result\":[-1]}",
+		"{\"result\":[1.0]}", "{\"result\":[1e0]}", "{\"result\":[false]}",
+		"{\"result\":[\"1\"]}", "{\"result\":{}}", "{\"result\":false}",
+		"{\"result\":\"AQ==\"}", "{\"result\":\"AR==\"}", "{\"result\":\"AQ\"}",
+		"{\"result\":\"/w==\"}", "{\"result\":\"_w==\"}", "{\"result\":\"A Q==\"}",
+		"{\"result\":\"A\\rQ=\\n=\"}", "{\"result\":\"IQ==\\n\"}",
+		"{\"result\":\"+///\"}", "{\"result\":\"\\u0041Q==\"}",
+		"{\"result\":false,\"result\":\"AA==\"}", "{\"result\":\"AQ==\",\"result\":null}",
+		"{\"result\":null,\"response\":null}", "{\"result\":\"AQ==\"} null",
+		"{\"error\":null}", "{\"error\":\"\"}", "{\"error\":\" \"}", "{\"error\":1}",
+		"{\"error\":[]}", "{\"error\":\"denied\"}", "{\"error\":\"<π>&\"}",
+		"{\"error\":\"\\ud800\"}", "{\"error\":\"\\ud83d\\udd25\"}",
+		"{\"error\":\"\\ue000\\uf000\"}", "{\"error\":\"bad\xffutf8\"}",
+		"{\"error\":\"a\",\"error\":\"b\"}", "{\"e\\u0072ror\":\"error\"}",
+		"{\"error\":\"x\"}junk", "{\"error\":\"x\", \"other\":true}",
+		"{\"error\":\"\\n\\t\\u0000\"}", "{\"result\":null,\"result\":[1,2,3]}",
+	}
+	for _, input := range inputs {
+		raw := []byte(input)
+		var ack, other channel.Acknowledgement
+		err := channel.SubModuleCdc.UnmarshalJSON(raw, &ack)
+		otherErr := transfer.ModuleCdc.UnmarshalJSON(raw, &other)
+		if fmt.Sprint(err) != fmt.Sprint(otherErr) {
+			panic(fmt.Sprintf("channel vs transfer error for %q: %v vs %v", input, err, otherErr))
+		}
+		if err != nil {
+			fmt.Printf("%x\treject\t%x\n", raw, err.Error())
+			continue
+		}
+		wire := transfer.ModuleCdc.MustMarshalJSON(&ack)
+		if string(wire) != string(transfer.ModuleCdc.MustMarshalJSON(&other)) {
+			panic(fmt.Sprintf("channel vs transfer response for %q", input))
+		}
+		fmt.Printf("%x\t%t\t%x\n", raw, ack.Success(), wire)
+	}
 }

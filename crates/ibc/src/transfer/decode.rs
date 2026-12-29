@@ -3,7 +3,7 @@
 use crate::IbcGo;
 use alloc::{format, string::String};
 use core::{fmt, mem};
-use cosmos_sdk_json::decode::{Kind, Value, ascii_field_index, parse, parse_first};
+use cosmos_sdk_json::decode::{Kind, ascii_field_index, parse, parse_first};
 
 const FIELDS: [&str; 5] = ["denom", "amount", "sender", "receiver", "memo"];
 
@@ -113,10 +113,7 @@ impl IbcGo {
 }
 
 fn wrong_type(kind: &Kind, target: &str) -> PacketJsonError {
-    PacketJsonError::Invalid(format!(
-        "json: cannot unmarshal {} into Go value of type {target}",
-        kind.type_name()
-    ))
+    PacketJsonError::Invalid(kind.unmarshal_error(target))
 }
 
 /// Decode one JSON value with the protobuf module codec. Both v8 and
@@ -127,25 +124,11 @@ fn wrong_type(kind: &Kind, target: &str) -> PacketJsonError {
 ///
 /// Rejects invalid input, unknown keys and non-string field values.
 pub fn decode_module_json(raw: &[u8]) -> Result<DecodedPacketData, PacketJsonError> {
-    // jsonpb reads one value into map[string]json.RawMessage. A duplicate
-    // replaces the whole raw value, even when the last occurrence is null.
-    // Unpack only the final instances, in protobuf field order, then report
-    // unknown keys. A fixed array keeps the work linear in the member count.
     let mut root = parse_first(raw).map_err(PacketJsonError::Invalid)?;
-    let members = match &mut root.kind {
-        Kind::Null => return Ok(DecodedPacketData::default()),
-        Kind::Object(members) => members,
-        other => return Err(wrong_type(other, "map[string]json.RawMessage")),
-    };
-    let mut last: [Option<&mut Value>; 5] = [const { None }; 5];
-    let mut unknown: Option<&str> = None;
-    for (name, value) in members {
-        if let Some(index) = FIELDS.iter().position(|&key| name == key) {
-            last[index] = Some(value);
-        } else if unknown.is_none_or(|prev| name.as_str() < prev) {
-            unknown = Some(name);
-        }
-    }
+    let crate::jsonpb::Fields {
+        values: last,
+        unknown,
+    } = crate::jsonpb::fields(&mut root, FIELDS).map_err(PacketJsonError::Invalid)?;
     let mut fields: [String; 5] = Default::default();
     for (index, value) in last.into_iter().enumerate() {
         let Some(value) = value else { continue };

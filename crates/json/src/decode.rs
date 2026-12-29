@@ -5,6 +5,9 @@
 //! The scanner counts arrays and objects together. Tree construction,
 //! [`Value::all`] and destruction all use explicit stacks.
 
+mod bytes;
+pub use bytes::{bytes_value, decode_base64_std};
+
 use alloc::{
     borrow::ToOwned,
     format,
@@ -490,6 +493,16 @@ pub enum Kind {
 }
 
 impl Kind {
+    /// Go's type mismatch when the JSON type cannot be decoded into
+    /// the given Go type. Numeric overflow includes the literal separately.
+    #[must_use]
+    pub fn unmarshal_error(&self, target: &str) -> String {
+        format!(
+            "json: cannot unmarshal {} into Go value of type {target}",
+            self.type_name()
+        )
+    }
+
     /// The JSON type name Go's `UnmarshalTypeError` reports.
     #[must_use]
     pub fn type_name(&self) -> &'static str {
