@@ -24,7 +24,7 @@ pub use pools::{
     delegation_transfer,
 };
 
-pub use slash::{ValidatorSlash, validator_slash};
+pub use slash::{UnbondingSlash, ValidatorSlash, validator_slash};
 
 /// Default number of base token units per consensus power unit.
 /// Each application decides whether to use this default.

@@ -51,6 +51,11 @@ var requests = []request{
 }
 
 func (m memory) record(key, value []byte) {
+	if m.slashWrites != nil && key[0] == 0x32 {
+		var u staking.UnbondingDelegation
+		must(u.Unmarshal(value))
+		*m.slashWrites = append(*m.slashWrites, amounts(u))
+	}
 	m.note("set", key)
 	if m.mutations != nil {
 		switch key[0] {
@@ -151,6 +156,10 @@ func validatorQueue() {
 	}
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "unbonding-slashes" {
+		unbondingSlashes()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "slashes" {
 		slashes()
 		return
@@ -942,6 +951,7 @@ func removals() {
 // Exercise the final stake charge at the infraction height, independently
 // of the keeper's historical unbonding and redelegation scans.
 type slashTrace struct {
+	writes []string
 	staking.BankKeeper
 	staking.StakingHooks
 	modified               bool
@@ -997,6 +1007,43 @@ func slashes() {
 				t.pool = "-"
 			}
 			fmt.Printf("%d\t%d\t%d\t%s\t%s\t%s\t%s\n", status, test.tokens, test.power, test.factor, burned, t.fraction, t.pool)
+		}
+	}
+}
+
+func amounts(u staking.UnbondingDelegation) string {
+	var s []string
+	for _, e := range u.Entries {
+		s = append(s, e.Balance.String())
+	}
+	return strings.Join(s, ",")
+}
+
+// The second entry finishes exactly at block time. The last has already
+// lost its whole balance and still contributes to the assessed charge.
+func unbondingSlashes() {
+	for _, held := range []bool{false, true} {
+		for _, height := range []int64{6, 7, 8, 9, 10} {
+			for _, factor := range []string{"0", "0.01", "0.333333333333333333", "0.7", "1"} {
+				t := new(slashTrace)
+				u := staking.UnbondingDelegation{
+					DelegatorAddress: owner.String(), ValidatorAddress: operator.String(),
+					Entries: []staking.UnbondingDelegationEntry{
+						{CreationHeight: 6, CompletionTime: deadline(4), InitialBalance: number(100), Balance: number(31)},
+						{CreationHeight: 7, CompletionTime: deadline(5), InitialBalance: number(40), Balance: number(40)},
+						{CreationHeight: 8, CompletionTime: deadline(6), InitialBalance: number(103), Balance: number(5)},
+						{CreationHeight: 8, CompletionTime: deadline(7), InitialBalance: number(15), Balance: number(14)},
+						{CreationHeight: 9, CompletionTime: deadline(6), InitialBalance: number(63), Balance: number(0)},
+					},
+				}
+				total := applyUnbondingSlash(t, u, height, decimal(factor), held)
+				if t.amount == "" {
+					t.amount = "0"
+				} else if t.pool != staking.NotBondedPoolName {
+					panic("wrong burn pool")
+				}
+				fmt.Printf("%t\t%d\t%s\t%s\t%s\t%s\t[%s]\n", held, height, factor, total, t.amount, amounts(u), strings.Join(t.writes, ";"))
+			}
 		}
 	}
 }

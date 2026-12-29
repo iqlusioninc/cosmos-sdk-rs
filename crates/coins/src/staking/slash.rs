@@ -1,6 +1,6 @@
 //! Validator stake charges in the SDK staking keeper.
 
-use super::PowerReduction;
+use super::{PowerReduction, UnbondingEntry};
 use cosmos_sdk_math::{Int, LegacyDec, Result};
 use cosmos_sdk_version::{CelestiaSdk, SdkVersion};
 
@@ -52,4 +52,77 @@ pub fn validator_slash(
         None
     };
     Ok(Some(ValidatorSlash { burn, fraction }))
+}
+
+/// Per-delegation accounting for the staking keeper's unbonding scan.
+/// The amount deducted from the validator's target can exceed what the
+/// unbonding pool still holds after previous slashes.
+#[derive(Debug)]
+pub struct UnbondingSlash<'a> {
+    sdk: SdkVersion,
+    infraction_height: i64,
+    now_ns: i128,
+    factor: &'a LegacyDec,
+    assessed: Int,
+    burned: Int,
+}
+
+impl<'a> UnbondingSlash<'a> {
+    /// Start one delegation at block time in Unix nanoseconds.
+    #[must_use]
+    pub fn new(
+        sdk: SdkVersion,
+        infraction_height: i64,
+        now_ns: i128,
+        factor: &'a LegacyDec,
+    ) -> Self {
+        Self {
+            sdk,
+            infraction_height,
+            now_ns,
+            factor,
+            assessed: Int::zero(),
+            burned: Int::zero(),
+        }
+    }
+
+    /// Visit entries in stored order. On Some, replace the current
+    /// balance and persist the delegation before visiting the next entry.
+    /// The legacy keeper does not support holds.
+    ///
+    /// # Errors
+    /// Returns the first arithmetic error in the keeper's order. Discard
+    /// the operation on any error, including a failure to write a record.
+    pub fn apply(&mut self, entry: UnbondingEntry<'_>, on_hold: bool) -> Result<Option<Int>> {
+        if entry.creation_height < self.infraction_height {
+            return Ok(None);
+        }
+        let held = on_hold && self.sdk != SdkVersion::Celestia(CelestiaSdk::V0_46);
+        if entry.completion_ns <= self.now_ns && !held {
+            return Ok(None);
+        }
+        let amount = self
+            .factor
+            .checked_mul_int(entry.initial_balance)?
+            .truncate_int();
+        self.assessed = self.assessed.checked_add(&amount)?;
+        let debit = entry.balance.min(&amount);
+        if debit.is_zero() {
+            return Ok(None);
+        }
+        self.burned = self.burned.checked_add(debit)?;
+        entry.balance.checked_sub(debit).map(Some)
+    }
+
+    /// Deduct this uncapped amount from the remaining validator target.
+    #[must_use]
+    pub fn assessed(&self) -> &Int {
+        &self.assessed
+    }
+
+    /// Burn this amount from the not-bonded pool once after the scan.
+    #[must_use]
+    pub fn burned(&self) -> &Int {
+        &self.burned
+    }
 }
