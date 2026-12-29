@@ -93,6 +93,10 @@ func heightRows() {
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "clients" {
+		clientParamRows()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "basic" {
 		packetBasicRows()
 		return
@@ -421,4 +425,45 @@ func packetBasicRows() {
 	p = standard
 	p.DestinationChannel = "channel-!1"
 	emit(p)
+}
+
+// Params.Validate and Params.IsAllowedClient are separate calls. Query
+// malformed lists too, since an exact lookup does not run validation.
+func clientParamRows() {
+	emit := func(n int, query string, extra ...string) {
+		types := make([]string, 0, n+len(extra))
+		for i := 0; i < n; i++ {
+			types = append(types, fmt.Sprintf("client-%d", i))
+		}
+		p := client.NewParams(append(types, extra...)...)
+		validation := "ok"
+		if err := p.Validate(); err != nil {
+			validation = err.Error()
+		}
+		fields := []string{}
+		for _, s := range extra {
+			fields = append(fields, fmt.Sprintf("x%x", s))
+		}
+		fmt.Printf("%d\t%s\tx%x\t%t\t%s\n", n, strings.Join(fields, ","), query, p.IsAllowedClient(query), validation)
+	}
+	emit(0, "07-tendermint")
+	emit(0, "07-tendermint", "*")
+	emit(0, "", "*")
+	emit(0, "\u3000\t", "*")
+	emit(0, "07-tendermint", "07-tendermint", "08-wasm")
+	emit(0, "07-Tendermint", "07-tendermint")
+	emit(0, " 07-tendermint ", "07-tendermint")
+	emit(0, " 07-tendermint ", " 07-tendermint ")
+	emit(0, "07-tendermint", "*", "08-wasm")
+	emit(0, "07-tendermint", "07-tendermint", "*")
+	emit(0, "x", "", "*")
+	emit(0, "x", "x", "x", "")
+	emit(0, "x", "x", "\u3000", "x")
+	emit(0, "x", "", "")
+	emit(199, "08-wasm", "08-wasm")
+	emit(200, "client-199")
+	emit(201, "client-200")
+	emit(200, "client-0", "*")
+	emit(200, "client-0", "client-0")
+	emit(200, "client-0", "")
 }

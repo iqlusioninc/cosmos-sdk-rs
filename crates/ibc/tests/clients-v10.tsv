@@ -1,0 +1,20 @@
+0		x30372d74656e6465726d696e74	false	ok
+0	x2a	x30372d74656e6465726d696e74	true	ok
+0	x2a	x	false	ok
+0	x2a	xe3808009	false	ok
+0	x30372d74656e6465726d696e74,x30382d7761736d	x30372d74656e6465726d696e74	true	ok
+0	x30372d74656e6465726d696e74	x30372d54656e6465726d696e74	false	ok
+0	x30372d74656e6465726d696e74	x2030372d74656e6465726d696e7420	false	ok
+0	x2030372d74656e6465726d696e7420	x2030372d74656e6465726d696e7420	true	ok
+0	x2a,x30382d7761736d	x30372d74656e6465726d696e74	false	allow list must have only one element because the allow all clients wildcard (*) is present
+0	x30372d74656e6465726d696e74,x2a	x30372d74656e6465726d696e74	true	allow list must have only one element because the allow all clients wildcard (*) is present
+0	x,x2a	x78	false	allow list must have only one element because the allow all clients wildcard (*) is present
+0	x78,x78,x	x78	true	duplicate client type: x
+0	x78,xe38080,x78	x78	true	client type 1 cannot be blank
+0	x,x	x78	false	client type 0 cannot be blank
+199	x30382d7761736d	x30382d7761736d	true	ok
+200		x636c69656e742d313939	true	ok
+201		x636c69656e742d323030	true	allowed clients length must not exceed 200 items
+200	x2a	x636c69656e742d30	true	allowed clients length must not exceed 200 items
+200	x636c69656e742d30	x636c69656e742d30	true	allowed clients length must not exceed 200 items
+200	x	x636c69656e742d30	true	allowed clients length must not exceed 200 items

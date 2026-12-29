@@ -755,6 +755,12 @@ proof heights.
 
 ## Classic IBC
 
+`IbcGo::validate_clients` checks ICS-02 parameter updates. Only v10
+limits the list to 200 entries, before checking the wildcard or individual
+names. Use `cosmos_sdk_ibc::client::is_allowed_client` to query the stored
+list. A single `*` accepts every nonblank type. Explicit names match
+exactly, including whitespace and case.
+
 `IbcGo::validate_packet` checks classic packet identifiers, sequence,
 timeout and data length in keeper order. Pass the original identifier
 bytes in `packet::BasicPacket`. Host failures retain the bytes and

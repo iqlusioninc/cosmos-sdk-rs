@@ -7,6 +7,7 @@
 extern crate alloc;
 
 pub mod acknowledgement;
+pub mod client;
 pub mod forward;
 mod height;
 pub mod host;
