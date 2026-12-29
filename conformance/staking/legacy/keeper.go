@@ -402,3 +402,18 @@ func (m memory) bondSigningInfo(height int64, cons sdk.ConsAddress) {
 
 	must(k.Hooks().AfterValidatorBonded(ctx, cons, operator))
 }
+
+func (m memory) dequeue(v staking.Validator, batch []string) ([]string, error) {
+	registry := codectypes.NewInterfaceRegistry()
+	crypto.RegisterInterfaces(registry)
+	cdc := codec.NewProtoCodec(registry)
+	ctx := sdk.Context{}.WithBlockTime(deadline(24)).WithBlockHeight(7)
+	ctx = ctx.WithMultiStore(stores{kv: m, transient: memory{data: make(map[string][]byte)}}).WithGasMeter(store.NewInfiniteGasMeter())
+	key := store.NewKVStoreKey("staking")
+	ps := params.NewSubspace(cdc, codec.NewLegacyAmino(), key, store.NewTransientStoreKey("t"), "staking")
+	k := keeper.NewKeeper(cdc, key, accounts{}, nil, ps)
+
+	k.SetUnbondingValidatorsQueue(ctx, v.UnbondingTime, v.UnbondingHeight, batch)
+	k.DeleteValidatorQueue(ctx, v)
+	return k.GetUnbondingValidators(ctx, v.UnbondingTime, v.UnbondingHeight), nil
+}
