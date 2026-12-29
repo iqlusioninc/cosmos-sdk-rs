@@ -164,6 +164,10 @@ func validatorQueue() {
 	}
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "charges" {
+		historicalCharges()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "validator-indexes" {
 		validatorIndexRows()
 		return
@@ -445,6 +449,10 @@ func (i *powers) Error() error { return nil }
 func (i *powers) Close() error { return nil }
 
 func (m memory) last(start, end []byte) *powers {
+	if m.slashWrites != nil && len(start) > 0 && (start[0] == 0x33 || start[0] == 0x35) {
+		*m.slashWrites = append(*m.slashWrites, fmt.Sprintf("%x", start[0]))
+		return m.ranked(start, end, false)
+	}
 	if m.power != nil {
 		return m.ranked(start, end, false)
 	}
@@ -1323,5 +1331,39 @@ func validatorIndexRows() {
 		emit("unbonding", staking.GetUBDsByValIndexKey(src), staking.GetUBDByValIndexKey(del, src), staking.GetUBDKey(del, src), staking.GetUBDKeyFromValIndexKey)
 		emit("outgoing", staking.GetREDsFromValSrcIndexKey(src), staking.GetREDByValSrcIndexKey(del, src, dst), staking.GetREDKey(del, src, dst), staking.GetREDKeyFromValSrcIndexKey)
 		emit("incoming", staking.GetREDsToValDstIndexKey(dst), staking.GetREDByValDstIndexKey(del, src, dst), staking.GetREDKey(del, src, dst), staking.GetREDKeyFromValDstIndexKey)
+	}
+}
+
+// No funds remain in the withdrawal or at the destination. Both original
+// amounts can still reduce the charge assessed against the source.
+func historicalCharges() {
+	for _, height := range []int64{6, 7, 8, 9} {
+		for _, power := range []int64{1, 2} {
+			for _, factor := range []string{"0", "0.1", "0.333333333333333333", "1"} {
+				t := new(slashTrace)
+				src := makeValidator(operator, staking.Bonded)
+				src.Tokens = number(1500000)
+				u := staking.UnbondingDelegation{
+					DelegatorAddress: owner.String(), ValidatorAddress: operator.String(),
+					Entries: []staking.UnbondingDelegationEntry{
+						{CreationHeight: 6, CompletionTime: deadline(6), InitialBalance: number(600001), Balance: number(0)},
+					},
+				}
+				r := staking.Redelegation{
+					DelegatorAddress: owner.String(), ValidatorSrcAddress: operator.String(), ValidatorDstAddress: val.String(),
+					Entries: []staking.RedelegationEntry{
+						{CreationHeight: 8, CompletionTime: deadline(7), InitialBalance: number(499999), SharesDst: decimal("10.5")},
+					},
+				}
+				burned := historicalCharge(t, src, u, r, height, power, decimal(factor))
+				if !t.modified || (t.amount != "" && t.amount != burned) {
+					panic("inconsistent historical charge")
+				}
+				if t.fraction == "" {
+					t.fraction = "-"
+				}
+				fmt.Printf("%d\t%d\t%s\t%s\t%s\t%s\n", height, power, factor, strings.Join(t.writes, ","), burned, t.fraction)
+			}
+		}
 	}
 }

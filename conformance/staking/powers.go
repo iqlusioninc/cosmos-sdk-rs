@@ -21,7 +21,7 @@ type powerTrace struct {
 }
 
 func (m memory) ranked(start, end []byte, reverse bool) *powers {
-	if m.power == nil {
+	if m.power == nil && m.slashWrites == nil {
 		panic("unexpected power iterator")
 	}
 	it := &powers{values: m.data}

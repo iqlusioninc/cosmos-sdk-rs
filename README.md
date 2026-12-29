@@ -436,6 +436,14 @@ infraction height. Its 24 cases per SDK include empty stake, zero power,
 fractional truncation and burns capped by the current balance. The chain
 still owns the historical stake scans, hook errors and actual writes.
 
+For a full keeper, build a `SlashCharge` before the validator lookup and
+bind a `SlashKeeper` to the bonded or unbonding validator. Pass the current
+height and token balance to `execute`. It runs the modification hook before
+checking the height, visits withdrawals before outgoing redelegations for
+past infractions, and closes the distribution period before the final burn.
+The application supplies the block cache, hook error policy and bank writes.
+Discard the cache on any error.
+
 For each unbonding delegation, feed the stored entries to
 `UnbondingSlash::apply` in order. Persist each returned replacement
 before visiting the next entry. Subtract `assessed()` from the validator

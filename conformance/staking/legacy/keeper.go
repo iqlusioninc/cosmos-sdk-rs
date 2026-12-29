@@ -356,6 +356,20 @@ func applySlash(t *slashTrace, v staking.Validator, power int64, factor slashDec
 	return k.Slash(ctx, cons, ctx.BlockHeight(), power, factor).String()
 }
 
+func historicalCharge(t *slashTrace, v staking.Validator, u staking.UnbondingDelegation, r staking.Redelegation, height, power int64, factor slashDecimal) string {
+	k, ctx := delegationKeeper(t, nil)
+	ctx = ctx.WithLogger(log.NewNopLogger())
+	k.SetHooks(t)
+	k.SetValidator(ctx, v)
+	must(k.SetValidatorByConsAddr(ctx, v))
+	k.SetUnbondingDelegation(ctx, u)
+	k.SetRedelegation(ctx, r)
+	t.writes = nil
+	cons, err := v.GetConsAddr()
+	must(err)
+	return k.Slash(ctx, cons, height, power, factor).String()
+}
+
 func applyUnbondingSlash(t *slashTrace, u staking.UnbondingDelegation, height int64, factor slashDecimal, _ bool) string {
 	k, ctx := delegationKeeper(t, nil)
 	return k.SlashUnbondingDelegation(ctx, u, height, factor).String()
