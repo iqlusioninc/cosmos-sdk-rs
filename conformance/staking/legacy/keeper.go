@@ -154,6 +154,17 @@ func moveShares(src, dst staking.Validator, d staking.Delegation, to sdk.ValAddr
 	return end, red.Entries[0].CreationHeight, nil
 }
 
+func (m memory) changeDelegation(record staking.Delegation) {
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+
+	ctx := sdk.Context{}.WithMultiStore(stores{kv: m}).WithGasMeter(store.NewInfiniteGasMeter())
+	key := store.NewKVStoreKey("staking")
+	ps := params.NewSubspace(cdc, codec.NewLegacyAmino(), key, nil, "staking")
+	k := keeper.NewKeeper(cdc, key, accounts{}, nil, ps)
+	k.SetDelegation(ctx, record)
+	must(k.RemoveDelegation(ctx, record))
+}
+
 func (m memory) changeRecords(u staking.UnbondingDelegation, r staking.Redelegation) {
 	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
 

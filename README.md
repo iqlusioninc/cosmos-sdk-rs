@@ -270,8 +270,10 @@ equal powers, height zero and disabled history.
 
 ### Staking indexes
 
-`staking::unbonding_keys` and `staking::redelegation_keys` group the
-primary record with its secondary keys. Use `into_writes` to store the
+`staking::delegation_keys`, `staking::unbonding_keys` and
+`staking::redelegation_keys` group each primary record with its indexes.
+The SDK v0.46 layout omits the ordinary delegation's validator index.
+Use `into_writes` to store the
 serialized primary and each empty index in keeper order. Use `into_keys`
 to delete them in that same order. The caller handles the operation ID,
 completion queue and application hooks separately.

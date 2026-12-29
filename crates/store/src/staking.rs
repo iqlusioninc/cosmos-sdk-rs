@@ -85,6 +85,20 @@ pub struct DelegationKeys {
     pub by_validator: Option<Vec<u8>>,
 }
 
+impl DelegationKeys {
+    /// Removal follows the same primary-first order as a write. The
+    /// application calls its removal hook before applying these deletes.
+    pub fn into_keys(self) -> impl Iterator<Item = Vec<u8>> {
+        core::iter::once(self.primary).chain(self.by_validator)
+    }
+
+    /// Write the encoded delegation and the empty reverse index when
+    /// the chosen release maintains one.
+    pub fn into_writes(self, value: Vec<u8>) -> impl Iterator<Item = (Vec<u8>, Vec<u8>)> {
+        record_writes(self.primary, value, self.by_validator)
+    }
+}
+
 /// Supply both address fields with the length byte included.
 #[must_use]
 pub fn delegation_keys(
@@ -254,9 +268,16 @@ impl<const N: usize> RecordKeys<N> {
     /// Set all records, including unchanged secondary indexes, in keeper
     /// order. Skipping an unchanged index would affect gas and IAVL versions.
     pub fn into_writes(self, value: Vec<u8>) -> impl Iterator<Item = (Vec<u8>, Vec<u8>)> {
-        core::iter::once((self.primary, value))
-            .chain(self.secondary.into_iter().map(|key| (key, Vec::new())))
+        record_writes(self.primary, value, self.secondary)
     }
+}
+
+fn record_writes(
+    primary: Vec<u8>,
+    value: Vec<u8>,
+    indexes: impl IntoIterator<Item = Vec<u8>>,
+) -> impl Iterator<Item = (Vec<u8>, Vec<u8>)> {
+    core::iter::once((primary, value)).chain(indexes.into_iter().map(|key| (key, Vec::new())))
 }
 
 /// The unbonding delegation and its validator index. Pass address fields
