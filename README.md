@@ -354,6 +354,16 @@ serialized primary and each empty index in keeper order. Use `into_keys`
 to delete them in that same order. The caller handles the operation ID,
 completion queue and application hooks separately.
 
+### Completing validator unbonding
+
+For each mature entry, check the validator status and use
+`cosmos_sdk_coins::staking::ValidatorQueue::for_sdk`. The v0.46 keeper
+deletes the queue entry once the entire batch succeeds. Later releases
+skip validators on hold, delete ID indexes in stored order, save the
+unbonded validator and remove its address from the queue. A validator
+with no shares is removed after the status write. The saved record keeps
+its unbonding IDs. The application supplies the store and removal hooks.
+
 ### Unbonding entry limits
 
 Call `staking::has_max_unbonding_entries` before appending or merging a

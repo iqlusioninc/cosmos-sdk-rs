@@ -17,6 +17,7 @@ var number = sdk.NewInt
 var decimal = sdk.MustNewDecFromStr
 
 type powers struct {
+	values map[string][]byte
 	store.Iterator
 	keys [][]byte
 	pos  int
@@ -25,6 +26,7 @@ type powers struct {
 var prefixEnd = store.PrefixEndBytes
 
 type memory struct {
+	completion      *[]string
 	commissionReads *int
 	bounds          *[]string
 	checks          *[]string
@@ -273,4 +275,33 @@ func commissionKeeper(reads *int) (*keeper.Keeper, sdk.Context) {
 	cfg.MinCommissionRate = decimal("0.04")
 	k.SetParams(ctx, cfg)
 	return k, ctx
+}
+
+func (m memory) finishQueue(batch string) {
+	registry := codectypes.NewInterfaceRegistry()
+	crypto.RegisterInterfaces(registry)
+	cdc := codec.NewProtoCodec(registry)
+	ctx := sdk.Context{}.WithBlockTime(deadline(24)).WithBlockHeight(7)
+	ctx = ctx.WithMultiStore(stores{kv: m, transient: memory{data: make(map[string][]byte)}}).WithGasMeter(store.NewInfiniteGasMeter())
+	key := store.NewKVStoreKey("staking")
+	ps := params.NewSubspace(cdc, codec.NewLegacyAmino(), key, store.NewTransientStoreKey("t"), "staking")
+	k := keeper.NewKeeper(cdc, key, accounts{}, nil, ps)
+	var addrs []string
+	for i, kind := range batch {
+		v := queuedValidator(i, kind)
+		k.SetValidator(ctx, v)
+		addrs = append(addrs, v.OperatorAddress)
+	}
+	k.SetUnbondingValidatorsQueue(ctx, deadline(24), 7, addrs)
+	*m.completion = []string{}
+	k.UnbondAllMatureValidators(ctx)
+	for i, kind := range batch {
+		if kind == 'z' {
+			continue
+		}
+		got, found := k.GetValidator(ctx, queueAddress(i))
+		if !found || !got.IsUnbonded() {
+			panic("stored status")
+		}
+	}
 }

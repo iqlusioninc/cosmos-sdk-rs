@@ -21,6 +21,8 @@ for project in "${sdk_projects[@]}"; do
                 printf '%s\t%s\n' "$version" "$cap" >>"$out/commission-caps.tsv"
                 ;;
         esac
+        ./vectors completions >completions.tsv
+        test "$(wc -l <completions.tsv)" -eq 10
         ./vectors commissions >commissions.tsv
         test "$(wc -l <commissions.tsv)" -eq 22
         ./vectors unbonding-limit >unbonding-limit.tsv
@@ -58,10 +60,11 @@ for project in "${sdk_projects[@]}"; do
         test "$(wc -l <unbond.tsv)" -eq 8
         test "$(wc -l <accounts.tsv)" -eq 80
     )
-    echo "$version produced 22 commission cases, 10 unbonding limit cases, 28 self-delegation cases, 18 queue bounds, 32 pool decisions, 4 delegation traces, 9 prerequisite cases, 4 record traces, 6 redelegation cases, 48 time parses, 50 authorization cases, 30 validator queue cases, 70 share issues, 80 redemptions, 8 unbonding traces, 18 cancellations, 9 history traces and 126 power conversions"
+    echo "$version produced 10 validator completions, 22 commission cases, 10 unbonding limit cases, 28 self-delegation cases, 18 queue bounds, 32 pool decisions, 4 delegation traces, 9 prerequisite cases, 4 record traces, 6 redelegation cases, 48 time parses, 50 authorization cases, 30 validator queue cases, 70 share issues, 80 redemptions, 8 unbonding traces, 18 cancellations, 9 history traces and 126 power conversions"
 done
 for project in "${sdk_projects[@]}"; do
     if [[ $project != legacy ]]; then
+        cmp "$out/$project/completions.tsv" "$out/osmosis/completions.tsv"
         cmp "$out/$project/commissions.tsv" "$out/osmosis/commissions.tsv"
     fi
     if [[ $project != legacy && $project != gaia ]]; then
@@ -114,3 +117,5 @@ cmp "$out/legacy/unbonding-limit.tsv" crates/store/tests/fixtures/unbonding-limi
 cmp "$out/osmosis/commissions.tsv" crates/coins/tests/fixtures/staking-commission.tsv
 cmp "$out/legacy/commissions.tsv" crates/coins/tests/fixtures/staking-commission-legacy.tsv
 cmp "$out/commission-caps.tsv" crates/coins/tests/fixtures/commission-caps.tsv
+cmp "$out/osmosis/completions.tsv" crates/coins/tests/fixtures/validator-completion.tsv
+cmp "$out/legacy/completions.tsv" crates/coins/tests/fixtures/validator-completion-legacy.tsv

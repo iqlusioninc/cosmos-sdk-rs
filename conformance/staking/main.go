@@ -3,6 +3,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
@@ -149,6 +150,10 @@ func validatorQueue() {
 	}
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "completions" {
+		completions()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "commissions" {
 		commissions()
 		return
@@ -294,6 +299,7 @@ func deadline(nanos int64) time.Time { return time.Unix(1720000000, nanos).UTC()
 // Track only history accesses. Params and last validator powers use other
 // stores or prefixes, depending on the release.
 func (m memory) note(action string, key []byte) {
+	m.traceCompletion(action, key)
 	if m.commissionReads != nil && action == "get" && (bytes.Equal(key, []byte{0x51}) || bytes.HasSuffix(key, []byte("/MinCommissionRate"))) {
 		(*m.commissionReads)++
 	}
@@ -333,12 +339,17 @@ func (m memory) note(action string, key []byte) {
 	}
 }
 
-func (i *powers) Valid() bool   { return i.pos < len(i.keys) }
-func (i *powers) Next()         { i.pos++ }
-func (i *powers) Key() []byte   { return i.keys[i.pos] }
-func (i *powers) Value() []byte { return []byte{1} }
-func (i *powers) Error() error  { return nil }
-func (i *powers) Close() error  { return nil }
+func (i *powers) Valid() bool { return i.pos < len(i.keys) }
+func (i *powers) Next()       { i.pos++ }
+func (i *powers) Key() []byte { return i.keys[i.pos] }
+func (i *powers) Value() []byte {
+	if i.values != nil {
+		return i.values[string(i.Key())]
+	}
+	return []byte{1}
+}
+func (i *powers) Error() error { return nil }
+func (i *powers) Close() error { return nil }
 
 func (m memory) last(start, end []byte) *powers {
 	if m.bounds != nil {
@@ -352,6 +363,9 @@ func (m memory) last(start, end []byte) *powers {
 		*m.checks = append(*m.checks, "receiving")
 	}
 	i := &powers{}
+	if m.completion != nil {
+		i.values = m.data
+	}
 	for _, k := range m.keys {
 		if bytes.Compare(k, start) < 0 || bytes.Compare(k, end) >= 0 {
 			panic("unexpected index range")
@@ -797,5 +811,59 @@ func commissions() {
 			panic("unexpected validator commission")
 		}
 		fmt.Printf("0.1\t0.3\t0.05\t%s\t%d\t%d\t%v\n", q.rate, q.elapsed, reads, err)
+	}
+}
+
+// Queue fixtures use distinct operator keys with the same deadline.
+func queueAddress(i int) sdk.ValAddress { return bytes.Repeat([]byte{byte(i + 1)}, 20) }
+func queuedValidator(i int, kind rune) staking.Validator {
+	v := makeValidator(queueAddress(i), staking.Unbonding)
+	if kind == 'z' {
+		v.Tokens = number(0)
+		v.DelegatorShares = decimal("0")
+	}
+	return v
+}
+
+func (m memory) traceCompletion(action string, key []byte) {
+	if action == "get" || m.completion == nil || *m.completion == nil {
+		return
+	}
+	var step string
+	switch key[0] {
+	case 0x21:
+		step = fmt.Sprintf("%s-v%d", action, key[len(key)-1])
+	case 0x22, 0x23:
+		// Index cleanup is internal to RemoveValidator.
+		return
+	case 0x38:
+		step = fmt.Sprintf("%s-id%d", action, binary.BigEndian.Uint64(key[1:]))
+	case 0x43:
+		step = action + "-queue"
+	default:
+		panic(fmt.Sprintf("%s: unexpected completion key %x", action, key))
+	}
+	*m.completion = append(*m.completion, step)
+}
+
+func completions() {
+	// Plain, indexed, held and zero-share validators. The legacy
+	// protobuf lacks holds and IDs, so h and i are plain there.
+	for _, batch := range []string{"", "p", "i", "z", "h", "pp", "hi", "ih", "hh", "hipzh"} {
+		key := staking.GetValidatorQueueKey(deadline(24), 7)
+		var trace []string
+		m := memory{keys: [][]byte{key}, data: map[string][]byte{}, completion: &trace}
+		m.finishQueue(batch)
+		var left []string
+		if raw, ok := m.data[string(key)]; ok {
+			var stored staking.ValAddresses
+			must(stored.Unmarshal(raw))
+			for _, addr := range stored.Addresses {
+				raw, err := sdk.ValAddressFromBech32(addr)
+				must(err)
+				left = append(left, fmt.Sprint(raw[0]))
+			}
+		}
+		fmt.Printf("%s\t[%s]\t[%s]\n", batch, strings.Join(trace, ","), strings.Join(left, ","))
 	}
 }

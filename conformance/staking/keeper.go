@@ -25,6 +25,7 @@ var decimal = math.LegacyMustNewDecFromStr
 func (accounts) AddressCodec() address.Codec { return addr.NewBech32Codec("cosmos") }
 
 type powers struct {
+	values map[string][]byte
 	store.Iterator
 	keys [][]byte
 	pos  int
@@ -33,6 +34,7 @@ type powers struct {
 var prefixEnd = meterstore.PrefixEndBytes
 
 type memory struct {
+	completion      *[]string
 	commissionReads *int
 	bounds          *[]string
 	checks          *[]string
@@ -277,4 +279,43 @@ func commissionKeeper(reads *int) (*keeper.Keeper, sdk.Context) {
 	cfg.MinCommissionRate = decimal("0.04")
 	must(k.SetParams(ctx, cfg))
 	return k, ctx
+}
+
+// Exercise the real queue iterator and the per-address writes. Omit
+// distribution hooks here so the trace isolates staking mutations.
+func (m memory) finishQueue(batch string) {
+	registry := codectypes.NewInterfaceRegistry()
+	crypto.RegisterInterfaces(registry)
+	cdc := codec.NewProtoCodec(registry)
+	ctx := sdk.Context{}.WithBlockTime(deadline(24)).WithBlockHeight(7)
+	k := keeper.NewKeeper(cdc, m, accounts{}, nil, owner.String(), addr.NewBech32Codec("cosmosvaloper"), addr.NewBech32Codec("cosmosvalcons"))
+	var addrs []string
+	for i, kind := range batch {
+		v := queuedValidator(i, kind)
+		if kind != 'p' {
+			v.UnbondingIds = []uint64{uint64(100 + i), uint64(10 + i)}
+		}
+		if kind == 'h' {
+			v.UnbondingOnHoldRefCount = 1
+		}
+		must(k.SetValidator(ctx, v))
+		addrs = append(addrs, v.OperatorAddress)
+	}
+	must(k.SetUnbondingValidatorsQueue(ctx, deadline(24), 7, addrs))
+	*m.completion = []string{}
+	must(k.UnbondAllMatureValidators(ctx))
+	for i, kind := range batch {
+		if kind == 'z' {
+			continue
+		}
+		addr := queueAddress(i)
+		got, err := k.GetValidator(ctx, addr)
+		must(err)
+		if got.IsUnbonding() != (kind == 'h') || (kind != 'h' && !got.IsUnbonded()) {
+			panic("stored status")
+		}
+		if kind != 'p' && fmt.Sprint(got.UnbondingIds) != fmt.Sprintf("[%d %d]", 100+i, 10+i) {
+			panic("stored unbonding IDs")
+		}
+	}
 }
