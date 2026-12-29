@@ -57,3 +57,11 @@ with the keeper's JSON cost. Each row records the VM limit, initial
 internal gas, external gas, result size in bytes, whether the charge
 fits and final internal gas. A charge can fit even if JSON decoding
 later fails. Both bindings must agree on every column.
+
+The script also compares 32 scans per keeper in `scan.tsv`. The VM
+adapter reads a prefix over a metered SDK cache. Each row gives the
+contract address length, start and end in hex (`-` means omitted),
+reverse flag, initial gas and the sequence of key, value and cumulative
+gas after each step. An empty sequence is `-`. Pending writes before
+opening the iterator are visible. A later update, insertion and deletion
+leave the open iterator unchanged.

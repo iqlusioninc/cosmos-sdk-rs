@@ -422,6 +422,7 @@ dependencies = [
  "cosmos-sdk-gas",
  "cosmos-sdk-json",
  "cosmos-sdk-math",
+ "cosmos-sdk-store",
  "cosmos-sdk-types",
  "cosmos-sdk-version",
  "hex",

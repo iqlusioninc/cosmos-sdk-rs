@@ -20,6 +20,7 @@ hex = { version = "0.4", default-features = false, features = ["alloc"] }
 serde = { version = "1", default-features = false, features = ["alloc", "derive"] }
 
 [dev-dependencies]
+cosmos-sdk-store.workspace = true
 cosmos-sdk-gas = { path = "../gas" }
 cosmos-sdk-coins = { path = "../coins" }
 cosmos-sdk-math.workspace = true
