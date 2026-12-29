@@ -149,6 +149,7 @@ func main() {
 	runAccruals()
 	runEmptyValidators()
 	runSchedule()
+	runVoters()
 }
 
 // A validator with one token and one delegator makes the period
@@ -235,4 +236,27 @@ func commissionStatus(err error) string {
 		panic(err)
 	}
 	return "empty"
+}
+
+// All releases use the same fee pool after reserving any proposer reward.
+// Set that reward to zero here so the ordered voter pass is comparable.
+func runVoters() {
+	for _, tax := range []string{"0", "0.02", "0.333333333333333333", "1"} {
+		for _, powers := range [][]int64{{7}, {1, 2, 4}, {14, 0, 11}, {2, 3, 5, 7}} {
+			var total int64
+			var inputs []string
+			for _, power := range powers {
+				total += power
+				inputs = append(inputs, fmt.Sprint(power))
+			}
+			rewards, community := voterRewards(tax, total, powers)
+			fmt.Printf("%s\t%s\t%s\t%s\n", tax, strings.Join(inputs, ","), strings.Join(rewards, ","), community)
+		}
+	}
+}
+
+func voterAddress(index int) sdk.ValAddress {
+	op := make(sdk.ValAddress, 20)
+	op[0] = byte(1 + index)
+	return op
 }

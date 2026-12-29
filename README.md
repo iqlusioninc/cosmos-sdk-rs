@@ -164,9 +164,14 @@ combined.
 `distribution::Allocation` reserves the community tax, truncates each
 validator's fraction of the total voting power and truncates the product
 again. Commission uses round-to-even multiplication. The SDK v0.46
-adapter reserves the previous proposer's share as well. The application
-controls the payout interval, validator lookups, zero-power case,
-metered reads and the transfer of any remainder to the community pool.
+adapter reserves the previous proposer's share as well. Pass the fees still
+available after any proposer payment to `Allocation::distribute`. For each
+vote in commit order, it looks up the validator, calculates and credits
+the reward, then subtracts it before reading the next vote. Even a zero
+reward goes through the keeper. The application handles the zero-power
+case, store charges and crediting the final remainder to the community
+pool. Sixteen allocations have identical results across all ten Go SDKs
+when the legacy proposer share is zero.
 
 The `distribution::period_increase` function divides the current rewards
 by the validator's tokens, truncating each denomination separately. When
