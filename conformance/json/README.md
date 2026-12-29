@@ -57,3 +57,21 @@ COSMOS_SDK_JSON_SCAN_CASES="$PWD/target/scan.tsv" cargo test --locked -p cosmos-
 
 The larger run checks all 256 bytes in selected token positions and
 deterministic edits to a document with escapes, numbers and containers.
+
+## Generic JSON normalization
+
+The `normalize` generator decodes each document into a Go interface and
+marshals it again. This is the number, string and duplicate key behavior
+used by Amino's `cosmosInlineJSON`. The input and result are hexadecimal.
+A dash marks a rejected input, including an overflowing number hidden
+under a duplicate key. The extended comparison puts decimal numbers and
+unsigned integers in nested objects and checks normalization twice.
+
+~~~sh
+export GOWORK=off GOTOOLCHAIN=go1.26.10 GOEXPERIMENT=nojsonv2
+go run conformance/json/normalize/main.go > crates/json/tests/fixtures/normalize.tsv
+cargo test --locked -p cosmos-sdk-json --test normalize
+mkdir -p target
+go run conformance/json/normalize/main.go -extra 25000 > target/normalize.tsv
+COSMOS_SDK_JSON_NORMALIZE_CASES="$PWD/target/normalize.tsv" cargo test --locked -p cosmos-sdk-json --test normalize
+~~~

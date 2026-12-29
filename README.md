@@ -199,6 +199,11 @@ number text and every object member in source order, including duplicate
 keys. The scanner, builder, visitor and destructor use explicit stacks.
 
 
+Use `cosmos_sdk_json::normalize` for Amino inline JSON and other fields
+that Go decodes as `interface{}` before marshaling. It sorts decoded
+keys, validates overwritten fields and uses the last of equal keys.
+Arrays retain their order. Both decoding and writing are iterative.
+
 `cosmos_sdk_json::float64` formats numbers decoded through Go's generic
 JSON interface. It preserves negative zero, rounds shortest decimal ties
 to even, uses fixed point for magnitudes from 1e-6 up to 1e21 (exclusive)
