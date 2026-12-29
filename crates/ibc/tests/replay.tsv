@@ -1,0 +1,17 @@
+1	7	0	0	false	0	0	recvStartSequence/ports/transfer/channels/channel-71	nextSequenceRecv/ports/transfer/channels/channel-71	0x	receipts/ports/transfer/channels/channel-71/sequences/7	0x01
+1	7	0	0	true	23	1	recvStartSequence/ports/transfer/channels/channel-71	nextSequenceRecv/ports/transfer/channels/channel-71	0x	receipts/ports/transfer/channels/channel-71/sequences/7	0x01
+1	7	8	0	false	19	0	recvStartSequence/ports/transfer/channels/channel-71	nextSequenceRecv/ports/transfer/channels/channel-71	0x	receipts/ports/transfer/channels/channel-71/sequences/7	0x
+1	7	8	0	true	19	0	recvStartSequence/ports/transfer/channels/channel-71	nextSequenceRecv/ports/transfer/channels/channel-71	0x	receipts/ports/transfer/channels/channel-71/sequences/7	0x01
+1	7	7	0	false	0	0	recvStartSequence/ports/transfer/channels/channel-71	nextSequenceRecv/ports/transfer/channels/channel-71	0x	receipts/ports/transfer/channels/channel-71/sequences/7	0x01
+1	7	7	0	true	23	1	recvStartSequence/ports/transfer/channels/channel-71	nextSequenceRecv/ports/transfer/channels/channel-71	0x	receipts/ports/transfer/channels/channel-71/sequences/7	0x01
+1	7	6	8	false	0	0	recvStartSequence/ports/transfer/channels/channel-71	nextSequenceRecv/ports/transfer/channels/channel-71	0x0000000000000008	receipts/ports/transfer/channels/channel-71/sequences/7	0x01
+2	7	0	0	false	11	0	recvStartSequence/ports/transfer/channels/channel-71	nextSequenceRecv/ports/transfer/channels/channel-71	0x	receipts/ports/transfer/channels/channel-71/sequences/7	0x
+2	7	0	6	false	21	0	recvStartSequence/ports/transfer/channels/channel-71	nextSequenceRecv/ports/transfer/channels/channel-71	0x0000000000000006	receipts/ports/transfer/channels/channel-71/sequences/7	0x
+2	7	0	7	false	0	0	recvStartSequence/ports/transfer/channels/channel-71	nextSequenceRecv/ports/transfer/channels/channel-71	0x0000000000000008	receipts/ports/transfer/channels/channel-71/sequences/7	0x
+2	7	0	8	false	23	1	recvStartSequence/ports/transfer/channels/channel-71	nextSequenceRecv/ports/transfer/channels/channel-71	0x0000000000000008	receipts/ports/transfer/channels/channel-71/sequences/7	0x
+2	7	7	7	true	0	0	recvStartSequence/ports/transfer/channels/channel-71	nextSequenceRecv/ports/transfer/channels/channel-71	0x0000000000000008	receipts/ports/transfer/channels/channel-71/sequences/7	0x01
+2	7	8	0	false	19	0	recvStartSequence/ports/transfer/channels/channel-71	nextSequenceRecv/ports/transfer/channels/channel-71	0x	receipts/ports/transfer/channels/channel-71/sequences/7	0x
+2	7	8	7	false	19	0	recvStartSequence/ports/transfer/channels/channel-71	nextSequenceRecv/ports/transfer/channels/channel-71	0x0000000000000007	receipts/ports/transfer/channels/channel-71/sequences/7	0x
+2	18446744073709551615	7	18446744073709551615	false	0	0	recvStartSequence/ports/transfer/channels/channel-71	nextSequenceRecv/ports/transfer/channels/channel-71	0x0000000000000000	receipts/ports/transfer/channels/channel-71/sequences/18446744073709551615	0x
+0	7	0	7	false	0	0	recvStartSequence/ports/transfer/channels/channel-71	nextSequenceRecv/ports/transfer/channels/channel-71	0x0000000000000007	receipts/ports/transfer/channels/channel-71/sequences/7	0x
+0	7	8	7	true	19	0	recvStartSequence/ports/transfer/channels/channel-71	nextSequenceRecv/ports/transfer/channels/channel-71	0x0000000000000007	receipts/ports/transfer/channels/channel-71/sequences/7	0x01
