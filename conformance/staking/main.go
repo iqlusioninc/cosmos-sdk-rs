@@ -156,6 +156,11 @@ func validatorQueue() {
 	}
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "entries" {
+		entries()
+		return
+	}
+
 	if len(os.Args) == 2 && os.Args[1] == "redelegation-slashes" {
 		redelegationSlashes()
 		return

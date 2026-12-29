@@ -142,6 +142,10 @@ func delegationKeeper(bank staking.BankKeeper, read *bool) (*keeper.Keeper, sdk.
 
 func measuredKeeper(bank staking.BankKeeper, read *bool, reads *int) (*keeper.Keeper, sdk.Context) {
 	m := memory{data: make(map[string][]byte), readTime: read, commissionReads: reads}
+	if b, ok := bank.(*entryBank); ok {
+		m.removals = &b.steps
+		b.data = m.data
+	}
 	if t, ok := bank.(*slashTrace); ok {
 		m.slashWrites = &t.writes
 	}
@@ -362,4 +366,13 @@ func applyRedelegationSlash(t *redelegationTrace, dst staking.Validator, d staki
 		panic("missing destination")
 	}
 	return total.String(), after
+}
+
+// SDK 0.46 stores neither the hold counter nor the ID.
+func setIdentity(_ *staking.UnbondingDelegationEntry, _ *staking.RedelegationEntry, _ uint64, _ bool) {
+}
+
+func seedEntries(k *keeper.Keeper, ctx sdk.Context, u staking.UnbondingDelegation, r staking.Redelegation) {
+	k.SetUnbondingDelegation(ctx, u)
+	k.SetRedelegation(ctx, r)
 }

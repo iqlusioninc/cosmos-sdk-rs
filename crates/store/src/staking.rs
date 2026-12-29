@@ -533,6 +533,47 @@ pub fn mature_entries<T>(
     })
 }
 
+/// An effect of completing a pending withdrawal or redelegation.
+#[derive(Debug, PartialEq, Eq)]
+pub enum EntryStep<T> {
+    /// Remove the unbonding ID index, including for a zero balance.
+    DeleteIndex(u64),
+    /// A withdrawal pays its remaining balance. A redelegation only
+    /// reports the initial balance, since the stake already moved.
+    Settle(T),
+}
+
+/// Drain due entries in keeper order. Legacy records have neither
+/// holds nor an ID index. Indexed keepers delete each ID immediately
+/// before processing its entry, even when there is nothing to pay.
+///
+/// The adapter must apply the steps in order and discard the in-memory
+/// record on failure. The iterator retains the order of surviving entries.
+pub fn completion_steps<T>(
+    layout: StoreLayout,
+    entries: &mut Vec<T>,
+    now_nanos: i128,
+    timing: impl Fn(&T) -> (i128, i64),
+    id: impl Fn(&T) -> u64,
+) -> impl Iterator<Item = EntryStep<T>> {
+    let due = mature_entries(entries, now_nanos, move |entry| {
+        let (time, holds) = timing(entry);
+        match layout {
+            StoreLayout::Legacy => (time, 0),
+            StoreLayout::Collections => (time, holds),
+        }
+    });
+    due.flat_map(move |entry| {
+        let delete = match layout {
+            StoreLayout::Legacy => None,
+            StoreLayout::Collections => Some(EntryStep::DeleteIndex(id(&entry))),
+        };
+        delete
+            .into_iter()
+            .chain(core::iter::once(EntryStep::Settle(entry)))
+    })
+}
+
 /// Delete the validator and both indexes in keeper order. Both address
 /// fields include their length byte. Derive the power key only after
 /// removing the consensus index. The caller invokes removal hooks last.

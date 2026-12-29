@@ -151,6 +151,10 @@ func delegationKeeper(bank staking.BankKeeper, params *bool) (*keeper.Keeper, sd
 
 func measuredKeeper(bank staking.BankKeeper, params *bool, reads *int) (*keeper.Keeper, sdk.Context) {
 	m := memory{data: make(map[string][]byte), readTime: params, commissionReads: reads}
+	if b, ok := bank.(*entryBank); ok {
+		m.removals = &b.steps
+		b.data = m.data
+	}
 	if t, ok := bank.(*slashTrace); ok {
 		m.slashWrites = &t.writes
 	}
@@ -390,4 +394,17 @@ func applyRedelegationSlash(t *redelegationTrace, dst staking.Validator, d staki
 	after, err := k.GetValidator(ctx, val)
 	must(err)
 	return total.String(), after
+}
+
+func setIdentity(u *staking.UnbondingDelegationEntry, r *staking.RedelegationEntry, id uint64, held bool) {
+	u.UnbondingId = id
+	r.UnbondingId = id
+	if held {
+		u.UnbondingOnHoldRefCount = 1
+		r.UnbondingOnHoldRefCount = 1
+	}
+}
+func seedEntries(k *keeper.Keeper, ctx sdk.Context, u staking.UnbondingDelegation, r staking.Redelegation) {
+	must(k.SetUnbondingDelegation(ctx, u))
+	must(k.SetRedelegation(ctx, r))
 }
