@@ -72,6 +72,12 @@ assert_eq!(key[0], 0x10);
 assert_eq!(position.index, 2042);
 ```
 
+`SigningInfo::after_bond` initializes the consensus address and Unix
+epoch on first bond. On later bonds it changes only the start height.
+The signing fixture compares bytes written by the slashing keeper on all
+ten SDK releases, including the existing cursor, jail and tombstone fields.
+Applications provide their protobuf timestamp type and address encoder.
+
 The 1,024-bit chunks store their length and words in big-endian order.
 The chunk number in the key is little-endian. Callers select how to read
 existing data. Celestia consumes declared words up to the chunk capacity,

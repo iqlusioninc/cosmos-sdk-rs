@@ -8,6 +8,7 @@ import (
 	store "github.com/cosmos/cosmos-sdk/store/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	params "github.com/cosmos/cosmos-sdk/x/params/types"
+	slashing "github.com/cosmos/cosmos-sdk/x/slashing/keeper"
 	"github.com/cosmos/cosmos-sdk/x/staking/keeper"
 	staking "github.com/cosmos/cosmos-sdk/x/staking/types"
 	"github.com/tendermint/tendermint/libs/log"
@@ -389,4 +390,15 @@ func seedPower(k *keeper.Keeper, ctx sdk.Context, v staking.Validator, op sdk.Va
 	if prior >= 0 {
 		k.SetLastValidatorPower(ctx, op, prior)
 	}
+}
+
+func (m memory) bondSigningInfo(height int64, cons sdk.ConsAddress) {
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+
+	ctx := sdk.Context{}.WithBlockHeight(height).WithMultiStore(stores{kv: m}).WithGasMeter(store.NewInfiniteGasMeter())
+	key := store.NewKVStoreKey("slashing")
+	ps := params.NewSubspace(cdc, codec.NewLegacyAmino(), key, nil, "slashing")
+	k := slashing.NewKeeper(cdc, key, nil, ps)
+
+	must(k.Hooks().AfterValidatorBonded(ctx, cons, operator))
 }
