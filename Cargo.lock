@@ -259,6 +259,7 @@ version = "0.1.0"
 dependencies = [
  "cosmos-sdk-math",
  "cosmos-sdk-store",
+ "cosmos-sdk-types",
  "cosmos-sdk-version",
  "prost",
 ]

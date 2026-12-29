@@ -164,6 +164,10 @@ func validatorQueue() {
 	}
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "dequeue" {
+		dequeue()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "signing-info" {
 		signingInfo()
 		return
@@ -1160,6 +1164,31 @@ func redelegationSlashes() {
 				assessed, after := applyRedelegationSlash(t, dst, d, r, u, q.height, decimal(q.factor), held)
 				fmt.Printf("%d\t%t\t%d\t%s\t%s\t%s\t%s\t%s\t[%s]\t[%s]\n", phase, held, q.height, q.delegated, q.factor, assessed, after.Tokens.String(), after.DelegatorShares.String(), strings.Join(t.writes, ";"), strings.Join(t.burns, ";"))
 			}
+		}
+	}
+}
+
+// DeleteValidatorQueue switched from matching stored strings to matching
+// decoded bytes. Include repeated addresses, empty batches and decode errors.
+func dequeue() {
+	a, b := queueAddress(0).String(), queueAddress(1).String()
+	upper := strings.ToUpper(a)
+	for _, target := range []string{a, b, upper, "unknown"} {
+		for _, batch := range [][]string{
+			{}, {a}, {b, a, b, a}, {upper, b, a}, {b, "unknown", a}, {"unknown", b},
+		} {
+			v := staking.Validator{OperatorAddress: target, UnbondingTime: deadline(24), UnbondingHeight: 7}
+			m := memory{data: make(map[string][]byte)}
+			remaining, err := m.dequeue(v, batch)
+			result := strings.Join(remaining, ",")
+			if err != nil {
+				result = "error"
+			} else if (len(remaining) == 0) != (len(m.data) == 0) {
+				panic("unexpected queue key after deletion")
+			} else if len(remaining) == 0 {
+				result = "delete"
+			}
+			fmt.Printf("%s\t%s\t%s\n", target, strings.Join(batch, ","), result)
 		}
 	}
 }

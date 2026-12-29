@@ -21,6 +21,8 @@ for project in "${sdk_projects[@]}"; do
                 printf '%s\t%s\n' "$version" "$cap" >>"$out/commission-caps.tsv"
                 ;;
         esac
+        ./vectors dequeue >dequeue.tsv
+        test "$(wc -l <dequeue.tsv)" -eq 24
         ./vectors signing-info >signing-info.tsv
         test "$(wc -l <signing-info.tsv)" -eq 16
         ./vectors selection >selection.tsv
@@ -78,7 +80,7 @@ for project in "${sdk_projects[@]}"; do
         test "$(wc -l <unbond.tsv)" -eq 8
         test "$(wc -l <accounts.tsv)" -eq 80
     )
-    echo "$version produced 16 signing records, 14 validator selections, 9 power traces, 18 entry completions, 54 redelegation slashes, 18 final-share cases, 50 unbonding slashes, 24 validator slashes, 8 validator removals, 10 validator completions, 22 commission cases, 10 unbonding limit cases, 28 self-delegation cases, 18 queue bounds, 32 pool decisions, 4 delegation traces, 9 prerequisite cases, 4 record traces, 6 redelegation cases, 48 time parses, 50 authorization cases, 30 validator queue cases, 70 share issues, 80 redemptions, 8 unbonding traces, 18 cancellations, 9 history traces and 126 power conversions"
+    echo "$version produced 24 validator queue deletions, 16 signing records, 14 validator selections, 9 power traces, 18 entry completions, 54 redelegation slashes, 18 final-share cases, 50 unbonding slashes, 24 validator slashes, 8 validator removals, 10 validator completions, 22 commission cases, 10 unbonding limit cases, 28 self-delegation cases, 18 queue bounds, 32 pool decisions, 4 delegation traces, 9 prerequisite cases, 4 record traces, 6 redelegation cases, 48 time parses, 50 authorization cases, 30 validator queue cases, 70 share issues, 80 redemptions, 8 unbonding traces, 18 cancellations, 9 history traces and 126 power conversions"
 done
 for project in "${sdk_projects[@]}"; do
     cmp "$out/$project/signing-info.tsv" crates/slashing/tests/fixtures/signing-info.tsv
@@ -93,6 +95,7 @@ for project in "${sdk_projects[@]}"; do
         cmp "$out/$project/redelegation-slashes.tsv" "$out/osmosis/redelegation-slashes.tsv"
         cmp "$out/$project/unbonding-slashes.tsv" "$out/osmosis/unbonding-slashes.tsv"
         cmp "$out/$project/slashes.tsv" "$out/osmosis/slashes.tsv"
+        cmp "$out/$project/dequeue.tsv" "$out/osmosis/dequeue.tsv"
         cmp "$out/$project/completions.tsv" "$out/osmosis/completions.tsv"
         cmp "$out/$project/commissions.tsv" "$out/osmosis/commissions.tsv"
     fi
@@ -147,6 +150,8 @@ cmp "$out/legacy/unbonding-limit.tsv" crates/store/tests/fixtures/unbonding-limi
 cmp "$out/osmosis/commissions.tsv" crates/coins/tests/fixtures/staking-commission.tsv
 cmp "$out/legacy/commissions.tsv" crates/coins/tests/fixtures/staking-commission-legacy.tsv
 cmp "$out/commission-caps.tsv" crates/coins/tests/fixtures/commission-caps.tsv
+cmp "$out/osmosis/dequeue.tsv" crates/coins/tests/fixtures/dequeue.tsv
+cmp "$out/legacy/dequeue.tsv" crates/coins/tests/fixtures/dequeue-legacy.tsv
 cmp "$out/osmosis/completions.tsv" crates/coins/tests/fixtures/validator-completion.tsv
 cmp "$out/osmosis/removals.tsv" crates/coins/tests/fixtures/validator-removal.tsv
 cmp "$out/legacy/completions.tsv" crates/coins/tests/fixtures/validator-completion-legacy.tsv

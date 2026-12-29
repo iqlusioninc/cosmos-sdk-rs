@@ -434,3 +434,17 @@ func (m memory) bondSigningInfo(height int64, cons sdk.ConsAddress) {
 
 	must(k.Hooks().AfterValidatorBonded(ctx, cons, operator))
 }
+
+func (m memory) dequeue(v staking.Validator, batch []string) ([]string, error) {
+	registry := codectypes.NewInterfaceRegistry()
+	crypto.RegisterInterfaces(registry)
+	cdc := codec.NewProtoCodec(registry)
+	ctx := sdk.Context{}.WithBlockTime(deadline(24)).WithBlockHeight(7)
+	k := keeper.NewKeeper(cdc, m, accounts{}, nil, owner.String(), addr.NewBech32Codec("cosmosvaloper"), addr.NewBech32Codec("cosmosvalcons"))
+
+	must(k.SetUnbondingValidatorsQueue(ctx, v.UnbondingTime, v.UnbondingHeight, batch))
+	if err := k.DeleteValidatorQueue(ctx, v); err != nil {
+		return nil, err
+	}
+	return k.GetUnbondingValidators(ctx, v.UnbondingTime, v.UnbondingHeight)
+}

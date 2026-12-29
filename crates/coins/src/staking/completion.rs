@@ -45,6 +45,33 @@ impl ValidatorQueue {
         }
     }
 
+    /// Filter one time and height entry for `DeleteValidatorQueue`.
+    /// v0.46 compares the stored strings. Later keepers compare addresses
+    /// after decoding and keep the original spelling of each survivor.
+    /// Delete the queue key when the returned list is empty.
+    ///
+    /// # Errors
+    /// Propagates the first decoding error, starting with the operator.
+    pub fn remove_operator<E>(
+        self,
+        mut addresses: Vec<String>,
+        operator: &str,
+        mut decode: impl FnMut(&str) -> Result<Vec<u8>, E>,
+    ) -> Result<Vec<String>, E> {
+        if self == Self::WholeBatch {
+            addresses.retain(|address| address != operator);
+            return Ok(addresses);
+        }
+        let target = decode(operator)?;
+        let mut keep = Vec::new();
+        for address in addresses {
+            if decode(&address)? != target {
+                keep.push(address);
+            }
+        }
+        Ok(keep)
+    }
+
     /// Call after checking the deadline, height and unbonding status.
     /// A held validator stays queued without any writes. The legacy wire
     /// type has neither holds nor ID indexes.

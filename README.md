@@ -437,6 +437,12 @@ unbonded validator and remove its address from the queue. A validator
 with no shares is removed after the status write. The saved record keeps
 its unbonding IDs. The application supplies the store and removal hooks.
 
+`ValidatorQueue::remove_operator` filters an entry when a validator
+rejoins the bonded set. The v0.46 keeper compares stored strings. Later
+keepers decode the operator and each queued address before comparison.
+They preserve the spelling and order of the remaining entries. Delete
+the time and height key when the returned list is empty.
+
 When no shares remain, `cosmos_sdk_coins::staking::check_removal`
 checks the bond status and remaining tokens before resolving the consensus
 key. `cosmos_sdk_store::staking::delete_validator` removes the operator
