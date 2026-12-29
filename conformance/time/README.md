@@ -13,8 +13,11 @@ GOWORK=off go run -mod=readonly "$shared/conformance/time/main.go" > time.tsv
 diff -u "$shared/crates/types/tests/fixtures/time.tsv" time.tsv
 ```
 
-The tab-separated rows have three forms.
+The tab-separated rows have four forms.
 
+- `convert` gives protobuf seconds, nanos and either the signed Go
+  nanosecond count or the first conversion error. The generator also
+  checks the reverse conversion for each accepted value.
 - `json` gives Unix seconds, nanoseconds and the two JSON strings.
   Each invalid field pair produces the word `invalid` for that column.
 - `parse` gives hex input bytes, nanoseconds and Go's formatted duration.

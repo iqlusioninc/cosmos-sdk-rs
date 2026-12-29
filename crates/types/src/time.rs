@@ -9,7 +9,9 @@ use alloc::{format, string::String};
 use core::fmt::Write as _;
 
 mod duration;
+mod protobuf;
 pub use duration::{go_duration_string, parse_duration};
+pub use protobuf::{DurationError, duration_from_proto, duration_to_proto};
 
 // jsonpb removes groups of three digits, preserving milliseconds,
 // microseconds or nanoseconds as needed.
@@ -39,13 +41,7 @@ pub fn format_json_timestamp(seconds: i64, nanos: i32) -> Option<String> {
 /// disagree. A negative subsecond duration retains the minus sign.
 #[must_use]
 pub fn format_json_duration(seconds: i64, nanos: i32) -> Option<String> {
-    if seconds.unsigned_abs() > 315_576_000_000
-        || nanos.unsigned_abs() >= 1_000_000_000
-        || (seconds < 0 && nanos > 0)
-        || (seconds > 0 && nanos < 0)
-    {
-        return None;
-    }
+    protobuf::validate(seconds, nanos).ok()?;
     let sign = if seconds == 0 && nanos < 0 { "-" } else { "" };
     let out = format!("{sign}{seconds}.{:09}", nanos.unsigned_abs());
     Some(json_fraction(out, 's'))
