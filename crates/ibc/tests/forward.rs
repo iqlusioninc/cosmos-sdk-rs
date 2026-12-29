@@ -48,3 +48,45 @@ fn duration_and_retries_use_independent_fallbacks() {
         1_798_468_948_729_522_086
     );
 }
+
+// Use the actual JSONObject unmarshal/marshal cycle on each Go branch.
+#[test]
+fn next_value_matches_both_packet_forward_versions() -> Result<(), Box<dyn std::error::Error>> {
+    use cosmos_sdk_ibc::forward::marshal_next;
+    use cosmos_sdk_json::decode::parse;
+
+    let rows = include_str!("forward-next.tsv");
+    assert_eq!(rows.lines().count(), 28);
+    for (index, row) in rows.lines().enumerate() {
+        let (wire, expected) = row.split_once('\t').ok_or(row)?;
+        let wire = hex::decode(wire).map_err(|e| e.to_string())?;
+        // A decoded member's span is relative to the original memo.
+        let mut memo = b"  \n ".to_vec();
+        memo.extend_from_slice(&wire);
+        let value = parse(&memo)?;
+        let result = marshal_next(&value, &memo);
+        if expected == "-" {
+            assert!(result.is_err(), "case {index}");
+        } else {
+            assert_eq!(hex::encode(result?), expected, "case {index}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn next_object_preserves_deep_array_order() -> Result<(), String> {
+    use cosmos_sdk_ibc::forward::marshal_next;
+    use cosmos_sdk_json::decode::{MAX_NESTING_DEPTH, parse};
+    let depth = MAX_NESTING_DEPTH - 2;
+    let text = format!(
+        r#"{{"a":{}{{"x":0,"z":1.50,"x":2}}{}}}"#,
+        "[".repeat(depth),
+        "]".repeat(depth)
+    );
+    let expected = text.replace(r#""x":0,"z":1.50"#, r#""z":1.5"#);
+    let value = parse(text.as_bytes())?;
+    let actual = marshal_next(&value, text.as_bytes())?;
+    assert_eq!(actual, expected.as_bytes());
+    Ok(())
+}

@@ -17,3 +17,11 @@ The first row records the original spelling of the module and store and
 the default duration in nanoseconds. The 21 receiver rows include empty,
 non-ASCII, slash-containing and invalid UTF-8 sender bytes. The 24 key
 rows use two ports, three channels and four sequence boundaries.
+
+The `next` driver compares the `JSONObject` unmarshal and marshal cycle
+through the three application module graphs. `forward-next.tsv` has 28
+pairs of hex input and output. A dash denotes a marshal error. The
+fixtures cover embedded documents, duplicate keys, nested arrays,
+HTML escaping and numbers inside and outside the binary64 range.
+The driver decodes `null` into a concrete `JSONObject`. When decoding a
+`ForwardMetadata` struct, a null `Next` pointer skips forwarding a memo.
