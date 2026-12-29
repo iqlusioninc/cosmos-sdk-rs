@@ -96,6 +96,7 @@ fn creation_checks_and_parameter_reads_match_the_keeper() -> Result<()> {
         (Celestia(V0_52_6), cap60),
         (Celestia(V0_52_8), cap60),
         (Celestia(V0_52_12), cap60),
+        (Celestia(CelestiaSdk::V0_53_11), cap60),
         (OsmosisV0_50_14V30, uncapped),
         (UpstreamV0_53_9, uncapped),
     ] {

@@ -17,6 +17,7 @@ the application. Two applications can select different SDKs in one process.
 | --- | --- | --- | --- |
 | [celestiaorg/cosmos-sdk](https://github.com/celestiaorg/cosmos-sdk/tree/v1.31.2-sdk-v0.46.16/x/slashing) | v1.31.2-sdk-v0.46.16 | 0x02, one boolean per key | offset |
 | [celestiaorg/cosmos-sdk](https://github.com/celestiaorg/cosmos-sdk/tree/v0.52.12/x/slashing) | v1.29.4-sdk-v0.50.14, v1.31.0-sdk-v0.50.14, v0.51.8, v0.52.1, v0.52.6, v0.52.8, v0.52.12 | 0x12, bitmap | offset |
+| [celestiaorg/cosmos-sdk](https://github.com/celestiaorg/cosmos-sdk/tree/v0.53.11/x/slashing) | v0.53.11 | 0x12, bitmap | offset |
 | [osmosis-labs/cosmos-sdk](https://github.com/osmosis-labs/cosmos-sdk/tree/v0.50.14-v30-osmo/x/slashing) | v0.50.14-v30-osmo | 0x10, bitmap | height since validator start |
 | [cosmos/cosmos-sdk](https://github.com/cosmos/cosmos-sdk/tree/v0.53.9/x/slashing) | v0.53.9 | 0x02, bitmap | offset |
 
@@ -57,6 +58,11 @@ returns `None`.
 The [module comparison](conformance/modules.sh) checks the pinned
 applications. Run `bash conformance/modules.sh ../celestia-rs/conformance ../osmosis ../gaia`
 from this workspace.
+
+The [Celestia v12 comparison](conformance/upgrade) uses the exact Go
+manifest from the recorded upgrade. Its SDK v0.53.11 and IBC
+v8.8.0-celestia pins apply to that build. The ten original releases
+retain their own fixture sets. A chain selects its upgrade independently.
 
 `cosmos_sdk_ibc::IbcGo::for_release` selects the v8 or v10 host rules.
 It returns `None` for Celestia's legacy v6 module. That binary has a
@@ -145,8 +151,8 @@ cover v0.46 and the later wrappers across all ten SDK versions.
 
 `cosmos_sdk_types::tx::Rules` selects the two ante decorators by SDK
 release. A height equal to the timeout is valid for delivery. Gaia's SDK
-rejects equality during ordinary CheckTx and accepts it on the initial
-block. It also checks timestamps. The caller chooses the execution phase,
+and Celestia v0.53.11 reject equality during ordinary CheckTx and accept
+it before the first commit. Only Gaia checks timestamps. The caller chooses the execution phase,
 supplies normalized timestamps and maps diagnostics to SDK error codes.
 
 The memo limit counts wire bytes. A callback loads the limit at most once.
@@ -253,12 +259,13 @@ this query even when a modern send would report insufficient funds.
 
 ## Decimal coins and validator rewards
 
-The distribution keeper selects `BlockAllocation::for_height` using the
-executing SDK version. All ten releases record the proposer on every block.
-After height one the Osmosis fork allocates fees every 50 blocks. The other
-SDKs allocate on every block, with a separate proposer share in v0.46. At
-an allocation height with no votes, the keeper sends all fees to the community
-pool. A chain can still defer allocation for a particular app upgrade.
+The distribution keeper calls `BlockAllocation::for_commit` with the
+executing SDK version, height and previous vote count. Every release
+records the proposer on every block. After height one the Osmosis fork
+allocates fees every 50 blocks. The other SDKs allocate at each height,
+with a separate proposer share in v0.46. Celestia v0.53.11 defers
+allocation when the previous commit is empty. A nonempty vote list
+with zero total power still sends the fees to the community pool.
 
 `cosmos-sdk-coins` processes canonical decimal coin sets in one pass
 after checking the denomination order. For repeated denominations, each
@@ -285,12 +292,12 @@ and deducts the same decimals from outstanding rewards. Both writes
 precede the historical update, even for an empty reward list.
 
 The distribution keeper closes a validator's current period with
-`distribution::Period`. Celestia SDK v0.52.12 adds the new reward
-ratio before releasing the previous record and recovers a decimal
+`distribution::Period`. Celestia SDK v0.52.12 and v0.53.11 add the new
+reward ratio before releasing the previous record and recover a decimal
 overflow as a keeper error. The other supported SDKs release the old
 reference first and propagate the Go panic. SDK v0.53.9 requires
 historical records during reward calculations. A public read of an
-absent record returns the default in all ten releases.
+absent record returns the default in all supported releases.
 
 SDK v0.53.9 checks a historical reference count after the uint32
 increment. Earlier keepers check it first and can store a count of

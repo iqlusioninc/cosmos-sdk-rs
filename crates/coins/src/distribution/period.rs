@@ -55,15 +55,18 @@ impl Period {
     /// cleared current rewards are written only on success.
     ///
     /// # Errors
-    /// Returns the first operation that failed, in Go keeper order. Only
-    /// Celestia v0.52.12 adds before decrementing the old reference.
+    /// Returns the first operation that failed, in Go keeper order.
+    /// Celestia v0.52.12 and v0.53.11 add before releasing the reference.
     pub fn close<E>(
         self,
         previous: &[DecCoin],
         increase: &[DecCoin],
         release: impl FnOnce(u64) -> Result<(), E>,
     ) -> Result<Vec<DecCoin>, PeriodError<E>> {
-        if self.sdk == SdkVersion::Celestia(CelestiaSdk::V0_52_12) {
+        if matches!(
+            self.sdk,
+            SdkVersion::Celestia(CelestiaSdk::V0_52_12 | CelestiaSdk::V0_53_11)
+        ) {
             let ratio = add(previous, increase).map_err(PeriodError::Recovered)?;
             release(self.previous()).map_err(PeriodError::Release)?;
             Ok(ratio)

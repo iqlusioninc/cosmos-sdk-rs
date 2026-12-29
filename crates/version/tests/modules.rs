@@ -9,8 +9,8 @@ fn pair(s: &str) -> Result<(&str, &str), &'static str> {
 
 #[test]
 fn read_exact_replacements_from_the_release_checkouts() -> Result<(), &'static str> {
-    let rows = include_str!("modules.tsv");
-    assert_eq!(rows.lines().count(), 10);
+    let rows = concat!(include_str!("modules.tsv"), include_str!("upgrade.tsv"));
+    assert_eq!(rows.lines().count(), 11);
     for row in rows.lines() {
         let fields = row.split('\t').collect::<Vec<_>>();
         let [label, sdk, ibc, evidence, wasm] = fields.as_slice() else {
@@ -41,6 +41,10 @@ fn read_exact_replacements_from_the_release_checkouts() -> Result<(), &'static s
                 assert_eq!(versions.ibc, IbcVersion::UpstreamV8_8_0);
                 assert_eq!(versions.wasmd, Some(WasmdVersion::V0_54_12));
             }
+            "celestia-v12" => {
+                assert_eq!(versions.sdk, SdkVersion::Celestia(CelestiaSdk::V0_53_11));
+                assert_eq!(versions.ibc, IbcVersion::CelestiaV8_8_0);
+            }
             "gaia-v29" => {
                 assert_eq!(versions.sdk, SdkVersion::UpstreamV0_53_9);
                 assert_eq!(versions.ibc, IbcVersion::UpstreamV10_7_0);
@@ -50,7 +54,7 @@ fn read_exact_replacements_from_the_release_checkouts() -> Result<(), &'static s
         }
         let selected = match *label {
             "celestia-v1" => EvidenceVersion::EmbeddedV0_46,
-            "celestia-v10" | "celestia-v11" => EvidenceVersion::CelestiaV0_1_2,
+            "celestia-v10" | "celestia-v11" | "celestia-v12" => EvidenceVersion::CelestiaV0_1_2,
             "gaia-v29" => EvidenceVersion::UpstreamV0_2_0,
             _ => EvidenceVersion::UpstreamV0_1_1,
         };

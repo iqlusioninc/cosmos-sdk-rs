@@ -99,6 +99,7 @@ mod tests {
             CelestiaSdk::V0_52_6,
             CelestiaSdk::V0_52_8,
             CelestiaSdk::V0_52_12,
+            CelestiaSdk::V0_53_11,
         ] {
             check(
                 SdkVersion::Celestia(version),

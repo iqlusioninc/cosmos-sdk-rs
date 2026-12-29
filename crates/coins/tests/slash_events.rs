@@ -82,6 +82,6 @@ fn all_release_profiles_match_the_go_slash_hook() -> Result<(), Box<dyn std::err
             count += 1;
         }
     }
-    assert_eq!(count, 100);
+    assert_eq!(count, 10 * SdkVersion::SUPPORTED.len());
     Ok(())
 }
