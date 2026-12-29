@@ -194,8 +194,20 @@ fn replay_only_needs_a_new_set_when_the_trusted_commitment_changes() -> Result<(
         source.0["/validators?height=79255752&page=1&per_page=100"]["validators"].clone();
     assert!(follower.advance(&stale, NOW).is_err());
     assert_eq!(follower.trusted_header()?.height, second.height);
+    // Rejecting the stale reply must preserve the authenticated set too.
+    let before = follower.trusted_validators().hash();
+    assert_eq!(before, second.block.header.validators_hash);
     let third = follower.advance(&source, NOW)?;
     assert_eq!(third.height, 79_255_755);
+    assert_eq!(third.last_validators.hash(), before);
+    let current = follower.trusted_validators();
+    assert_ne!(current.hash(), before);
+    assert_eq!(current.hash(), third.block.header.validators_hash);
+    assert_eq!(current.hash(), second.block.header.next_validators_hash);
+    assert_eq!(
+        Some(current),
+        follower.trusted_block().validator_set.as_ref()
+    );
     assert_eq!(
         hex::encode_upper(&third.hash),
         "E221821945D7706032D925FF0878E207B91FFF33CAD524FED066EAEDBA8F2C73"

@@ -186,6 +186,15 @@ impl Follower {
         header(&self.trusted)
     }
 
+    /// Borrow the validator set committed by the current trusted header.
+    /// The last commit in its block was signed by the previous height's
+    /// set. A rejected advance preserves this set alongside the header.
+    /// Only the public keys and powers are committed by the set hash.
+    #[must_use]
+    pub fn trusted_validators(&self) -> &ValidatorSet {
+        &self.validators
+    }
+
     /// Copy the checkpoint or most recently verified signed header and set.
     /// Signatures and the validator set commitment do not authenticate
     /// proposer priorities. Replay mode sets those priorities to zero.
@@ -193,7 +202,7 @@ impl Follower {
     pub fn trusted_block(&self) -> LightBlock {
         LightBlock {
             signed_header: Some(self.trusted.clone()),
-            validator_set: Some(self.validators.clone()),
+            validator_set: Some(self.trusted_validators().clone()),
         }
     }
 
