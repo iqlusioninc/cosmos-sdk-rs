@@ -38,6 +38,10 @@ for project in celestia osmosis gaia celestia12; do
         go run -p 3 -mod=readonly metadata.go >metadata.tsv
         test "$(wc -l <metadata.tsv)" -eq 43
         cmp metadata.tsv "$root/crates/ibc/tests/metadata-${profile%-amd64}.tsv"
+        sed "s|middleware/v8/|middleware/$major/|g" "$root/conformance/forward/validate/main.go" >validate.go
+        go run -p 3 -mod=readonly validate.go >validate.tsv
+        test "$(wc -l <validate.tsv)" -eq 26
+        cmp validate.tsv "$root/crates/ibc/tests/validate-$project.tsv"
         go run -p 3 -mod=readonly rules.go >rules.tsv
         test "$(wc -l <rules.tsv)" -eq 54
         reference="$root/crates/ibc/tests/memo-$profile.tsv"

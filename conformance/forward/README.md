@@ -49,3 +49,9 @@ a nil pointer, or the receiver, port and channel in hex followed by the
 timeout in nanoseconds, optional retry count and next memo result. The
 map check is separate so this fixture also covers case variants that
 typed decoding accepts on its own.
+
+The `validate` driver compares 26 routes per module graph. Each row pairs a
+hex document with the hex bytes of `ok` or the error from `ForwardMetadata.Validate`.
+Keep separate files for all four builds. The error text includes the IBC
+host module, tag and source line, even for identical invalid ports.
+The v8.2.1-celestia replacement also checks the next memo at this step.
