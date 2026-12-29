@@ -14,6 +14,7 @@ import (
 	distribution "github.com/cosmos/cosmos-sdk/x/distribution"
 	"github.com/cosmos/cosmos-sdk/x/distribution/keeper"
 	distr "github.com/cosmos/cosmos-sdk/x/distribution/types"
+	staking "github.com/cosmos/cosmos-sdk/x/staking/types"
 )
 
 // Record the transfer even for a block without votes. A skipped height
@@ -63,4 +64,47 @@ func runSchedule() {
 		}
 		fmt.Printf("%d\t%s\t%s\n", height, bank.sent.AmountOf("uatom"), pool.CommunityPool.AmountOf("uatom"))
 	}
+}
+
+func (validators) ValidatorByConsAddr(_ sdk.Context, addr sdk.ConsAddress) staking.ValidatorI {
+	val := staking.Validator{OperatorAddress: sdk.ValAddress(addr).String()}
+	val.Commission.Rate = coins("0.1")[0].Amount
+	return val
+}
+
+func voterRewards(tax string, total int64, powers []int64) ([]string, string) {
+	bank := &feeBank{}
+	t := &trace{data: make(map[string][]byte)}
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	ctx := sdk.Context{}.WithBlockHeight(50).WithEventManager(sdk.NewEventManager()).WithLogger(log.NewNopLogger())
+	params := distr.DefaultParams()
+	params.CommunityTax = coins(tax)[0].Amount
+	ctx = ctx.WithMultiStore(stores{kv: recording{trace: t}, transient: recording{trace: &trace{data: make(map[string][]byte)}}}).WithGasMeter(store.NewInfiniteGasMeter())
+	key := store.NewKVStoreKey("distribution")
+	ps := types.NewSubspace(cdc, codec.NewLegacyAmino(), key, store.NewTransientStoreKey("transient"), "distribution")
+	k := keeper.NewKeeper(cdc, key, ps, accounts{}, bank, validators{}, "fee_collector")
+
+	params.BaseProposerReward = sdk.ZeroDec()
+	params.BonusProposerReward = sdk.ZeroDec()
+	k.SetParams(ctx, params)
+	k.SetFeePool(ctx, distr.FeePool{})
+
+	votes := make([]abci.VoteInfo, len(powers))
+	for i, power := range powers {
+		op := voterAddress(i)
+		votes[i].Validator = abci.Validator{Address: op, Power: power}
+		k.SetValidatorCurrentRewards(ctx, op, distr.NewValidatorCurrentRewards(nil, 1))
+		k.SetValidatorOutstandingRewards(ctx, op, distr.ValidatorOutstandingRewards{})
+		k.SetValidatorAccumulatedCommission(ctx, op, distr.ValidatorAccumulatedCommission{})
+	}
+
+	k.AllocateTokens(ctx, total, total, sdk.ConsAddress(voterAddress(0)), votes)
+	pool := k.GetFeePool(ctx)
+	var rewards []string
+	for i := range votes {
+		outstanding := k.GetValidatorOutstandingRewardsCoins(ctx, voterAddress(i))
+
+		rewards = append(rewards, outstanding.AmountOf("uatom").String())
+	}
+	return rewards, pool.CommunityPool.AmountOf("uatom").String()
 }

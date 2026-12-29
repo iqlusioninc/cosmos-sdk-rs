@@ -24,7 +24,9 @@ for project in "${sdk_projects[@]}"; do
         sed -n '53,54p' keeper.tsv >lookup.tsv
         sed -n '55,75p' keeper.tsv >accruals.tsv
         sed -n '76,79p' keeper.tsv >empty.tsv
-        tail -n +80 keeper.tsv >schedule.tsv
+        sed -n '80,85p' keeper.tsv >schedule.tsv
+        tail -n +86 keeper.tsv >voters.tsv
+        test "$(wc -l <voters.tsv)" -eq 16
         test "$(wc -l <schedule.tsv)" -eq 6
         test "$(wc -l <empty.tsv)" -eq 4
         test "$(wc -l <accruals.tsv)" -eq 21
@@ -39,7 +41,8 @@ for project in "${sdk_projects[@]}"; do
     cmp "$work/accruals.tsv" crates/coins/tests/fixtures/accruals.tsv
     cmp "$work/empty.tsv" crates/coins/tests/fixtures/empty-validator.tsv
     awk -v mod="$version" '{ print mod "\t" $0 }' "$work/schedule.tsv" >>"$schedule"
-    echo "$version produced 6 allocation heights, 4 empty validator cases, 25 period changes, 5 reference changes, 12 withdrawals, 10 commission cases, 2 stake lookups and 21 delegation calculations"
+    cmp "$work/voters.tsv" crates/coins/tests/fixtures/voters.tsv
+    echo "$version produced 16 voter allocations, 6 allocation heights, 4 empty validator cases, 25 period changes, 5 reference changes, 12 withdrawals, 10 commission cases, 2 stake lookups and 21 delegation calculations"
 done
 cmp "$lookup" crates/coins/tests/fixtures/withdrawal-lookup.tsv
 cmp "$schedule" crates/coins/tests/fixtures/schedule.tsv

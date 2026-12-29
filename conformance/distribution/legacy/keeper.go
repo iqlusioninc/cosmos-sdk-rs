@@ -32,10 +32,18 @@ func (r recording) Delete(key []byte)     { r.remove(key) }
 
 type stores struct {
 	store.MultiStore
-	kv recording
+	kv        recording
+	transient recording
 }
 
-func (s stores) GetKVStore(store.StoreKey) store.KVStore { return s.kv }
+// x/params writes an empty change marker under the same key in
+// a separate transient store. Keep it distinct from the value.
+func (s stores) GetKVStore(key store.StoreKey) store.KVStore {
+	if _, ok := key.(*store.TransientStoreKey); ok {
+		return s.transient
+	}
+	return s.kv
+}
 
 func coins(value string) sdk.DecCoins {
 	return sdk.DecCoins{{Denom: "uatom", Amount: sdk.MustNewDecFromStr(value)}}
