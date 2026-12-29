@@ -411,6 +411,7 @@ dependencies = [
 name = "cosmos-sdk-types"
 version = "0.1.0"
 dependencies = [
+ "bech32",
  "cosmos-sdk-version",
  "hex",
  "sha2",
@@ -425,7 +426,6 @@ version = "0.1.0"
 name = "cosmos-sdk-wasmd"
 version = "0.1.0"
 dependencies = [
- "bech32",
  "cosmos-sdk-coins",
  "cosmos-sdk-gas",
  "cosmos-sdk-json",

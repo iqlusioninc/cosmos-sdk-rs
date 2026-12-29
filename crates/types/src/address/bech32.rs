@@ -1,4 +1,4 @@
-//! Go Bech32 decoders and address error classification.
+//! Go Bech32 encoding, decoding and address error classification.
 //!
 //! Callers pass the original bytes. Go counts bytes for length checks and
 //! reports a non-ASCII byte before doing any Unicode conversion. Each codec
@@ -9,6 +9,23 @@ use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 use core::fmt;
+
+/// Largest address accepted by the SDK default verifier, in bytes.
+pub const MAX_ADDRESS_LEN: usize = u8::MAX as usize;
+
+/// An invalid application prefix for the Bech32 encoder.
+pub use ::bech32::Error as EncodeError;
+
+/// Raw `bech32.ConvertAndEncode` for a configured application prefix.
+/// This operation encodes even an empty payload. To format SDK addresses
+/// use [`Codec::encode`], which returns the empty string in that case.
+///
+/// # Errors
+/// The configured human-readable prefix must be valid Bech32.
+pub fn convert_and_encode(prefix: &str, bytes: &[u8]) -> Result<String, EncodeError> {
+    use ::bech32::{ToBase32 as _, Variant};
+    ::bech32::encode(prefix, bytes.to_base32(), Variant::Bech32)
+}
 
 /// The SDK address entry point and the application's expected prefix.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,7 +56,9 @@ impl Error {
         match self {
             Self::Undefined(message) | Self::Logic(message) => Cow::Borrowed(message),
             Self::Empty => Cow::Borrowed("addresses cannot be empty"),
-            Self::TooLong(size) => Cow::Owned(format!("address max length is 255, got {size}")),
+            Self::TooLong(size) => Cow::Owned(format!(
+                "address max length is {MAX_ADDRESS_LEN}, got {size}"
+            )),
         }
     }
 }
@@ -65,12 +84,26 @@ impl core::error::Error for Error {}
 pub fn verify_address_format(bytes: &[u8]) -> Result<(), Error> {
     match bytes.len() {
         0 => Err(Error::Empty),
-        1..=255 => Ok(()),
+        1..=MAX_ADDRESS_LEN => Ok(()),
         n => Err(Error::TooLong(n)),
     }
 }
 
 impl Codec<'_> {
+    /// Format an SDK address like `AccAddress.String` and the x/auth
+    /// codec's `BytesToString`. Encoding does not run the address
+    /// verifier. Length checks apply when decoding.
+    ///
+    /// # Errors
+    /// The configured human-readable prefix must be valid Bech32.
+    pub fn encode(self, bytes: &[u8]) -> Result<String, EncodeError> {
+        if bytes.is_empty() {
+            return Ok(String::new());
+        }
+        let (Self::Sdk(prefix) | Self::Auth(prefix)) = self;
+        convert_and_encode(prefix, bytes)
+    }
+
     /// Decode a Go address using the SDK's default format verifier.
     ///
     /// # Errors

@@ -1100,6 +1100,12 @@ permission to mint and any transfer hooks.
 
 ## Addresses
 
+The shared `Codec::encode` formats SDK addresses. An empty account or
+validator address produces an empty string. Raw `convert_and_encode`
+writes the prefix and checksum even for an empty payload. The Wasm host
+uses this raw encoder after applying its own verifier. The
+[encoding fixtures](conformance/address/README.md) compare both paths.
+
 The Bech32 decoders in `cosmos_sdk_types::address::bech32` take raw
 bytes and a per-call prefix. `Codec::Sdk("osmo")` and
 `Codec::Auth("cosmos")` use the default SDK length check of 1 to 255

@@ -18,7 +18,6 @@ pub use cache::ModuleCache;
 use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
-use bech32::{ToBase32 as _, Variant};
 use cosmos_sdk_types::address::bech32::{self as sdk, Codec};
 
 /// Default wasmd conversion from SDK gas to VM gas.
@@ -80,8 +79,7 @@ impl Verifier {
 
 impl AddressApi<'_> {
     fn encode(self, bytes: &[u8]) -> Result<String, String> {
-        bech32::encode(self.prefix, bytes.to_base32(), Variant::Bech32)
-            .map_err(|error| error.to_string())
+        sdk::convert_and_encode(self.prefix, bytes).map_err(|error| error.to_string())
     }
 
     fn decode(self, input: &[u8]) -> Result<Vec<u8>, String> {

@@ -24,3 +24,18 @@ cargo test --locked -p cosmos-sdk-types --test bech32
 The offline suite uses the 75 fixed cases. The matrix adds byte lengths
 through 635, uppercase forms and individual byte changes at every position
 of a 20-byte account's Bech32 representation.
+
+## Encoding
+
+From the shared Rust workspace, run the comparisons for all ten SDKs.
+
+~~~sh
+bash conformance/address/encode/compare.sh ../celestia-rs/conformance ../osmosis ../gaia
+cargo test --locked -p cosmos-sdk-types --test encode
+~~~
+
+Every driver compares the raw encoder and account string across six
+application prefixes and sixteen input lengths. The newer SDKs also
+check the x/auth address codec. The four columns hold prefix, length,
+raw encoding and account text. A dash marks the empty string. The
+Rust comparison also checks which lengths the default verifier accepts.
