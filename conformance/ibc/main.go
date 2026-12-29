@@ -92,7 +92,30 @@ func heightRows() {
 	}
 }
 
+func clientIdentifiers() {
+	for _, raw := range []string{
+		"09-localhost", "09-localhost-0", "07-tendermint-1", "07-tendermint-01",
+		"x-0", "ab-2", "a-b-1", "a--b-1", "_-_", "0-0",
+		"_-7", "A_b-01", "client-00000000000000000000", "test-18446744073709551615",
+		"test-18446744073709551616", "test-99999999999999999999",
+		"test-000000000000000000000", "test-1-2", "test--1", "-test-1",
+		"test-+1", "test- 1", "test-", "-0", "07-tendermint",
+		"", "client.id-1", "λ-2", "client-０", "08-wasm-42",
+	} {
+		name, n, err := client.ParseClientIdentifier(raw)
+		status := "ok"
+		if err != nil {
+			status = err.Error()
+		}
+		fmt.Printf("%s\t%t\t%s\t%d\t%s\t%s\n", raw, client.IsClientIDFormat(raw), name, n, client.FormatClientIdentifier(name, n), status)
+	}
+}
+
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "client-ids" {
+		clientIdentifiers()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "clients" {
 		clientParamRows()
 		return

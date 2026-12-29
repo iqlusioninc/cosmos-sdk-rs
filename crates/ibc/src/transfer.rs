@@ -164,17 +164,7 @@ pub fn is_valid_channel_id(id: &str) -> bool {
 /// including the sentinel for the localhost client.
 #[must_use]
 pub fn is_valid_client_id(id: &str) -> bool {
-    if id == "09-localhost" {
-        return true;
-    }
-    let Some((name, number)) = id.rsplit_once('-') else {
-        return false;
-    };
-    let word = |c: char| c.is_ascii_alphanumeric() || c == '_';
-    name.starts_with(word)
-        && name.ends_with(word)
-        && name.chars().all(|c| word(c) || c == '-')
-        && sequence(number)
+    crate::client::parse_identifier(id).is_ok()
 }
 
 impl crate::IbcGo {

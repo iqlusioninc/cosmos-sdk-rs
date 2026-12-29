@@ -57,6 +57,7 @@ for project in celestia osmosis gaia; do
     (cd "$work" && go build -p 4 -mod=readonly -o vectors main.go receive.go history.go delay.go delay_client.go &&
         ./vectors basic >basic.tsv &&
         ./vectors clients >clients.tsv &&
+        ./vectors client-ids >client-ids.tsv &&
         ./vectors acknowledgements >acknowledgements.tsv &&
         ./vectors heights >heights.tsv &&
         ./vectors blocks >blocks.tsv &&
@@ -75,6 +76,8 @@ for project in celestia osmosis gaia; do
     cmp "$root/crates/ibc/tests/acknowledgements-v$version.tsv" "$work/acknowledgements.tsv"
     test "$(wc -l <"$work/traces.tsv")" -eq 49
     test "$(wc -l <"$work/basic.tsv")" -eq 20
+    test "$(wc -l <"$work/client-ids.tsv")" -eq 30
+    cmp "$root/crates/ibc/tests/client-ids.tsv" "$work/client-ids.tsv"
     test "$(wc -l <"$work/clients.tsv")" -eq 20
     test "$(wc -l <"$work/packets.tsv")" -eq 44
     test "$(wc -l <"$work/destinations.tsv")" -eq 66
