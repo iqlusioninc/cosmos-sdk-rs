@@ -11,7 +11,7 @@ mod receive;
 mod send;
 mod validation;
 pub use data::PacketData;
-pub use decode::{DecodedPacketData, PacketJsonError};
+pub use decode::{DecodedPacketData, PacketJsonError, decode_module_json};
 pub use hash::{TraceHashError, VoucherError, parse_hex_hash, voucher_hash};
 pub use receive::{ReceiveAction, ReceivedDenom};
 pub use send::{SendAction, SendAmount};
