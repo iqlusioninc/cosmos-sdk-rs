@@ -159,17 +159,13 @@ func measuredKeeper(bank staking.BankKeeper, read *bool, reads *int) (*keeper.Ke
 	return &k, ctx
 }
 
-func unbondOne(op sdk.ValAddress, v staking.Validator, d staking.Delegation) bool {
+func afterUnbond(op sdk.ValAddress, v staking.Validator, d staking.Delegation, shares string) (staking.Validator, bool) {
 	k, ctx := delegationKeeper(nil, new(bool))
 	k.SetValidator(ctx, v)
 	k.SetDelegation(ctx, d)
-	_, err := k.Unbond(ctx, owner, op, decimal("1"))
+	_, err := k.Unbond(ctx, owner, op, decimal(shares))
 	must(err)
-	after, ok := k.GetValidator(ctx, op)
-	if !ok {
-		panic("missing validator")
-	}
-	return after.Jailed
+	return k.GetValidator(ctx, op)
 }
 
 func moveShares(src, dst staking.Validator, d staking.Delegation, to sdk.ValAddress, shares string, read *bool) (time.Time, int64, error) {

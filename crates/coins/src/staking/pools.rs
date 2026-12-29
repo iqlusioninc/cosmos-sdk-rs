@@ -21,6 +21,14 @@ pub enum BondStatus {
 }
 
 impl BondStatus {
+    /// Whether `Unbond` calls `RemoveValidator` after writing the updated
+    /// token and share balances. Pass the validator's remaining shares,
+    /// including all delegators. An unbonding record stays until maturity.
+    #[must_use]
+    pub fn remove_after_unbond(self, remaining: &cosmos_sdk_math::LegacyDec) -> bool {
+        self == Self::Unbonded && remaining.is_zero()
+    }
+
     /// Module account holding a validator's tokens. Unknown statuses
     /// require a keeper error, even when a caller expects no balance.
     #[must_use]

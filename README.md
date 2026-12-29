@@ -500,6 +500,10 @@ A new validator starts at one share per base unit. Updating a delegation
 uses the validator's rate before the transfer. Recording the next reward
 period truncates the stake. Reconciling a prior period uses the rounded
 value. The keeper controls the order of state reads and hooks.
+After redemption, `BondStatus::remove_after_unbond` checks the
+validator's remaining shares. Only an unbonded validator with no shares
+is removed immediately. A validator still unbonding retains its record
+until the queue completes, even if its final delegation is gone.
 
 ## Timestamps and durations
 

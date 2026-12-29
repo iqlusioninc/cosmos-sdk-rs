@@ -156,6 +156,10 @@ func validatorQueue() {
 	}
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "last-share" {
+		lastShare()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "unbonding-slashes" {
 		unbondingSlashes()
 		return
@@ -758,7 +762,11 @@ func selfDelegation() {
 				v.MinSelfDelegation = number(q.minimum)
 				v.Jailed = jailed
 				d := staking.Delegation{DelegatorAddress: owner.String(), ValidatorAddress: op.String(), Shares: decimal(q.remaining).Add(decimal("1"))}
-				after := unbondOne(op, v, d)
+				updated, ok := afterUnbond(op, v, d, "1")
+				if !ok {
+					panic("missing self-delegation validator")
+				}
+				after := updated.Jailed
 				fmt.Printf("%d\t%s\t%s\t%d\t%t\t%t\t%t\n", q.tokens, q.supply, q.remaining, q.minimum, self, jailed, after)
 			}
 		}
@@ -1043,6 +1051,26 @@ func unbondingSlashes() {
 					panic("wrong burn pool")
 				}
 				fmt.Printf("%t\t%d\t%s\t%s\t%s\t%s\t[%s]\n", held, height, factor, total, t.amount, amounts(u), strings.Join(t.writes, ";"))
+			}
+		}
+	}
+}
+
+// Unbond removes a validator only after its final share is gone and its
+// status is already unbonded. Observe the stored record after the call.
+func lastShare() {
+	for _, phase := range []staking.BondStatus{staking.Unbonded, staking.Unbonding, staking.Bonded} {
+		for _, jailed := range []bool{false, true} {
+			for _, amount := range []string{"1", "1.999999999999999999", "2"} {
+				v := makeValidator(val, phase)
+				v.Jailed = jailed
+				d := staking.Delegation{DelegatorAddress: owner.String(), ValidatorAddress: val.String(), Shares: v.DelegatorShares}
+				after, found := afterUnbond(val, v, d, amount)
+				expected := v.DelegatorShares.Sub(decimal(amount))
+				if found && !after.DelegatorShares.Equal(expected) {
+					panic("wrong remaining shares")
+				}
+				fmt.Printf("%d\t%t\t%s\t%t\n", phase, jailed, amount, !found)
 			}
 		}
 	}
