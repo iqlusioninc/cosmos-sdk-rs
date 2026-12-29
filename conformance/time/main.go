@@ -5,6 +5,7 @@ package main
 import (
 	"encoding/hex"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/cosmos/gogoproto/jsonpb"
@@ -12,6 +13,7 @@ import (
 )
 
 func main() {
+	conversionCases()
 	m := &jsonpb.Marshaler{}
 	for _, point := range []struct {
 		seconds int64
@@ -51,5 +53,47 @@ func main() {
 		} else {
 			fmt.Printf("parse\t%s\t%d\t%s\n", src, d, d)
 		}
+	}
+}
+
+// Parse JSON durations separately. A protobuf value can be valid yet
+// too large to fit a Go time.Duration.
+func conversionCases() {
+	for _, point := range []struct {
+		s int64
+		n int32
+	}{
+		{0, 0}, {0, -1}, {0, 1}, {-1, -999999999}, {1, 999999999},
+		{-1, 1}, {1, -1}, {0, 1000000000}, {0, -1000000000},
+		{-9223372036, -854775808}, {-9223372036, -854775809},
+		{9223372036, 854775807}, {9223372036, 854775808},
+		{-9223372037, 0}, {9223372037, 0},
+		{-315576000000, 0}, {315576000000, 0},
+		{-315576000001, 0}, {315576000001, -1000000000},
+		{9223372037, -1}, {-9223372037, 1000000000},
+	} {
+		pb := &types.Duration{Seconds: point.s, Nanos: point.n}
+		d, err := types.DurationFromProto(pb)
+		outcome := fmt.Sprint(int64(d))
+		if err == nil {
+			back := types.DurationProto(d)
+			if back.Seconds != point.s || back.Nanos != point.n {
+				panic("duration did not round trip")
+			}
+		} else {
+			// Preserve the keeper's check order independently of how
+			// this protobuf library prints the rejected value.
+			outcome = ""
+			for _, suffix := range []string{"seconds out of range", "nanos out of range", "seconds and nanos have different signs", "out of range for time.Duration"} {
+				if strings.HasSuffix(err.Error(), suffix) {
+					outcome = suffix
+					break
+				}
+			}
+			if outcome == "" {
+				panic(err)
+			}
+		}
+		fmt.Printf("convert\t%d\t%d\t%s\n", point.s, point.n, outcome)
 	}
 }
