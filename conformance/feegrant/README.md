@@ -4,15 +4,14 @@ From the workspace root, run
 
 ```sh
 bash conformance/feegrant/compare.sh \
-  ../celestia-rs/conformance/v11-oracle ../osmosis ../gaia
+  ../celestia-rs/conformance ../osmosis ../gaia
 ```
 
-Use the Celestia v11, Osmosis v33.0.0 and Gaia module graphs. The script
-copies the manifests into the ignored target directory, verifies the selected
-feegrant versions and compares their outputs with the checked-in table.
-The Osmosis and Celestia graphs select v0.1.1. Gaia selects v0.2.0. The
-comparison is at module level and makes no assumption about which modules
-an application registers.
+The release matrix uses all ten SDK pins. The legacy Celestia keeper
+ships inside the SDK. The others use standalone feegrant v0.1.1 or
+v0.2.0. The script verifies the SDK and feegrant modules and runs the
+same comparisons from a disposable copy of each module graph. For
+Celestia v7 it selects the v7 SDK in a copy of the v8 oracle.
 
 The first 294 rows record the allowed types, requested types, gas limit,
 decision and gas consumed by a filtered allowance with an unrestricted

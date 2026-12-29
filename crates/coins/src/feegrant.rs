@@ -1,4 +1,4 @@
-//! Fee grant checks shared by cosmossdk.io/x/feegrant v0.1.1 and v0.2.0.
+//! Fee grant checks shared by the legacy SDK and standalone feegrant modules.
 
 mod acceptance;
 
