@@ -44,3 +44,10 @@ internal VM gas used, returned VM budget, conversion outcome, final SDK
 consumption and settlement outcome. Conversion and settlement run
 independently on the same meter, even if conversion panics. The error
 columns record the recovered Go type and its descriptor.
+
+The same script runs `QueryHandler.Query` with a metered plugin on
+each keeper. The 13 rows in `query.tsv` give the parent limit and prior
+consumption, VM allowance, plugin cost and rejection flag, child limit,
+final parent consumption and recovered panic. A returned plugin error
+with no panic counts as `ok` in the last column. The Go test also
+checks that the plugin sees an empty meter and no child cache commits.
