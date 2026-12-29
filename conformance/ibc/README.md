@@ -149,3 +149,8 @@ identifier alphabet and all four host validators. Inputs and complete Go
 errors are hex encoded to preserve invalid UTF-8 and embedded whitespace.
 A dash marks success. The v8 results must agree across Celestia and Osmosis. The v10 vector
 records Gaia's four-byte minimum for client identifiers.
+
+The escrow comparison calls the transfer keeper to write and read a
+single denomination. The five rows in `crates/coins/tests/fixtures/escrow.tsv`
+store the decimal input, reported total and raw store bytes. They include
+a write of zero after a positive balance to check removal of the record.
