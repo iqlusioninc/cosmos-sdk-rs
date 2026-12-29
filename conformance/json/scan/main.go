@@ -41,7 +41,7 @@ func main() {
 		fmt.Fprintf(out, "%x\t%s\t%s\t%s\n", input, scan(input, false), scan(input, true), text)
 	}
 	for _, src := range []string{
-		"", "\t\n ", " true\r\n false", " [] []", "0 1", "null!", "01", "truefalse",
+		"", "\t\n ", " true\r\n false", " [] []", "0 1", "null!", "01", "1-2", "  7.25e2-3.5", " -0.0-0", "truefalse",
 		"  -0 \t", " tr", "nux", "1e", "1e+", "-0.", "1e3000", "[", "[ ] ", "[1,", "[1,]",
 		"[true,false,-0.1e+2,null]", "  {\"a\":1,\"a\":2}\n", "{", "{\"\":", "{\"\":}", "{a}",
 		"\"\"", "\"\\u0041\\/\\r\\n\\t\\b\\f\\\"\\\\\"", "\"\\uD83D\\uDE00\"", "\"\\ud83d\\u0041\"",

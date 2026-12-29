@@ -536,6 +536,9 @@ fn string_end(b: &[u8], mut i: usize) -> usize {
     reason = "the token state machine keeps its stack operations together"
 )]
 fn build(b: &[u8], span: Range<usize>) -> Value {
+    // A streaming decoder can stop in the middle of a run of number
+    // characters. Keep the original offsets and hide the unread suffix.
+    let b = &b[..span.end];
     let mut stack: Vec<Frame> = Vec::new();
     let mut i = span.start;
     loop {
