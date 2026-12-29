@@ -57,3 +57,10 @@ bank both through `GetSupply` and the gRPC `SupplyOf` handler. The Osmosis
 query reads the signed offset under decimal prefix 88. All cases seed the
 retired prefix `0x88` to catch a mistaken lookup. Raw supply remains the
 value used for token accounting and native Wasm queries.
+
+## Locked balances
+
+Run `bash conformance/bank/debit.sh ../celestia-rs/conformance ../osmosis ../gaia`
+from the workspace root. The comparison submits one-denomination sends
+with and without permanent locks to all ten Go keepers. It checks the
+remaining balance and the returned error, including legacy panic recovery.

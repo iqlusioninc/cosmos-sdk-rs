@@ -146,6 +146,12 @@ The [Wasm fixtures](crates/coins/tests/fixtures/wasm-coins.tsv) include
 zero amounts, repeated denominations, mixed case and sums beyond 128 bits.
 Regenerate them with `bash conformance/wasmd/replies/generate.sh ../osmosis ../gaia`.
 
+For each validated send coin, `cosmos_sdk_coins::bank::debit_unlocked`
+checks the spendable amount and returns the new balance including locked
+funds. The caller still loads the balance, writes the result and emits
+events. SDK v0.46 can panic when the lock exceeds the balance. The helper
+returns this outcome as a typed error for the application's recovery path.
+
 ## Decimal coins and validator rewards
 
 The distribution keeper selects `BlockAllocation::for_height` using the
