@@ -1,0 +1,50 @@
+0	false	none	slashing	7	0 less than 40: validator's self delegation less than minimum; cannot be unjailed
+0	false	expired	slashing	7	0 less than 40: validator's self delegation less than minimum; cannot be unjailed
+0	false	equal	slashing	7	0 less than 40: validator's self delegation less than minimum; cannot be unjailed
+0	false	future	slashing	7	0 less than 40: validator's self delegation less than minimum; cannot be unjailed
+0	false	tombstone	slashing	7	0 less than 40: validator's self delegation less than minimum; cannot be unjailed
+0	true	none	slashing	7	0 less than 40: validator's self delegation less than minimum; cannot be unjailed
+0	true	expired	slashing	7	0 less than 40: validator's self delegation less than minimum; cannot be unjailed
+0	true	equal	slashing	7	0 less than 40: validator's self delegation less than minimum; cannot be unjailed
+0	true	future	slashing	7	0 less than 40: validator's self delegation less than minimum; cannot be unjailed
+0	true	tombstone	slashing	7	0 less than 40: validator's self delegation less than minimum; cannot be unjailed
+1	false	none	slashing	7	33 less than 40: validator's self delegation less than minimum; cannot be unjailed
+1	false	expired	slashing	7	33 less than 40: validator's self delegation less than minimum; cannot be unjailed
+1	false	equal	slashing	7	33 less than 40: validator's self delegation less than minimum; cannot be unjailed
+1	false	future	slashing	7	33 less than 40: validator's self delegation less than minimum; cannot be unjailed
+1	false	tombstone	slashing	7	33 less than 40: validator's self delegation less than minimum; cannot be unjailed
+1	true	none	slashing	7	33 less than 40: validator's self delegation less than minimum; cannot be unjailed
+1	true	expired	slashing	7	33 less than 40: validator's self delegation less than minimum; cannot be unjailed
+1	true	equal	slashing	7	33 less than 40: validator's self delegation less than minimum; cannot be unjailed
+1	true	future	slashing	7	33 less than 40: validator's self delegation less than minimum; cannot be unjailed
+1	true	tombstone	slashing	7	33 less than 40: validator's self delegation less than minimum; cannot be unjailed
+1.199999999999999999	false	none	slashing	7	39 less than 40: validator's self delegation less than minimum; cannot be unjailed
+1.199999999999999999	false	expired	slashing	7	39 less than 40: validator's self delegation less than minimum; cannot be unjailed
+1.199999999999999999	false	equal	slashing	7	39 less than 40: validator's self delegation less than minimum; cannot be unjailed
+1.199999999999999999	false	future	slashing	7	39 less than 40: validator's self delegation less than minimum; cannot be unjailed
+1.199999999999999999	false	tombstone	slashing	7	39 less than 40: validator's self delegation less than minimum; cannot be unjailed
+1.199999999999999999	true	none	slashing	7	39 less than 40: validator's self delegation less than minimum; cannot be unjailed
+1.199999999999999999	true	expired	slashing	7	39 less than 40: validator's self delegation less than minimum; cannot be unjailed
+1.199999999999999999	true	equal	slashing	7	39 less than 40: validator's self delegation less than minimum; cannot be unjailed
+1.199999999999999999	true	future	slashing	7	39 less than 40: validator's self delegation less than minimum; cannot be unjailed
+1.199999999999999999	true	tombstone	slashing	7	39 less than 40: validator's self delegation less than minimum; cannot be unjailed
+1.2	false	none	slashing	5	validator not jailed; cannot be unjailed
+1.2	false	expired	slashing	5	validator not jailed; cannot be unjailed
+1.2	false	equal	slashing	5	validator not jailed; cannot be unjailed
+1.2	false	future	slashing	5	validator not jailed; cannot be unjailed
+1.2	false	tombstone	slashing	5	validator not jailed; cannot be unjailed
+1.2	true	none		0	ok
+1.2	true	expired		0	ok
+1.2	true	equal		0	ok
+1.2	true	future	slashing	4	validator still jailed; cannot be unjailed
+1.2	true	tombstone	slashing	4	validator still jailed; cannot be unjailed
+1.5	false	none	slashing	5	validator not jailed; cannot be unjailed
+1.5	false	expired	slashing	5	validator not jailed; cannot be unjailed
+1.5	false	equal	slashing	5	validator not jailed; cannot be unjailed
+1.5	false	future	slashing	5	validator not jailed; cannot be unjailed
+1.5	false	tombstone	slashing	5	validator not jailed; cannot be unjailed
+1.5	true	none		0	ok
+1.5	true	expired		0	ok
+1.5	true	equal		0	ok
+1.5	true	future	slashing	4	validator still jailed; cannot be unjailed
+1.5	true	tombstone	slashing	4	validator still jailed; cannot be unjailed
