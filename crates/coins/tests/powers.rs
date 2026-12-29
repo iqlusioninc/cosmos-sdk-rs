@@ -1,6 +1,9 @@
 //! Validator selection compared with the SDK staking end blocker.
 
-use cosmos_sdk_coins::staking::{LastPower, PowerDelta, PowerUpdates};
+use cosmos_sdk_coins::staking::{
+    BONDED_POOL, LastPower, NOT_BONDED_POOL, PoolTransfer, PowerDelta, PowerReduction,
+    PowerUpdates, ValidatorSelection,
+};
 use cosmos_sdk_math::Int;
 use cosmos_sdk_store::{length_prefixed, staking::power_index};
 use cosmos_sdk_version::SdkVersion;
@@ -118,5 +121,100 @@ fn removal_alone_rewrites_the_total_and_totals_can_exceed_i64() -> Result<()> {
         assert!(full.select(None, i64::MAX)?.is_some());
     }
     assert_eq!(full.finish(), Some(Int::from_u64(u64::MAX - 1)));
+    Ok(())
+}
+
+fn joined(values: &[String]) -> String {
+    if values.is_empty() {
+        "-".to_owned()
+    } else {
+        values.join(",")
+    }
+}
+
+// Put the final token balances through the real power index order. The
+// fixture records the order of database writes, removals and ABCI updates
+// plus the single net pool movement (including fractions of a voting unit).
+fn selection(sdk: SdkVersion, line: &str) -> Result<()> {
+    let fields: Vec<_> = line.split('\t').collect();
+    let [
+        max,
+        prior,
+        balances,
+        writes,
+        removed,
+        updates,
+        movement,
+        total,
+    ] = fields.as_slice()
+    else {
+        return Err("bad selection row".into());
+    };
+    let mut last = BTreeMap::new();
+    let mut ranks = BTreeMap::new();
+    let mut balances_by_operator = BTreeMap::new();
+    for (index, (previous, current)) in prior.split(',').zip(balances.split(',')).enumerate() {
+        let op = vec![u8::try_from(index + 1)?; 20];
+        let n: i64 = previous.parse()?;
+        if n > 0 {
+            last.insert(
+                op.clone(),
+                LastPower::from_store(sdk, n.encode_to_vec()).map_err(|e| e.to_string())?,
+            );
+        }
+        let tokens = Int::parse(current)?;
+        let power = PowerReduction::default().potential(&tokens)?;
+        balances_by_operator.insert(op.clone(), tokens);
+        ranks.insert(
+            power_index(power, &length_prefixed(&op)?),
+            (op, power, n == 0),
+        );
+    }
+    let mut set = ValidatorSelection::new(last);
+    let mut changes = Vec::new();
+    let mut evicted = Vec::new();
+    let mut emitted = Vec::new();
+    for (op, power, joining) in ranks.into_values().rev().take(max.parse()?) {
+        if power == 0 {
+            break;
+        }
+        let bond = joining.then_some(&balances_by_operator[&op]);
+        if let Some(encoded) = set.select(&op, power, bond)? {
+            changes.push(format!("{}:{}", op[0], encode(&encoded)?));
+            emitted.push(power.to_string());
+        }
+    }
+    let (departing, mut result) = set.removals();
+    for op in departing {
+        result.unbond(&balances_by_operator[&op])?;
+        evicted.push(op[0].to_string());
+        emitted.push("0".to_owned());
+    }
+    assert_eq!(joined(&changes), *writes, "{sdk:?} {line}");
+    assert_eq!(joined(&evicted), *removed, "{sdk:?} {line}");
+    assert_eq!(joined(&emitted), *updates, "{sdk:?} {line}");
+    let pools = match result.transfer()? {
+        Some(PoolTransfer::Bond(n)) => format!("{NOT_BONDED_POOL}>{BONDED_POOL}:{n}"),
+        Some(PoolTransfer::Unbond(n)) => format!("{BONDED_POOL}>{NOT_BONDED_POOL}:{n}"),
+        None => "-".to_owned(),
+    };
+    assert_eq!(pools, *movement, "{sdk:?} {line}");
+    let encoded = match result.total_power {
+        Some(n) => encode(&n.to_string().encode_to_vec())?,
+        None => "-".to_owned(),
+    };
+    assert_eq!(encoded, *total, "{sdk:?} {line}");
+    Ok(())
+}
+
+#[test]
+fn bounded_validator_selection_matches_pinned_keepers() -> Result<()> {
+    let rows = include_str!("fixtures/validator-selection.tsv");
+    assert_eq!(rows.lines().count(), 14);
+    for &sdk in SdkVersion::SUPPORTED {
+        for line in rows.lines() {
+            selection(sdk, line)?;
+        }
+    }
     Ok(())
 }
