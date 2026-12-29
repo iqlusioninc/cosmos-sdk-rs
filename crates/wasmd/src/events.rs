@@ -42,6 +42,48 @@ pub fn custom_type(name: &str) -> Result<String, InvalidEvent<'_>> {
     Ok(format!("wasm-{name}"))
 }
 
+/// SDK attributes in keeper order, including the contract address.
+pub type Attributes<'a> = alloc::vec::IntoIter<(&'a str, &'a str)>;
+
+/// Emit the module event and custom events of a contract response.
+///
+/// Call [`event_costs`] on the raw fields before this step. Pass a no-op
+/// sink for private event managers that discard events. Validation still
+/// runs and can reject the response.
+///
+/// # Errors
+/// Return the first keeper error mapped by `invalid`, or propagate an
+/// error from the caller's sink. Invalid custom events leave the module
+/// event in the sink and suppress the entire custom event group.
+pub fn emit_response<'a, I, E>(
+    contract: &'a str,
+    fields: impl IntoIterator<Item = (&'a str, &'a str)>,
+    events: impl IntoIterator<Item = (&'a str, I)>,
+    invalid: impl Fn(InvalidEvent<'a>) -> E,
+    mut emit: impl FnMut(&str, Attributes<'a>) -> Result<(), E>,
+) -> Result<(), E>
+where
+    I: IntoIterator<Item = (&'a str, &'a str)>,
+{
+    let mut fields = fields.into_iter().peekable();
+    if fields.peek().is_some() {
+        let normalized = contract_attributes(contract, fields).map_err(&invalid)?;
+        emit("wasm", normalized)?;
+    }
+
+    // Both keepers build the complete slice before calling EmitEvents.
+    let mut custom = Vec::new();
+    for (name, attributes) in events {
+        let kind = custom_type(name).map_err(&invalid)?;
+        let normalized = contract_attributes(contract, attributes).map_err(&invalid)?;
+        custom.push((kind, normalized));
+    }
+    for (kind, normalized) in custom {
+        emit(&kind, normalized)?;
+    }
+    Ok(())
+}
+
 /// Validate the entire event before exposing any attributes to the caller.
 /// Attribute order, repeated keys and blank values are significant.
 ///
@@ -50,7 +92,7 @@ pub fn custom_type(name: &str) -> Result<String, InvalidEvent<'_>> {
 pub fn contract_attributes<'a>(
     contract: &'a str,
     fields: impl IntoIterator<Item = (&'a str, &'a str)>,
-) -> Result<impl Iterator<Item = (&'a str, &'a str)>, InvalidEvent<'a>> {
+) -> Result<Attributes<'a>, InvalidEvent<'a>> {
     let mut attrs = Vec::new();
     attrs.push(("_contract_address", contract));
     for (key, value) in fields {

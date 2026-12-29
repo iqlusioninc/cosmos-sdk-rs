@@ -10,6 +10,9 @@ pub const CODESPACE: &str = "wasm";
 /// A host failure, including a VM trap, has a separate code.
 pub const EXECUTE_FAILED: u32 = 5;
 
+/// An event has an invalid type or attribute key (`ErrInvalidEvent`).
+pub const INVALID_EVENT: u32 = 21;
+
 /// The registered description for an x/wasm error. Codes 23 through 26
 /// belonged to the retired JSON parser.
 #[must_use]
@@ -34,7 +37,7 @@ pub const fn description(code: u32) -> Option<&'static str> {
         18 => "pinning contract failed",
         19 => "unpinning contract failed",
         20 => "unknown message from the contract",
-        21 => "invalid event",
+        INVALID_EVENT => "invalid event",
         22 => "no such contract",
         27 => "max query stack size exceeded",
         28 => "no such code",

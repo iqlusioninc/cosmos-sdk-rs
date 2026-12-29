@@ -25,3 +25,6 @@ for chain in osmosis gaia; do
 done
 cmp target/wasmd-events/osmosis/events.tsv target/wasmd-events/gaia/events.tsv
 cmp target/wasmd-events/osmosis/events.tsv crates/wasmd/tests/fixtures/events.tsv
+test "$(wc -l < target/wasmd-events/osmosis/events.tsv.responses)" -eq 24
+cmp target/wasmd-events/osmosis/events.tsv.responses target/wasmd-events/gaia/events.tsv.responses
+cmp target/wasmd-events/osmosis/events.tsv.responses crates/wasmd/tests/fixtures/responses.tsv

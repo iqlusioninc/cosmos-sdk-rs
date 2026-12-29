@@ -52,3 +52,52 @@ func TestEvents(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// Exercise the two private event builders in handleContractResponse order.
+// A failed custom event drops the entire custom group. The module event
+// has already reached the event manager by that point.
+func TestResponses(t *testing.T) {
+	address := sdk.AccAddress([]byte("01234567890123456789"))
+	good := vm.EventAttribute{Key: " k ", Value: " value "}
+	bad := vm.EventAttribute{Key: " _reserved ", Value: " value "}
+	first := vm.Event{Type: " swap ", Attributes: []vm.EventAttribute{good, good}}
+	short := vm.Event{Type: " é ", Attributes: []vm.EventAttribute{bad}}
+	invalid := vm.Event{Type: "bank", Attributes: []vm.EventAttribute{bad}}
+	var out strings.Builder
+	for i, attrs := range [][]vm.EventAttribute{
+		nil, {good, good}, {bad}, {{Key: "", Value: " empty "}},
+	} {
+		for j, custom := range []vm.Array[vm.Event]{
+			nil, {first}, {first, {Type: "猫"}}, {first, short}, {first, invalid}, {invalid, short},
+		} {
+			var names []string
+			emit := func(events sdk.Events, err error) error {
+				if err != nil {
+					return err
+				}
+				for _, event := range events {
+					if len(event.Attributes) == 0 || event.Attributes[0].Key != "_contract_address" || event.Attributes[0].Value != address.String() {
+						t.Fatal("missing contract address")
+					}
+					names = append(names, event.Type)
+				}
+				return nil
+			}
+			var err error
+			if len(attrs) > 0 {
+				err = emit(newWasmModuleEvent(attrs, address))
+			}
+			if err == nil && len(custom) > 0 {
+				err = emit(newCustomEvents(custom, address))
+			}
+			var reason string
+			if err != nil {
+				reason = strings.TrimSuffix(err.Error(), ": "+types.ErrInvalidEvent.Error())
+			}
+			fmt.Fprintf(&out, "%d\t%d\t%s\tx%x\n", i, j, strings.Join(names, ","), reason)
+		}
+	}
+	if err := os.WriteFile(os.Getenv("COSMOS_WASMD_OUT")+".responses", []byte(out.String()), 0600); err != nil {
+		t.Fatal(err)
+	}
+}
