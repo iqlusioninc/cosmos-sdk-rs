@@ -16,17 +16,26 @@ import (
 	staking "github.com/cosmos/cosmos-sdk/x/staking/types"
 )
 
-type validators struct{ distr.StakingKeeper }
+type validators struct {
+	distr.StakingKeeper
+	start *startCase
+}
 
 func (validators) ValidatorAddressCodec() address.Codec {
 	return addr.NewBech32Codec("cosmosvaloper")
 }
 
-func (validators) Validator(context.Context, sdk.ValAddress) (staking.ValidatorI, error) {
+func (v validators) Validator(context.Context, sdk.ValAddress) (staking.ValidatorI, error) {
+	if c := v.start; c != nil {
+		return staking.Validator{Tokens: math.NewInt(c.tokens), DelegatorShares: math.LegacyMustNewDecFromStr(c.total)}, nil
+	}
 	return staking.Validator{Tokens: math.NewInt(10), DelegatorShares: math.LegacyNewDec(10)}, nil
 }
 
-func (validators) Delegation(context.Context, sdk.AccAddress, sdk.ValAddress) (staking.DelegationI, error) {
+func (v validators) Delegation(context.Context, sdk.AccAddress, sdk.ValAddress) (staking.DelegationI, error) {
+	if c := v.start; c != nil {
+		return staking.Delegation{Shares: math.LegacyMustNewDecFromStr(c.shares)}, nil
+	}
 	return staking.Delegation{Shares: math.LegacyNewDec(1)}, nil
 }
 
@@ -52,10 +61,13 @@ func coins(value string) sdk.DecCoins {
 
 func prepare(t *trace, c example) func() (string, uint64, error) {
 	ctx := sdk.Context{}.WithBlockHeight(1)
+	if c.start != nil {
+		ctx = ctx.WithBlockHeight(c.start.height)
+	}
 	op := sdk.ValAddress(make([]byte, 20))
 	v := staking.Validator{OperatorAddress: op.String(), Tokens: math.NewInt(c.tokens)}
 	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
-	k := keeper.NewKeeper(cdc, recording{trace: t}, accounts{}, nil, validators{}, "fee_collector", "")
+	k := keeper.NewKeeper(cdc, recording{trace: t}, accounts{}, nil, validators{start: c.start}, "fee_collector", "")
 	var rewards sdk.DecCoins
 	if c.rewards != "" {
 		rewards = coins(c.rewards)

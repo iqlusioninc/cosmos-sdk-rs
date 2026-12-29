@@ -28,7 +28,9 @@ for project in "${sdk_projects[@]}"; do
         sed -n '86,101p' keeper.tsv >voters.tsv
         sed -n '102,121p' keeper.tsv >removals.tsv
         sed -n '122,124p' keeper.tsv >initial.tsv
-        tail -n +125 keeper.tsv >slash.tsv
+        sed -n '125,134p' keeper.tsv >slash.tsv
+        tail -n +135 keeper.tsv >starts.tsv
+        test "$(wc -l <starts.tsv)" -eq 10
         test "$(wc -l <slash.tsv)" -eq 10
         test "$(wc -l <initial.tsv)" -eq 3
         test "$(wc -l <removals.tsv)" -eq 20
@@ -49,7 +51,7 @@ for project in "${sdk_projects[@]}"; do
     awk -v mod="$version" '{ print mod "\t" $0 }' "$work/schedule.tsv" >>"$schedule"
     cmp "$work/initial.tsv" crates/store/tests/fixtures/initial-rewards.tsv
     cmp "$work/voters.tsv" crates/coins/tests/fixtures/voters.tsv
-    echo "$version produced 10 slash hook traces, 3 validator creation traces, 20 validator removals, 16 voter allocations, 6 allocation heights, 4 empty validator cases, 25 period changes, 5 reference changes, 12 withdrawals, 10 commission cases, 2 stake lookups and 21 delegation calculations"
+    echo "$version produced 10 delegation starts, 10 slash hook traces, 3 validator creation traces, 20 validator removals, 16 voter allocations, 6 allocation heights, 4 empty validator cases, 25 period changes, 5 reference changes, 12 withdrawals, 10 commission cases, 2 stake lookups and 21 delegation calculations"
 done
 cmp "$lookup" crates/coins/tests/fixtures/withdrawal-lookup.tsv
 cmp "$schedule" crates/coins/tests/fixtures/schedule.tsv
@@ -119,3 +121,8 @@ paste "$v/osmosis/slash.tsv" "$v/gaia/slash.tsv" |
         NF!=12 || $1!=$7 || $2!=$8 || $3!=$9 { exit 1 }
         { print $1,$2,$3,$4,$5,$6,$10,$11,$12 }' >"$v/slash-events.tsv"
 cmp "$v/slash-events.tsv" crates/coins/tests/fixtures/slash-events.tsv
+
+for project in legacy v4 v5 v6 v7 v8 v9 celestia gaia; do
+    cmp "$v/$project/starts.tsv" "$v/osmosis/starts.tsv"
+done
+cmp "$v/osmosis/starts.tsv" crates/coins/tests/fixtures/delegation-starts.tsv

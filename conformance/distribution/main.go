@@ -49,6 +49,7 @@ type example struct {
 	period         uint64
 	refs           uint32
 	acquire        bool
+	start          *startCase
 }
 
 func run(c example) {
@@ -167,6 +168,44 @@ func main() {
 		fmt.Printf("%x\t%s\n", []byte(op), strings.Join(t.storeWrites, ","))
 	}
 	runSlashes()
+	runStarts()
+}
+
+// AfterDelegationModified stores the truncated token value. Capture
+// real keeper output, including Go's unsigned period and height casts.
+type startCase struct {
+	height        int64
+	period        uint64
+	tokens        int64
+	total, shares string
+}
+
+func runStarts() {
+	for _, c := range []startCase{
+		{0, 1, 10, "10", "1"},
+		{23, 9, 2, "3", "1"},
+		{42, 2, 7, "3", "2"},
+		{41, 0, 10, "11", "1.111111111111111111"},
+		{-1, 1, 1, "2", "0.000000000000000001"},
+		{17777777, 1 << 40, 91234567891234, "151.125000000000000001", "100.987654321"},
+		{123, ^uint64(0), 100, "100", "100"},
+		{1 << 47, 11, 0, "38", "13"},
+		{421, 20, 31, "0.000000000000000017", "0.000000000000000013"},
+		{11, 42, 1, "7.31", "0"},
+	} {
+		t := &trace{data: make(map[string][]byte)}
+		run := prepare(t, example{rewards: "1", prior: "2", tokens: c.tokens, period: c.period, refs: 1, acquire: true, start: &c})
+		t.storeWrites = nil
+		_, refs, err := run()
+		if err != nil || refs != 2 || len(t.storeWrites) != 2 {
+			panic(fmt.Sprintf("unexpected delegator initialization %v %d %v", err, refs, t.storeWrites))
+		}
+		_, raw, ok := strings.Cut(t.storeWrites[1], "=")
+		if !ok {
+			panic("missing starting information")
+		}
+		fmt.Printf("%d\t%d\t%d\t%s\t%s\t%s\n", c.height, c.period, c.tokens, c.total, c.shares, raw)
+	}
 }
 
 // A validator with one token and one delegator makes the period

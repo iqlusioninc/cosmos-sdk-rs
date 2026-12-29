@@ -264,6 +264,12 @@ three. All releases delete the record when the last reference is
 released. The comparison runs the staking hook that acquires a reference
 and checks its writes to history and delegator starting info.
 
+After retaining that period, use `distribution::StartingInfo::from_shares`
+with the updated validator rate and remaining delegation shares. The keeper
+truncates the token conversion to 18 decimal places. `StartingInfo::encode`
+stores that stake as a scaled integer, including the string `0` for zero.
+The distribution comparison checks 100 starting records across the ten releases.
+
 Use `distribution::DelegationRewards` to accrue between slashes. The
 caller handles a delegation created at the current height and iterates
 events in store order. Each newer period reads both historical ratios

@@ -11,13 +11,22 @@ import (
 	staking "github.com/cosmos/cosmos-sdk/x/staking/types"
 )
 
-type validators struct{ distr.StakingKeeper }
+type validators struct {
+	distr.StakingKeeper
+	start *startCase
+}
 
-func (validators) Validator(sdk.Context, sdk.ValAddress) staking.ValidatorI {
+func (v validators) Validator(sdk.Context, sdk.ValAddress) staking.ValidatorI {
+	if c := v.start; c != nil {
+		return staking.Validator{Tokens: sdk.NewInt(c.tokens), DelegatorShares: sdk.MustNewDecFromStr(c.total)}
+	}
 	return staking.Validator{Tokens: sdk.NewInt(10), DelegatorShares: sdk.NewDec(10)}
 }
 
-func (validators) Delegation(sdk.Context, sdk.AccAddress, sdk.ValAddress) staking.DelegationI {
+func (v validators) Delegation(sdk.Context, sdk.AccAddress, sdk.ValAddress) staking.DelegationI {
+	if c := v.start; c != nil {
+		return staking.Delegation{Shares: sdk.MustNewDecFromStr(c.shares)}
+	}
 	return staking.Delegation{Shares: sdk.NewDec(1)}
 }
 
@@ -56,12 +65,15 @@ func coins(value string) sdk.DecCoins {
 
 func prepare(t *trace, c example) func() (string, uint64, error) {
 	ctx := sdk.Context{}.WithMultiStore(stores{kv: recording{trace: t}}).WithGasMeter(store.NewInfiniteGasMeter())
+	if c.start != nil {
+		ctx = ctx.WithBlockHeight(c.start.height)
+	}
 	op := sdk.ValAddress(make([]byte, 20))
 	v := staking.Validator{OperatorAddress: op.String(), Tokens: sdk.NewInt(c.tokens)}
 	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
 	key := store.NewKVStoreKey("distribution")
 	ps := types.NewSubspace(cdc, codec.NewLegacyAmino(), key, store.NewTransientStoreKey("transient"), "distribution")
-	k := keeper.NewKeeper(cdc, key, ps, accounts{}, nil, validators{}, "fee_collector")
+	k := keeper.NewKeeper(cdc, key, ps, accounts{}, nil, validators{start: c.start}, "fee_collector")
 	var rewards sdk.DecCoins
 	if c.rewards != "" {
 		rewards = coins(c.rewards)
