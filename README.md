@@ -102,6 +102,13 @@ ten supported SDKs, including the number of parameter reads.
 
 ## Sign documents
 
+`cosmos_sdk_signing::body::UnknownFields` tracks the SDK noncritical
+field bit, including the flag returned on strict rejection. Its optional
+flat reader preserves the known body fields for a strict decoder. Only
+upstream v0.53.9 recognizes the unordered and timestamp fields in this
+matrix. All releases recognize both extension lists. Validate the
+contents of known fields and nested messages in the application.
+
 `cosmos_sdk_signing::Direct` borrows the original transaction body, chain ID
 and authentication data. It writes the direct sign bytes into a single buffer.
 For auxiliary signers the application supplies the public key, sequence

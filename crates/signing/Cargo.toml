@@ -17,4 +17,5 @@ cosmos-sdk-version.workspace = true
 prost = { version = "0.13", default-features = false }
 
 [dev-dependencies]
+hex = "0.4"
 prost = { version = "0.13", default-features = false, features = ["derive"] }
