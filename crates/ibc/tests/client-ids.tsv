@@ -1,0 +1,30 @@
+09-localhost	false	09-localhost	0	09-localhost-0	ok
+09-localhost-0	true	09-localhost	0	09-localhost-0	ok
+07-tendermint-1	true	07-tendermint	1	07-tendermint-1	ok
+07-tendermint-01	true	07-tendermint	1	07-tendermint-1	ok
+x-0	true	x	0	x-0	ok
+ab-2	true	ab	2	ab-2	ok
+a-b-1	true	a-b	1	a-b-1	ok
+a--b-1	true	a--b	1	a--b-1	ok
+_-_	false		0	-0	invalid client identifier _-_ is not in format: `{client-type}-{N}`: invalid identifier
+0-0	true	0	0	0-0	ok
+_-7	true	_	7	_-7	ok
+A_b-01	true	A_b	1	A_b-1	ok
+client-00000000000000000000	true	client	0	client-0	ok
+test-18446744073709551615	true	test	18446744073709551615	test-18446744073709551615	ok
+test-18446744073709551616	true		0	-0	failed to parse client identifier sequence: strconv.ParseUint: parsing "18446744073709551616": value out of range
+test-99999999999999999999	true		0	-0	failed to parse client identifier sequence: strconv.ParseUint: parsing "99999999999999999999": value out of range
+test-000000000000000000000	false		0	-0	invalid client identifier test-000000000000000000000 is not in format: `{client-type}-{N}`: invalid identifier
+test-1-2	true	test-1	2	test-1-2	ok
+test--1	false		0	-0	invalid client identifier test--1 is not in format: `{client-type}-{N}`: invalid identifier
+-test-1	false		0	-0	invalid client identifier -test-1 is not in format: `{client-type}-{N}`: invalid identifier
+test-+1	false		0	-0	invalid client identifier test-+1 is not in format: `{client-type}-{N}`: invalid identifier
+test- 1	false		0	-0	invalid client identifier test- 1 is not in format: `{client-type}-{N}`: invalid identifier
+test-	false		0	-0	invalid client identifier test- is not in format: `{client-type}-{N}`: invalid identifier
+-0	false		0	-0	invalid client identifier -0 is not in format: `{client-type}-{N}`: invalid identifier
+07-tendermint	false		0	-0	invalid client identifier 07-tendermint is not in format: `{client-type}-{N}`: invalid identifier
+	false		0	-0	invalid client identifier  is not in format: `{client-type}-{N}`: invalid identifier
+client.id-1	false		0	-0	invalid client identifier client.id-1 is not in format: `{client-type}-{N}`: invalid identifier
+λ-2	false		0	-0	invalid client identifier λ-2 is not in format: `{client-type}-{N}`: invalid identifier
+client-０	false		0	-0	invalid client identifier client-０ is not in format: `{client-type}-{N}`: invalid identifier
+08-wasm-42	true	08-wasm	42	08-wasm-42	ok

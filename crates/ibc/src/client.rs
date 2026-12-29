@@ -1,8 +1,75 @@
-//! ICS-02 client authorization in the ibc-go client keeper.
+//! ICS-02 client identifiers and authorization in the ibc-go client keeper.
 
 use crate::IbcGo;
-use alloc::collections::BTreeSet;
+use alloc::{collections::BTreeSet, format, string::String};
 use core::fmt;
+
+/// The keeper recognizes this client without a sequence suffix.
+pub const LOCALHOST_CLIENT_ID: &str = "09-localhost";
+
+/// Errors returned by ibc-go's `ParseClientIdentifier`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IdentifierError<'a> {
+    /// The complete identifier fails `IsClientIDFormat`.
+    Format(&'a str),
+    /// The decimal suffix matches the format but exceeds a u64.
+    Sequence(&'a str),
+}
+
+impl fmt::Display for IdentifierError<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Format(id) => write!(
+                f,
+                "invalid client identifier {id} is not in format: `{{client-type}}-{{N}}`: invalid identifier"
+            ),
+            Self::Sequence(n) => write!(
+                f,
+                "failed to parse client identifier sequence: \
+                 strconv.ParseUint: parsing \"{n}\": value out of range"
+            ),
+        }
+    }
+}
+
+fn split_identifier(id: &str) -> Option<(&str, &str)> {
+    let (kind, n) = id.rsplit_once('-')?;
+    let word = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    (kind.starts_with(word)
+        && kind.ends_with(word)
+        && kind.chars().all(|c| word(c) || c == '-')
+        && (1..=20).contains(&n.len())
+        && n.bytes().all(|b| b.is_ascii_digit()))
+    .then_some((kind, n))
+}
+
+/// `IsClientIDFormat` checks spelling alone. It accepts 20-digit
+/// sequences above `u64::MAX` and excludes the localhost sentinel.
+#[must_use]
+pub fn is_identifier_format(id: &str) -> bool {
+    split_identifier(id).is_some()
+}
+
+/// Split an ibc-go client ID into its borrowed type and sequence number.
+/// The keeper accepts leading zeroes. Use the original ID for key lookups.
+///
+/// # Errors
+/// Returns [`IdentifierError::Format`] for invalid spelling or
+/// [`IdentifierError::Sequence`] for a well-formed suffix above `u64::MAX`.
+pub fn parse_identifier(id: &str) -> Result<(&str, u64), IdentifierError<'_>> {
+    if id == LOCALHOST_CLIENT_ID {
+        return Ok((id, 0));
+    }
+    let (kind, n) = split_identifier(id).ok_or(IdentifierError::Format(id))?;
+    let sequence = n.parse().map_err(|_| IdentifierError::Sequence(n))?;
+    Ok((kind, sequence))
+}
+
+/// Format the ID issued by the keeper for a new client.
+#[must_use]
+pub fn format_identifier(kind: &str, sequence: u64) -> String {
+    format!("{kind}-{sequence}")
+}
 
 /// Store key for the client module parameters.
 pub const PARAMS_KEY: &[u8] = b"clientParams";

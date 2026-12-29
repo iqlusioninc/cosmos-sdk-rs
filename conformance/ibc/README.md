@@ -72,6 +72,11 @@ to accept a packet before any balances change.
 
 ## ICS-02 heights
 
+Each build compares the client keeper's format test, parser, error text and
+formatter on 30 client IDs. The localhost sentinel has no numeric suffix.
+A decimal suffix may pass the format test and still overflow. Transfer
+denomination paths in v10 require a successful parse.
+
 Each ibc-go build runs 25 strings through `clienttypes.ParseHeight`.
 The first column of `heights.tsv` is the hex input. The second column
 gives the canonical height or the first failed check (format, revision

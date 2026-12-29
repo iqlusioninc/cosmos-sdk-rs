@@ -42,3 +42,28 @@ fn pinned_client_parameters_and_queries() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn keeper_client_ids_preserve_aliases_and_error_kind() -> Result<()> {
+    use cosmos_sdk_ibc::client::{format_identifier, is_identifier_format, parse_identifier};
+
+    let cases = include_str!("client-ids.tsv");
+    assert_eq!(cases.lines().count(), 30);
+    for row in cases.lines() {
+        let fields: Vec<_> = row.split('\t').collect();
+        let [raw, format, name, n, formatted, status] = fields.as_slice() else {
+            return Err(row.into());
+        };
+        assert_eq!(is_identifier_format(raw), format.parse::<bool>()?, "{raw}");
+        match parse_identifier(raw) {
+            Ok((kind, sequence)) => {
+                assert_eq!(*status, "ok", "{raw}");
+                assert_eq!(kind, *name, "{raw}");
+                assert_eq!(sequence, n.parse::<u64>()?, "{raw}");
+                assert_eq!(format_identifier(kind, sequence), *formatted, "{raw}");
+            }
+            Err(error) => assert_eq!(error.to_string(), *status, "{raw}"),
+        }
+    }
+    Ok(())
+}
