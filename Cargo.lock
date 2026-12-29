@@ -377,8 +377,10 @@ dependencies = [
  "cosmos-sdk-store",
  "cosmos-sdk-types",
  "cosmos-sdk-version",
+ "hex",
  "prost",
  "prost-types",
+ "sha2",
 ]
 
 [[package]]

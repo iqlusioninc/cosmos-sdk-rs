@@ -113,6 +113,24 @@ or slash operations.
 The caller decides when to read or write so each chain retains its gas
 accounting and event order.
 
+## Equivocation evidence
+
+`cosmos_sdk_slashing::evidence::Equivocation::handle` runs the evidence
+keeper for one consensus address. The application supplies the effective
+`EvidenceVersion`, header, consensus age limits and a keeper backed by
+its block cache. It discards that cache on error. Only evidence older
+than both age limits expires. The historical v0.46 keeper checks the key
+and age before consulting staking. Later versions consult staking first.
+The v0.1.2-celestia fork ignores removed validators while upstream v0.1.1
+and v0.2.0 return the staking error.
+
+The shared handler orders the penalty, jail, tombstone and persistence
+calls. The application supplies its staking hooks and maps keeper errors.
+`evidence::record` derives the store key and wraps canonical equivocation
+bytes in the Cosmos SDK Any envelope. To verify read order, penalties and
+stored bytes for 21 scenarios per SDK, run
+`bash conformance/evidence/compare.sh ../celestia-rs/conformance ../osmosis ../gaia`.
+
 ## Transaction timeouts and memos
 
 `cosmos_sdk_types::tx::Rules` selects the two ante decorators by SDK
