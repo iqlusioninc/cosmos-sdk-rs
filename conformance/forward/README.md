@@ -20,7 +20,7 @@ rows use two ports, three channels and four sequence boundaries.
 
 The `next` driver compares the `JSONObject` unmarshal and marshal cycle
 through the three application module graphs. `forward-next.tsv` has 28
-pairs of hex input and output. A dash denotes a marshal error. The
+pairs of hex input and output. A marshal error includes the full Go diagnostic after `err:`. The
 fixtures cover embedded documents, duplicate keys, nested arrays,
 HTML escaping and numbers inside and outside the binary64 range.
 The driver decodes `null` into a concrete `JSONObject`. When decoding a

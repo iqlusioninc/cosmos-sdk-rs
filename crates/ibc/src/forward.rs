@@ -127,7 +127,7 @@ pub const DEFAULT_FORWARD_TIMEOUT_NS: i64 = 600_000_000_000;
 /// caller before invoking this method.
 ///
 /// # Errors
-/// Returns the Go scanner error for invalid embedded JSON, or an error
+/// Returns the Go marshal error for invalid embedded JSON, or an error
 /// if the value's span is outside its original input.
 pub fn marshal_next(value: &Value, source: &[u8]) -> Result<Vec<u8>, String> {
     let raw = source
@@ -145,7 +145,9 @@ pub fn marshal_next(value: &Value, source: &[u8]) -> Result<Vec<u8>, String> {
         Kind::Null => &[],
         _ => raw,
     };
-    check_valid(primitive)?;
+    check_valid(primitive).map_err(|err| {
+        format!("json: error calling MarshalJSON for type *types.JSONObject: {err}")
+    })?;
     Ok(cosmos_sdk_json::compact(primitive))
 }
 
