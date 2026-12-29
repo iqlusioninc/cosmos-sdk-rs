@@ -108,6 +108,62 @@ impl IbcVersion {
     }
 }
 
+/// Packet-forward middleware resolved independently of the ibc-go tag.
+/// Celestia can change the replacement while keeping the same major.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PacketForwardVersion {
+    /// Upstream v8.2.0.
+    UpstreamV8_2_0,
+    /// The v8.2.1-celestia fork.
+    CelestiaV8_2_1,
+    /// Upstream v10.6.0.
+    UpstreamV10_6_0,
+}
+
+impl PacketForwardVersion {
+    /// Exact supported path and tag pairs, without implied ordering.
+    pub const SUPPORTED: &'static [Self] = &[
+        Self::UpstreamV8_2_0,
+        Self::CelestiaV8_2_1,
+        Self::UpstreamV10_6_0,
+    ];
+
+    /// Look up the effective module after any replacement.
+    #[must_use]
+    pub fn from_module(module: &str, tag: &str) -> Option<Self> {
+        Self::SUPPORTED
+            .iter()
+            .copied()
+            .find(|version| version.module() == module && version.tag() == tag)
+    }
+
+    /// Effective Go module path.
+    #[must_use]
+    pub const fn module(self) -> &'static str {
+        match self {
+            Self::UpstreamV8_2_0 => {
+                "github.com/cosmos/ibc-apps/middleware/packet-forward-middleware/v8"
+            }
+            Self::CelestiaV8_2_1 => {
+                "github.com/celestiaorg/ibc-apps/middleware/packet-forward-middleware/v8"
+            }
+            Self::UpstreamV10_6_0 => {
+                "github.com/cosmos/ibc-apps/middleware/packet-forward-middleware/v10"
+            }
+        }
+    }
+
+    /// Exact Go release tag.
+    #[must_use]
+    pub const fn tag(self) -> &'static str {
+        match self {
+            Self::UpstreamV8_2_0 => "v8.2.0",
+            Self::CelestiaV8_2_1 => "v8.2.1-celestia",
+            Self::UpstreamV10_6_0 => "v10.6.0",
+        }
+    }
+}
+
 /// Versions of wasmd whose host behavior is covered by the Go fixtures.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum WasmdVersion {

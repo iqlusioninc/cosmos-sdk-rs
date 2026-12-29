@@ -25,3 +25,20 @@ fixtures cover embedded documents, duplicate keys, nested arrays,
 HTML escaping and numbers inside and outside the binary64 range.
 The driver decodes `null` into a concrete `JSONObject`. When decoding a
 `ForwardMetadata` struct, a null `Next` pointer skips forwarding a memo.
+
+The `rules` driver also runs on the v8.2.1-celestia replacement in the
+Celestia v12 oracle. The script finds `pfm-fork` alongside `v11-oracle`
+or accepts a fourth argument with the path to that Go module. It verifies
+the effective path and tag after replacement before running a driver.
+
+Each graph checks 12 routing decisions, 28 timeouts and 14 `ForwardMetadata.Next` fields.
+The `memo-upstream-amd64.tsv` and `memo-celestia.tsv` files contain
+tab-separated field name, hex source JSON and the keeper result. A
+routing decision records the exact-key map check before typed metadata
+decoding. A timeout gives nanoseconds or the decode error. A next field gives
+`none` for a nil pointer, `invalid` for a marshal error, or `bytes:`
+followed by the hex memo passed to the keeper. The Celestia fork retains
+raw bytes before its separate metadata validation. Its duration decoder
+rejects numbers outside the signed 64-bit range. Two upstream cases
+record the architecture-specific amd64 conversion and are excluded from
+the Go comparison on other architectures.

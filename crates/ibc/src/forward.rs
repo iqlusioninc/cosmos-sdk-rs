@@ -1,7 +1,116 @@
-//! Packet-forward middleware v8.2.0 and v10.6.0 on classic channels.
+//! Packet-forward middleware v8.2.0, v8.2.1-celestia and v10.6.0 on classic channels.
 
 use alloc::{format, string::String, vec::Vec};
 use cosmos_sdk_json::decode::{Kind, Value, check_valid};
+
+pub use cosmos_sdk_version::PacketForwardVersion;
+
+const MAX_DURATION_FLOAT: f64 = 9_223_372_036_854_775_808.0;
+
+/// Go's amd64 conversion for upstream numeric durations. Values outside
+/// the int64 range, including NaN, convert to the minimum signed integer.
+#[must_use]
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "duration conversion truncates towards zero after the range check"
+)]
+pub fn go_f64_to_i64(value: f64) -> i64 {
+    if (-MAX_DURATION_FLOAT..MAX_DURATION_FLOAT).contains(&value) {
+        value as i64
+    } else {
+        i64::MIN
+    }
+}
+
+/// Look up the exact `forward` key as the receive middleware does before
+/// decoding typed metadata. The last exact key must have a non-null value
+/// and the entire memo must decode into a generic Go JSON object.
+#[must_use]
+pub fn forward_field(root: &Value) -> Option<&Value> {
+    let Kind::Object(fields) = &root.kind else {
+        return None;
+    };
+    let (_, field) = fields.iter().rev().find(|(key, _)| key == "forward")?;
+    if matches!(field.kind, Kind::Null) {
+        return None;
+    }
+    root.all(|value| match &value.kind {
+        Kind::Number(text) => text.parse().is_ok_and(f64::is_finite),
+        _ => true,
+    })
+    .then_some(field)
+}
+
+/// Interpretation of the timeout and next fields in packet-forward metadata.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MemoRules {
+    /// v8.2.0 and v10.6.0 use ordered JSON objects.
+    Upstream,
+    /// Celestia v8.2.1 retains embedded bytes and checks numeric bounds.
+    Fork,
+}
+
+impl MemoRules {
+    /// Select rules from the middleware release independently of the host.
+    #[must_use]
+    pub const fn for_release(version: PacketForwardVersion) -> Self {
+        match version {
+            PacketForwardVersion::UpstreamV8_2_0 | PacketForwardVersion::UpstreamV10_6_0 => {
+                Self::Upstream
+            }
+            PacketForwardVersion::CelestiaV8_2_1 => Self::Fork,
+        }
+    }
+
+    /// Parse a JSON duration into nanoseconds. The upstream rules use
+    /// Go's amd64 result for out-of-range conversions.
+    ///
+    /// # Errors
+    /// Returns the Go duration error for an invalid unit, number or type.
+    pub fn duration(self, value: &Value) -> Result<i64, String> {
+        match &value.kind {
+            Kind::Number(text) => {
+                let number = text
+                    .parse::<f64>()
+                    .ok()
+                    .filter(|n| n.is_finite())
+                    .ok_or_else(|| {
+                        format!(
+                            "json: cannot unmarshal number {text} into Go value of type float64"
+                        )
+                    })?;
+                if self == Self::Fork
+                    && !(-MAX_DURATION_FLOAT..MAX_DURATION_FLOAT).contains(&number)
+                {
+                    return Err("invalid duration: number out of range".into());
+                }
+                Ok(go_f64_to_i64(number))
+            }
+            Kind::String(text) => cosmos_sdk_types::time::parse_duration(text),
+            _ => Err("invalid duration".into()),
+        }
+    }
+
+    /// Return the outgoing memo bytes for a decoded `ForwardMetadata.Next`
+    /// field, or `None` for a null pointer. The caller applies application
+    /// validation, including the fork's check that the bytes contain JSON.
+    ///
+    /// # Errors
+    /// Returns the marshal error or an error for a span outside the memo.
+    pub fn next_memo(self, value: &Value, source: &[u8]) -> Result<Option<Vec<u8>>, String> {
+        match (self, &value.kind) {
+            (_, Kind::Null) => Ok(None),
+            (Self::Upstream, _) => marshal_next(value, source).map(Some),
+            (Self::Fork, Kind::String(text)) => Ok(Some(text.as_bytes().to_vec())),
+            (Self::Fork, _) => {
+                let raw = source
+                    .get(value.span.clone())
+                    .ok_or("next value outside memo")?;
+                Ok(Some(raw.to_vec()))
+            }
+        }
+    }
+}
 
 /// Keep the historical spelling used in address derivation and state.
 pub const MODULE_NAME: &str = "packetfowardmiddleware";
