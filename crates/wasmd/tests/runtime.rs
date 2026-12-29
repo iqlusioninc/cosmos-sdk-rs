@@ -110,3 +110,20 @@ fn child_queries_settle_once_even_on_failure() -> Result<(), Box<dyn std::error:
     }
     Ok(())
 }
+
+#[test]
+fn response_bytes_use_internal_vm_gas_only() -> Result<(), Box<dyn std::error::Error>> {
+    let rows = include_str!("fixtures/response.tsv");
+    assert_eq!(rows.lines().count(), 14);
+    for line in rows.lines() {
+        let columns: Vec<_> = line.split('\t').collect();
+        let [limit, used, _external, len, fits, after] = columns.as_slice() else {
+            return Err(line.into());
+        };
+        let used: u64 = used.parse()?;
+        let charge = runtime::response_gas(limit.parse()?, used, len.parse()?);
+        assert_eq!(charge.is_some(), fits.parse::<bool>()?, "{line}");
+        assert_eq!(charge.unwrap_or(used), after.parse::<u64>()?, "{line}");
+    }
+    Ok(())
+}

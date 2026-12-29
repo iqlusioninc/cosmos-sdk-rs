@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"cosmossdk.io/log"
+	wasmvm "github.com/CosmWasm/wasmvm/v2"
 	vm "github.com/CosmWasm/wasmvm/v2/types"
 
 	store "cosmossdk.io/store/types"
@@ -118,5 +119,38 @@ func TestSubQueryGas(t *testing.T) {
 			t.Fatal("subquery committed")
 		}
 		fmt.Fprintf(f, "%d\t%d\t%d\t%d\t%t\t%d\t%d\t%s\n", tc.outer, tc.prior, tc.vmLimit, tc.cost, tc.reject, limit, parent.GasConsumed(), status)
+	}
+}
+
+// Measure the JSON charge independently of response validation. Invalid
+// JSON still consumes the bytes after the VM limit check has succeeded.
+func TestResponseGas(t *testing.T) {
+	f, err := os.Create(os.Getenv("COSMOS_WASMD_OUT") + ".result")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := f.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}()
+	const m = 140_000
+	const max = math.MaxUint64
+	for _, tc := range []struct {
+		limit, internal, external uint64
+		data                      string
+	}{
+		{0, 0, 0, ""}, {m, 0, 0, "0"}, {m - 1, 0, 0, "0"},
+		{2 * m, 0, 0, "{}"}, {2 * m, 1, 0, "{}"}, {2*m + 1, 1, 0, "{}"},
+		{2 * m, 0, m, "{}"}, {3*m - 1, m - 1, 1, "{}"},
+		{3 * m, m, 0, "{?"}, {m, m, 0, "0"},
+		{max, max - m, 0, "0"}, {max, max, 0, "0"}, {max, max - 1, 0, "{}"},
+		{max, 123, 456, "{\"ok\":null}"},
+	} {
+		report := vm.GasReport{Limit: tc.limit, UsedInternally: tc.internal, UsedExternally: tc.external, Remaining: tc.limit - tc.internal - tc.external}
+		var decoded any
+		err := wasmvm.DeserializeResponse(tc.limit, costJSONDeserialization, &report, []byte(tc.data), &decoded)
+		fits := err == nil || err.Error() != fmt.Sprintf("Insufficient gas left to deserialize contract execution result (%d bytes)", len(tc.data))
+		fmt.Fprintf(f, "%d\t%d\t%d\t%d\t%t\t%d\n", tc.limit, tc.internal, tc.external, len(tc.data), fits, report.UsedInternally)
 	}
 }

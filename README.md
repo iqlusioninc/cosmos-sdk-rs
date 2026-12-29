@@ -896,6 +896,10 @@ limit and charges the parent the child's full consumption, including
 failed queries. The adapter isolates the child state and returns any
 recovered panic as part of the child outcome.
 
+Pass the raw response length to `runtime::response_gas` before decoding
+the contract result. If the charge exceeds the VM limit, the caller
+reports a deserialization error and retains the original internal gas.
+
 After host calls have charged the meter, pass the remaining SDK gas
 and the VM's internal usage to `runtime::charge`. Consume the resulting
 SDK units first. If that succeeds and `at_limit` is set, the keeper
