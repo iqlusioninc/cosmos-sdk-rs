@@ -13,6 +13,7 @@ fn exact_replacements_and_compatibility_are_different_questions() {
         (C::V0_52_6, "v0.52.6"),
         (C::V0_52_8, "v0.52.8"),
         (C::V0_52_12, "v0.52.12"),
+        (C::V0_53_11, "v0.53.11"),
     ];
     for (release, tag) in tags {
         let version = SdkVersion::from(release);

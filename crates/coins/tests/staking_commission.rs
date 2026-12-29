@@ -73,8 +73,11 @@ fn legacy_second_read_supplies_the_error_and_propagates_store_failures() {
 
 #[test]
 fn only_the_modern_celestia_fork_sets_an_extra_cap() -> Result<()> {
-    let caps = include_str!("fixtures/commission-caps.tsv");
-    assert_eq!(caps.lines().count(), 7);
+    let caps = concat!(
+        include_str!("fixtures/commission-caps.tsv"),
+        include_str!("fixtures/commission-caps-upgrade.tsv")
+    );
+    assert_eq!(caps.lines().count(), 8);
     for &sdk in SdkVersion::SUPPORTED {
         let prefix = format!("{}@{}\t", sdk.module(), sdk.tag());
         let expected = caps.lines().find_map(|line| line.strip_prefix(&prefix));

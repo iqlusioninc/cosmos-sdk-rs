@@ -50,9 +50,20 @@ pub enum BlockAllocation {
 }
 
 impl BlockAllocation {
-    /// Select the SDK's allocation rules. Even a commit with no votes
-    /// normally transfers the fees to the community pool at a due height.
-    /// Applications can additionally defer allocation at an upgrade.
+    /// Select fee movement using the length of the previous vote list.
+    /// Celestia v0.53.11 keeps fees in the collector on the first block
+    /// after restoring an export, even if its height is greater than one.
+    /// A nonempty list with zero total voting power still runs allocation.
+    #[must_use]
+    pub const fn for_commit(sdk: SdkVersion, height: i64, vote_count: usize) -> Self {
+        if vote_count == 0 && matches!(sdk, SdkVersion::Celestia(CelestiaSdk::V0_53_11)) {
+            return Self::Deferred;
+        }
+        Self::for_height(sdk, height)
+    }
+
+    /// The height schedule given a nonempty previous commit. Use
+    /// [`Self::for_commit`] when votes may be absent.
     #[must_use]
     pub const fn for_height(sdk: SdkVersion, height: i64) -> Self {
         if height <= 1 {

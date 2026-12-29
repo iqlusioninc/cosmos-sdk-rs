@@ -30,6 +30,8 @@ pub enum CelestiaSdk {
     V0_52_8,
     /// v0.52.12
     V0_52_12,
+    /// v0.53.11, selected by the Celestia v12 upgrade recording.
+    V0_53_11,
 }
 
 impl CelestiaSdk {
@@ -45,6 +47,7 @@ impl CelestiaSdk {
             Self::V0_52_6 => "v0.52.6",
             Self::V0_52_8 => "v0.52.8",
             Self::V0_52_12 => "v0.52.12",
+            Self::V0_53_11 => "v0.53.11",
         }
     }
 }
@@ -82,6 +85,7 @@ impl SdkVersion {
         Self::Celestia(CelestiaSdk::V0_52_6),
         Self::Celestia(CelestiaSdk::V0_52_8),
         Self::Celestia(CelestiaSdk::V0_52_12),
+        Self::Celestia(CelestiaSdk::V0_53_11),
         Self::OsmosisV0_50_14V30,
         Self::UpstreamV0_53_9,
     ];
@@ -126,12 +130,12 @@ impl SdkVersion {
     pub const fn max_commission_rate_pct(self) -> Option<u32> {
         use CelestiaSdk::{
             V0_46, V0_50Celestia1_29, V0_50Celestia1_31, V0_51_8, V0_52_1, V0_52_6, V0_52_8,
-            V0_52_12,
+            V0_52_12, V0_53_11,
         };
         match self {
             Self::Celestia(V0_46) | Self::OsmosisV0_50_14V30 | Self::UpstreamV0_53_9 => None,
             Self::Celestia(V0_50Celestia1_29 | V0_50Celestia1_31 | V0_51_8) => Some(25),
-            Self::Celestia(V0_52_1 | V0_52_6 | V0_52_8 | V0_52_12) => Some(60),
+            Self::Celestia(V0_52_1 | V0_52_6 | V0_52_8 | V0_52_12 | V0_53_11) => Some(60),
         }
     }
 

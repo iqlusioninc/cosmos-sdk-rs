@@ -16,7 +16,7 @@ fn coins(amount: &str) -> Result<Vec<DecCoin>> {
 
 fn compare(sdk: SdkVersion, row: &[&str]) -> Result<()> {
     let columns = match sdk {
-        SdkVersion::Celestia(CelestiaSdk::V0_52_12) => 7,
+        SdkVersion::Celestia(CelestiaSdk::V0_52_12 | CelestiaSdk::V0_53_11) => 7,
         SdkVersion::UpstreamV0_53_9 => 9,
         _ => 5,
     };
@@ -73,7 +73,7 @@ fn go_period_updates_and_failures() -> Result<()> {
             compared += 1;
         }
     }
-    assert_eq!(compared, 250);
+    assert_eq!(compared, 25 * SdkVersion::SUPPORTED.len());
     Ok(())
 }
 
@@ -110,7 +110,7 @@ fn acquiring_references_matches_after_delegation_modified() -> Result<()> {
             checks += 1;
         }
     }
-    assert_eq!(checks, 50);
+    assert_eq!(checks, 5 * SdkVersion::SUPPORTED.len());
     Ok(())
 }
 

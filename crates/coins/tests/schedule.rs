@@ -7,7 +7,12 @@ use std::collections::HashSet;
 #[test]
 fn empty_commits_follow_the_executing_sdk() -> Result<(), Box<dyn std::error::Error>> {
     let mut seen = HashSet::new();
-    for row in include_str!("fixtures/schedule.tsv").lines() {
+    for row in concat!(
+        include_str!("fixtures/schedule.tsv"),
+        include_str!("fixtures/schedule-upgrade.tsv")
+    )
+    .lines()
+    {
         let fields: Vec<_> = row.split('\t').collect();
         let [version, height, sent, credited] = fields.as_slice() else {
             return Err("invalid fee movement row".into());
@@ -16,7 +21,7 @@ fn empty_commits_follow_the_executing_sdk() -> Result<(), Box<dyn std::error::Er
         let sdk = SdkVersion::from_module(module, tag).ok_or("unknown SDK")?;
         let height = height.parse::<i64>()?;
         assert!(seen.insert((sdk, height)));
-        let (amount, pool) = match BlockAllocation::for_height(sdk, height) {
+        let (amount, pool) = match BlockAllocation::for_commit(sdk, height, 0) {
             BlockAllocation::Deferred => ("0", "0.000000000000000000"),
             BlockAllocation::PreviousProposer | BlockAllocation::Voters => {
                 ("7", "7.000000000000000000")
@@ -46,5 +51,27 @@ fn only_the_legacy_release_looks_up_the_previous_proposer() {
             BlockAllocation::for_height(sdk, 0),
             BlockAllocation::Deferred
         );
+    }
+}
+
+#[test]
+fn celestia_upgrade_only_defers_an_empty_previous_commit() {
+    let before = SdkVersion::Celestia(CelestiaSdk::V0_52_12);
+    let after = SdkVersion::Celestia(CelestiaSdk::V0_53_11);
+    for count in [0, 1, 100] {
+        assert_eq!(
+            BlockAllocation::for_commit(before, 50, count),
+            BlockAllocation::Voters
+        );
+        assert_eq!(
+            BlockAllocation::for_commit(after, 1, count),
+            BlockAllocation::Deferred
+        );
+        let expected = if count == 0 {
+            BlockAllocation::Deferred
+        } else {
+            BlockAllocation::Voters
+        };
+        assert_eq!(BlockAllocation::for_commit(after, 50, count), expected);
     }
 }

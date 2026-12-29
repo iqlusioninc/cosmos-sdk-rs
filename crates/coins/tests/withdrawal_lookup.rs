@@ -7,7 +7,12 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 #[test]
 fn go_missing_stake_codes_and_read_order() -> Result<()> {
     let mut seen = Vec::new();
-    for line in include_str!("fixtures/withdrawal-lookup.tsv").lines() {
+    for line in concat!(
+        include_str!("fixtures/withdrawal-lookup.tsv"),
+        include_str!("fixtures/withdrawal-lookup-upgrade.tsv")
+    )
+    .lines()
+    {
         let row: Vec<_> = line.split('\t').collect();
         assert_eq!(row.len(), 5);
         let (module, version) = row[0].split_once('@').ok_or("missing SDK tag")?;

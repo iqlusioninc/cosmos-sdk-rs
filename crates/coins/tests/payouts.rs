@@ -104,7 +104,7 @@ fn go_delegation_payouts_and_hook_writes() -> Result<()> {
             compared += 1;
         }
     }
-    assert_eq!(compared, 120);
+    assert_eq!(compared, 12 * SdkVersion::SUPPORTED.len());
     Ok(())
 }
 

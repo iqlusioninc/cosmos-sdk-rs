@@ -45,7 +45,9 @@ fn timeout_and_memo_decorators_match_all_go_versions() -> Result {
                 }
                 _ => return Err(row.into()),
             };
-            let expected = if sdk == SdkVersion::UpstreamV0_53_9 {
+            let next_height =
+                kind == "height" && sdk == SdkVersion::Celestia(CelestiaSdk::V0_53_11);
+            let expected = if sdk == SdkVersion::UpstreamV0_53_9 || next_height {
                 sixth
             } else {
                 fifth

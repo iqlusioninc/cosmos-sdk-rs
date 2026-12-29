@@ -97,7 +97,7 @@ fn standard_accounts_match_go_at_every_boundary() -> Result {
             count += 1;
         }
     }
-    assert_eq!(count, 4320);
+    assert_eq!(count, 432 * SdkVersion::SUPPORTED.len());
     Ok(())
 }
 

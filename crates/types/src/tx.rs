@@ -74,7 +74,10 @@ impl Rules {
     }
 
     fn checks_next_block(self, phase: Phase) -> bool {
-        matches!(self.0, SdkVersion::UpstreamV0_53_9) && phase == Phase::CheckTx
+        matches!(
+            self.0,
+            SdkVersion::UpstreamV0_53_9 | SdkVersion::Celestia(CelestiaSdk::V0_53_11)
+        ) && phase == Phase::CheckTx
     }
 
     /// Check the height limit without adding one to the header height.
@@ -98,7 +101,7 @@ impl Rules {
         Ok(())
     }
 
-    /// Check normalized (Unix seconds, nanoseconds) pairs. Only v0.53
+    /// Check normalized (Unix seconds, nanoseconds) pairs. Only upstream v0.53.9
     /// inspects this field. It exempts Go's zero time and the entire
     /// first second of 1970, including nonzero fractional seconds.
     #[must_use]
