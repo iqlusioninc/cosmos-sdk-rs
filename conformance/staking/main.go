@@ -164,6 +164,10 @@ func validatorQueue() {
 	}
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "descriptions" {
+		descriptions()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "unjail" {
 		unjailCases()
 		return
