@@ -26,6 +26,7 @@ type powers struct {
 var prefixEnd = store.PrefixEndBytes
 
 type memory struct {
+	removals        *[]string
 	completion      *[]string
 	commissionReads *int
 	bounds          *[]string
@@ -304,4 +305,21 @@ func (m memory) finishQueue(batch string) {
 			panic("stored status")
 		}
 	}
+}
+
+func (m memory) removeValidator(v staking.Validator, op sdk.ValAddress, present bool) error {
+	registry := codectypes.NewInterfaceRegistry()
+	crypto.RegisterInterfaces(registry)
+	cdc := codec.NewProtoCodec(registry)
+	ctx := sdk.Context{}.WithBlockTime(deadline(24)).WithBlockHeight(7)
+	ctx = ctx.WithMultiStore(stores{kv: m, transient: memory{data: make(map[string][]byte)}}).WithGasMeter(store.NewInfiniteGasMeter())
+	key := store.NewKVStoreKey("staking")
+	ps := params.NewSubspace(cdc, codec.NewLegacyAmino(), key, store.NewTransientStoreKey("t"), "staking")
+	k := keeper.NewKeeper(cdc, key, accounts{}, nil, ps)
+	if present {
+		k.SetValidator(ctx, v)
+	}
+	*m.removals = nil
+	k.RemoveValidator(ctx, op)
+	return nil
 }

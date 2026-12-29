@@ -34,6 +34,7 @@ type powers struct {
 var prefixEnd = meterstore.PrefixEndBytes
 
 type memory struct {
+	removals        *[]string
 	completion      *[]string
 	commissionReads *int
 	bounds          *[]string
@@ -318,4 +319,17 @@ func (m memory) finishQueue(batch string) {
 			panic("stored unbonding IDs")
 		}
 	}
+}
+
+func (m memory) removeValidator(v staking.Validator, op sdk.ValAddress, present bool) error {
+	registry := codectypes.NewInterfaceRegistry()
+	crypto.RegisterInterfaces(registry)
+	cdc := codec.NewProtoCodec(registry)
+	ctx := sdk.Context{}.WithBlockTime(deadline(24)).WithBlockHeight(7)
+	k := keeper.NewKeeper(cdc, m, accounts{}, nil, owner.String(), addr.NewBech32Codec("cosmosvaloper"), addr.NewBech32Codec("cosmosvalcons"))
+	if present {
+		must(k.SetValidator(ctx, v))
+	}
+	*m.removals = nil
+	return k.RemoveValidator(ctx, op)
 }

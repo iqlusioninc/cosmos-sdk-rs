@@ -371,6 +371,13 @@ unbonded validator and remove its address from the queue. A validator
 with no shares is removed after the status write. The saved record keeps
 its unbonding IDs. The application supplies the store and removal hooks.
 
+When no shares remain, `cosmos_sdk_coins::staking::check_removal`
+checks the bond status and remaining tokens before resolving the consensus
+key. `cosmos_sdk_store::staking::delete_validator` removes the operator
+record, consensus index and power index in that order. The distribution
+and slashing hooks follow. Slashing deletes the address to public key
+mapping and keeps the signing information.
+
 ### Unbonding entry limits
 
 Call `staking::has_max_unbonding_entries` before appending or merging a

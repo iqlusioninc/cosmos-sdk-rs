@@ -1,5 +1,7 @@
 //! Unbonding validator transitions in the staking end blocker.
 
+use super::BondStatus;
+use cosmos_sdk_math::Int;
 use cosmos_sdk_version::{CelestiaSdk, SdkVersion};
 
 /// How the keeper removes addresses from a mature validator queue entry.
@@ -73,4 +75,39 @@ impl<'a> ValidatorCompletion<'a> {
             .chain(zero_shares.then_some(ValidatorStep::RemoveValidator))
             .chain((self.queue == ValidatorQueue::PerAddress).then_some(ValidatorStep::Dequeue))
     }
+}
+
+/// Why an existing validator cannot leave staking.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RemovalError {
+    /// The validator has not completed unbonding.
+    NotUnbonded,
+    /// Some stake is still attached.
+    HasTokens,
+}
+
+impl RemovalError {
+    /// Go keeper detail, before adding the SDK error or legacy panic.
+    #[must_use]
+    pub const fn message(self) -> &'static str {
+        match self {
+            Self::NotUnbonded => "cannot call RemoveValidator on bonded or unbonding validators",
+            Self::HasTokens => "attempting to remove a validator which still contains tokens",
+        }
+    }
+}
+
+/// Check an existing validator before reading its consensus key. A
+/// missing validator is a no-op in every supported keeper.
+///
+/// # Errors
+/// Checks status first, then the token balance.
+pub fn check_removal(status: BondStatus, tokens: &Int) -> Result<(), RemovalError> {
+    if status != BondStatus::Unbonded {
+        return Err(RemovalError::NotUnbonded);
+    }
+    if tokens.is_positive() {
+        return Err(RemovalError::HasTokens);
+    }
+    Ok(())
 }
