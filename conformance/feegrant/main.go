@@ -1,4 +1,4 @@
-// Compare the two SDK feegrant module versions with each chain's own SDK types.
+// Compare fee grants across the SDK releases with each chain's own SDK types.
 package main
 
 import (
