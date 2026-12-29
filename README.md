@@ -321,6 +321,19 @@ and breaks ties by consensus address. The staking comparison exercises
 nine retention cases per Go keeper, including a shorter window, gaps,
 equal powers, height zero and disabled history.
 
+### Validator commission
+
+Use `cosmos_sdk_coins::staking::CommissionRates` to validate the initial
+rates and later edits. An edit must wait 24 hours. The maximum change
+limits increases only. After validation, `commission_below_minimum` reads
+the keeper minimum, including the extra metered read on a v0.46 rejection.
+
+The message handler also checks `SdkVersion::max_commission_rate_pct`.
+Celestia SDK v0.50 and v0.51 cap the proposed rate at 25% and v0.52
+raises the cap to 60%. Legacy v0.46, Osmosis and upstream v0.53 have no
+additional message cap. The [staking comparison](conformance/staking/compare.sh)
+checks the fork constants and keeper behavior against the pinned modules.
+
 ### Funding a delegation
 
 After the before-delegation hook, call `staking::delegation_transfer` with

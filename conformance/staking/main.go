@@ -149,6 +149,10 @@ func validatorQueue() {
 	}
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "commissions" {
+		commissions()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "unbonding-limit" {
 		unbondingLimit()
 		return
@@ -290,6 +294,9 @@ func deadline(nanos int64) time.Time { return time.Unix(1720000000, nanos).UTC()
 // Track only history accesses. Params and last validator powers use other
 // stores or prefixes, depending on the release.
 func (m memory) note(action string, key []byte) {
+	if m.commissionReads != nil && action == "get" && (bytes.Equal(key, []byte{0x51}) || bytes.HasSuffix(key, []byte("/MinCommissionRate"))) {
+		(*m.commissionReads)++
+	}
 	if m.checks != nil && *m.checks != nil && action == "get" {
 		var operation string
 		switch {
@@ -741,5 +748,54 @@ func unbondingLimit() {
 			full, read := checkUnbondingLimit(record, limit)
 			fmt.Printf("%d\t%d\t%t\t%t\n", count, limit, full, read)
 		}
+	}
+}
+
+// Exercise the staking types and keeper rather than the transaction decoder.
+func commissions() {
+	for _, args := range [][3]string{
+		{"0", "0", "0"},
+		{"1", "1", "1"},
+		{"0.1", "0.9", "0.02"},
+		{"-1", "-1", "-1"},
+		{"-1", "1.000000000000000001", "0"},
+		{"-0.01", "0.2", "-1"},
+		{"0.200000000000000001", "0.2", "-1"},
+		{"0.1", "0.2", "-0.1"},
+		{"0.1", "0.2", "0.200000000000000001"},
+		{"0.1", "0.2", "0.2"},
+	} {
+		r := staking.CommissionRates{Rate: decimal(args[0]), MaxRate: decimal(args[1]), MaxChangeRate: decimal(args[2])}
+		fmt.Printf("%s\t%s\t%s\t-\t0\t0\t%v\n", args[0], args[1], args[2], r.Validate())
+	}
+
+	const day = 24 * time.Hour
+	for _, q := range []struct {
+		rate    string
+		elapsed time.Duration
+	}{
+		{"-0.1", -1},
+		{"0.1", 0},
+		{"-0.1", day - 1},
+		{"0.1", day - 1},
+		{"-0.1", day},
+		{"0.300000000000000001", day},
+		{"0.150000000000000001", day},
+		{"0.15", day},
+		{"0.1", day + 1},
+		{"0.04", day},
+		{"0.039999999999999999", day},
+		{"0", 2 * day},
+	} {
+		var reads int
+		k, ctx := commissionKeeper(&reads)
+		r := staking.CommissionRates{Rate: decimal("0.1"), MaxRate: decimal("0.3"), MaxChangeRate: decimal("0.05")}
+		v := staking.Validator{Commission: staking.Commission{CommissionRates: r, UpdateTime: ctx.BlockTime().Add(-q.elapsed)}}
+		reads = 0
+		next, err := k.UpdateValidatorCommission(ctx, v, decimal(q.rate))
+		if err == nil && (!next.Rate.Equal(decimal(q.rate)) || !next.UpdateTime.Equal(ctx.BlockTime())) {
+			panic("unexpected validator commission")
+		}
+		fmt.Printf("0.1\t0.3\t0.05\t%s\t%d\t%d\t%v\n", q.rate, q.elapsed, reads, err)
 	}
 }

@@ -1,0 +1,22 @@
+0	0	0	-	0	0	<nil>
+1	1	1	-	0	0	<nil>
+0.1	0.9	0.02	-	0	0	<nil>
+-1	-1	-1	-	0	0	commission must be positive
+-1	1.000000000000000001	0	-	0	0	commission cannot be more than 100%
+-0.01	0.2	-1	-	0	0	commission must be positive
+0.200000000000000001	0.2	-1	-	0	0	commission cannot be more than the max rate
+0.1	0.2	-0.1	-	0	0	commission change rate must be positive
+0.1	0.2	0.200000000000000001	-	0	0	commission change rate cannot be more than the max rate
+0.1	0.2	0.2	-	0	0	<nil>
+0.1	0.3	0.05	-0.1	-1	0	commission cannot be changed more than once in 24h
+0.1	0.3	0.05	0.1	0	0	commission cannot be changed more than once in 24h
+0.1	0.3	0.05	-0.1	86399999999999	0	commission cannot be changed more than once in 24h
+0.1	0.3	0.05	0.1	86399999999999	0	commission cannot be changed more than once in 24h
+0.1	0.3	0.05	-0.1	86400000000000	0	commission must be positive
+0.1	0.3	0.05	0.300000000000000001	86400000000000	0	commission cannot be more than the max rate
+0.1	0.3	0.05	0.150000000000000001	86400000000000	0	commission cannot be changed more than max change rate
+0.1	0.3	0.05	0.15	86400000000000	1	<nil>
+0.1	0.3	0.05	0.1	86400000000001	1	<nil>
+0.1	0.3	0.05	0.04	86400000000000	1	<nil>
+0.1	0.3	0.05	0.039999999999999999	86400000000000	1	cannot set validator commission to less than minimum rate of 0.040000000000000000
+0.1	0.3	0.05	0	172800000000000	1	cannot set validator commission to less than minimum rate of 0.040000000000000000

@@ -117,6 +117,22 @@ impl SdkVersion {
         }
     }
 
+    /// Additional validator commission ceiling in percent, imposed by
+    /// the fork's create and edit message handlers. The validator's own
+    /// maximum still applies when this returns `None`.
+    #[must_use]
+    pub const fn max_commission_rate_pct(self) -> Option<u32> {
+        use CelestiaSdk::{
+            V0_46, V0_50Celestia1_29, V0_50Celestia1_31, V0_51_8, V0_52_1, V0_52_6, V0_52_8,
+            V0_52_12,
+        };
+        match self {
+            Self::Celestia(V0_46) | Self::OsmosisV0_50_14V30 | Self::UpstreamV0_53_9 => None,
+            Self::Celestia(V0_50Celestia1_29 | V0_50Celestia1_31 | V0_51_8) => Some(25),
+            Self::Celestia(V0_52_1 | V0_52_6 | V0_52_8 | V0_52_12) => Some(60),
+        }
+    }
+
     /// Select the storage rules separately from chain-specific store lists.
     #[must_use]
     pub const fn store_layout(self) -> StoreLayout {
