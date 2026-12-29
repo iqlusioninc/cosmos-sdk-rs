@@ -11,19 +11,27 @@ portable() {
     awk -F '\t' '$1 != "timeout" || ($2 != "39323233333732303336383534373735383038" && $2 != "2d31653230")' "$1"
 }
 
-for project in celestia osmosis gaia celestia12; do
+projects=(celestia osmosis gaia celestia12)
+if (( $# >= 5 )); then projects+=(upgrade); fi
+for project in "${projects[@]}"; do
     export GOTOOLCHAIN=go1.26.10
     version=v8.2.0; major=v8; effective="$module"
     profile=upstream-amd64
     case "$project" in
-        celestia) dir="$1" ;;
-        osmosis) dir="$2" ;;
-        gaia) dir="$3"; version=v10.6.0; major=v10; export GOTOOLCHAIN=go1.26.11 ;;
-        celestia12)
+        celestia) dir="$1"; host=celestiaorg/ibc-go/v8@v8.7.2 ;;
+        osmosis) dir="$2"; host=cosmos/ibc-go/v8@v8.8.0 ;;
+        gaia) dir="$3"; host=cosmos/ibc-go/v10@v10.7.0; version=v10.6.0; major=v10; export GOTOOLCHAIN=go1.26.11 ;;
+        celestia12|upgrade)
             dir="${4:-$1/../pfm-fork}"
             effective=github.com/celestiaorg/ibc-apps/middleware/packet-forward-middleware
             version=v8.2.1-celestia
             profile=celestia
+            host=celestiaorg/ibc-go/v8@v8.7.3
+            if [[ $project == upgrade ]]; then
+                export GOTOOLCHAIN=go1.26.12
+                dir="$5"
+                host=celestiaorg/ibc-go/v8@v8.8.0-celestia
+            fi
             ;;
     esac
     work="$root/target/forward-vectors/$project"
@@ -33,6 +41,17 @@ for project in celestia osmosis gaia celestia12; do
         cd "$work"
         identity='{{with .Replace}}{{.Path}}@{{.Version}}{{else}}{{.Path}}@{{.Version}}{{end}}'
         test "$(go list -mod=readonly -m -f "$identity" "$module/$major")" = "$effective/$major@$version"
+        linked=$(go list -mod=readonly -m -f "$identity" "github.com/cosmos/ibc-go/$major")
+        fixture=$project
+        # The standalone oracle can also follow the upgraded host.
+        if [[ $project == celestia12 && $linked == github.com/celestiaorg/ibc-go/v8@v8.8.0-celestia ]]; then
+            fixture=upgrade
+        else
+            test "$linked" = "github.com/$host"
+        fi
+        if [[ $project == upgrade ]]; then
+            test "$(go list -mod=readonly -m -f "$identity" github.com/cosmos/cosmos-sdk)" = "github.com/celestiaorg/cosmos-sdk@v0.53.11"
+        fi
         sed "s|middleware/v8/|middleware/$major/|g" "$root/conformance/forward/rules/main.go" >rules.go
         sed "s|middleware/v8/|middleware/$major/|g" "$root/conformance/forward/metadata/main.go" >metadata.go
         go run -p 3 -mod=readonly metadata.go >metadata.tsv
@@ -41,16 +60,16 @@ for project in celestia osmosis gaia celestia12; do
         sed "s|middleware/v8/|middleware/$major/|g" "$root/conformance/forward/validate/main.go" >validate.go
         go run -p 3 -mod=readonly validate.go >validate.tsv
         test "$(wc -l <validate.tsv)" -eq 26
-        cmp validate.tsv "$root/crates/ibc/tests/validate-$project.tsv"
+        cmp validate.tsv "$root/crates/ibc/tests/validate-$fixture.tsv"
         go run -p 3 -mod=readonly rules.go >rules.tsv
         test "$(wc -l <rules.tsv)" -eq 54
         reference="$root/crates/ibc/tests/memo-$profile.tsv"
-        if [[ $project == celestia12 || $(go env GOARCH) == amd64 ]]; then
+        if [[ $profile == celestia || $(go env GOARCH) == amd64 ]]; then
             cmp rules.tsv "$reference"
         else
             cmp <(portable rules.tsv) <(portable "$reference")
         fi
-        if [[ $project != celestia12 ]]; then
+        if [[ $profile != celestia ]]; then
             sed "s|middleware/v8/|middleware/$major/|g" "$root/conformance/forward/main.go" >main.go
             sed "s|middleware/v8/|middleware/$major/|g" "$root/conformance/forward/next/main.go" >next.go
             go run -p 3 -mod=readonly main.go >checks.tsv
