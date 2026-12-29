@@ -64,3 +64,13 @@ Run `bash conformance/bank/debit.sh ../celestia-rs/conformance ../osmosis ../gai
 from the workspace root. The comparison submits one-denomination sends
 with and without permanent locks to all ten Go keepers. It checks the
 remaining balance and the returned error, including legacy panic recovery.
+
+## Module supply
+
+Run `bash conformance/bank/module.sh ../celestia-rs/conformance ../osmosis ../gaia`
+to compare the Rust fixtures with the ten linked bank keepers. Each
+case starts with a fresh module account. The tests call the real
+`MintCoins` and `BurnCoins` methods, then read the raw supply key.
+They cover absent keys, ordinary changes, deletion, arithmetic overflow
+and the release-specific panic text for a negative coin. A separate
+offset key checks that these paths leave the Osmosis offset intact.

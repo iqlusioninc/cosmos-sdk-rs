@@ -14,7 +14,7 @@ pub use authorization::{RemainingLimit, SendDecision, SpendError};
 pub use debit::{DebitError, debit_unlocked};
 pub use multisend::{MultiSendStep, RecipientText, multi_send};
 pub use send::{SendStep, send_coins};
-pub use supply::{SupplyField, supply_of};
+pub use supply::{SupplyChange, SupplyError, SupplyField, supply_of, supply_write};
 
 use core::fmt;
 use cosmos_sdk_math::{Int, MathError};

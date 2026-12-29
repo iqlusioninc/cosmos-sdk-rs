@@ -152,6 +152,12 @@ funds. The caller still loads the balance, writes the result and emits
 events. SDK v0.46 can panic when the lock exceeds the balance. The helper
 returns this outcome as a typed error for the application's recovery path.
 
+For module mint and burn, use `cosmos_sdk_coins::bank::SupplyChange`
+after updating the module balance. Read the raw supply for each coin in
+order, apply the change and use `supply_write` to remove a zero total or
+store the new amount. The Osmosis query offset stays separate. Keep these
+writes in the same transaction cache as the balance update.
+
 ## Decimal coins and validator rewards
 
 The distribution keeper selects `BlockAllocation::for_height` using the
