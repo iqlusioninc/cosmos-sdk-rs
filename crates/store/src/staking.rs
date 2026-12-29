@@ -3,7 +3,10 @@
 
 mod redelegate;
 
-pub use redelegate::{RedelegationSource, RedelegationTiming, redelegation_timing};
+pub use redelegate::{
+    RedelegationCheck, RedelegationError, RedelegationSource, RedelegationTiming,
+    check_redelegation, redelegation_timing,
+};
 
 use alloc::string::ToString;
 use alloc::vec::Vec;

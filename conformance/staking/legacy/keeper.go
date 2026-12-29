@@ -21,7 +21,11 @@ type powers struct {
 	keys [][]byte
 	pos  int
 }
+
+var prefixEnd = store.PrefixEndBytes
+
 type memory struct {
+	checks    *[]string
 	mutations *[]string
 	readTime  *bool
 	trace     *[]string
@@ -161,4 +165,42 @@ func (m memory) changeRecords(u staking.UnbondingDelegation, r staking.Redelegat
 	k.SetRedelegation(ctx, r)
 	k.RemoveUnbondingDelegation(ctx, u)
 	k.RemoveRedelegation(ctx, r)
+}
+
+func (m memory) checkMove(q precondition) error {
+	registry := codectypes.NewInterfaceRegistry()
+	crypto.RegisterInterfaces(registry)
+	cdc := codec.NewProtoCodec(registry)
+	ctx := sdk.Context{}.WithBlockTime(deadline(5)).WithBlockHeight(42).WithEventManager(sdk.NewEventManager())
+	cfg := staking.DefaultParams()
+	cfg.MaxEntries = 2
+	ctx = ctx.WithMultiStore(stores{kv: m, transient: memory{data: make(map[string][]byte)}}).WithGasMeter(store.NewInfiniteGasMeter())
+	key := store.NewKVStoreKey("staking")
+	ps := params.NewSubspace(cdc, codec.NewLegacyAmino(), key, store.NewTransientStoreKey("t"), "staking")
+	k := keeper.NewKeeper(cdc, key, accounts{}, nil, ps)
+	k.SetParams(ctx, cfg)
+	if q.haveSource {
+		k.SetValidator(ctx, makeValidator(val, staking.Bonded))
+	}
+	if q.haveDestination {
+		k.SetValidator(ctx, makeValidator(destination, staking.Bonded))
+	}
+	if q.entries > 0 {
+		record := staking.Redelegation{DelegatorAddress: owner.String(),
+			ValidatorSrcAddress: val.String(), ValidatorDstAddress: destination.String()}
+		for i := 0; i < q.entries; i++ {
+			record.Entries = append(record.Entries, staking.RedelegationEntry{
+				CreationHeight: int64(i + 1), CompletionTime: deadline(24),
+				InitialBalance: number(1), SharesDst: decimal("1"),
+			})
+		}
+		k.SetRedelegation(ctx, record)
+	}
+	to := destination
+	if q.same {
+		to = val
+	}
+	*m.checks = []string{}
+	_, err := k.BeginRedelegation(ctx, owner, val, to, decimal("1"))
+	return err
 }

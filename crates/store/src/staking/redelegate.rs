@@ -1,6 +1,104 @@
-//! Scheduling a redelegation after the source shares have been removed.
+//! Eligibility before a redelegation and scheduling after removing the source shares.
 
 use cosmos_sdk_version::{CelestiaSdk, SdkVersion};
+
+/// Keeper errors returned before removing any source shares.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RedelegationError {
+    /// Both operators identify the same validator.
+    SameValidator,
+    /// The destination is absent. SDK v0.46 also uses this for an absent source.
+    MissingDestination,
+    /// SDK v0.50 and later distinguish an absent source.
+    MissingSource,
+    /// The delegator already has an incoming redelegation to the source.
+    Transitive,
+    /// The record for this delegator and validator pair is full.
+    TooManyEntries,
+}
+
+impl RedelegationError {
+    /// ABCI code in the staking codespace.
+    #[must_use]
+    pub const fn code(self) -> u32 {
+        match self {
+            Self::SameValidator => 29,
+            Self::MissingDestination => 31,
+            Self::MissingSource => 44,
+            Self::Transitive => 32,
+            Self::TooManyEntries => 33,
+        }
+    }
+}
+
+/// Result of the checks before `BeginRedelegation` calls `Unbond`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RedelegationCheck<V, R> {
+    /// Validated state, in transfer order.
+    Allowed {
+        /// Source validator before shares are removed.
+        source: V,
+        /// Destination validator before shares are issued.
+        destination: V,
+        /// Previous redelegation for this owner and pair, if any.
+        existing: Option<R>,
+    },
+    /// Stop before changing either position.
+    Rejected(RedelegationError),
+}
+
+/// Check a pair in source-to-destination order, preserving the Go keeper's
+/// destination-first lookups. The caller binds the delegator and any
+/// required keys to its callbacks. The record callback supplies the record
+/// and its entry count. Only an existing record incurs a limit read.
+///
+/// # Errors
+///
+/// Propagates the first storage error without invoking later callbacks.
+pub fn check_redelegation<C, A: Copy + Eq, V, R, E>(
+    version: SdkVersion,
+    state: &mut C,
+    [src, dst]: [A; 2],
+    mut validator: impl FnMut(&mut C, A) -> Result<Option<V>, E>,
+    receiving: impl FnOnce(&mut C) -> Result<bool, E>,
+    record: impl FnOnce(&mut C) -> Result<Option<(R, usize)>, E>,
+    max_entries: impl FnOnce(&mut C) -> Result<u32, E>,
+) -> Result<RedelegationCheck<V, R>, E> {
+    use RedelegationCheck::{Allowed, Rejected};
+    use RedelegationError as Error;
+
+    if src == dst {
+        return Ok(Rejected(Error::SameValidator));
+    }
+    let Some(destination) = validator(state, dst)? else {
+        return Ok(Rejected(Error::MissingDestination));
+    };
+    let Some(source) = validator(state, src)? else {
+        return Ok(Rejected(
+            if version == SdkVersion::Celestia(CelestiaSdk::V0_46) {
+                Error::MissingDestination
+            } else {
+                Error::MissingSource
+            },
+        ));
+    };
+    if receiving(state)? {
+        return Ok(Rejected(Error::Transitive));
+    }
+    let existing = if let Some((value, count)) = record(state)? {
+        if count >= max_entries(state)? as usize {
+            return Ok(Rejected(Error::TooManyEntries));
+        }
+        Some(value)
+    } else {
+        None
+    };
+    Ok(Allowed {
+        source,
+        destination,
+        existing,
+    })
+}
 
 /// Result of looking up the source validator again after Unbond.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

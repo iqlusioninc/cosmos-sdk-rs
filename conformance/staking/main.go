@@ -149,6 +149,10 @@ func validatorQueue() {
 	}
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "prerequisites" {
+		prerequisites()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "records" {
 		recordRows()
 		return
@@ -265,6 +269,25 @@ func deadline(nanos int64) time.Time { return time.Unix(1720000000, nanos).UTC()
 // Track only history accesses. Params and last validator powers use other
 // stores or prefixes, depending on the release.
 func (m memory) note(action string, key []byte) {
+	if m.checks != nil && *m.checks != nil && action == "get" {
+		var operation string
+		switch {
+		case bytes.Equal(key, staking.GetValidatorKey(val)):
+			operation = "source"
+		case bytes.Equal(key, staking.GetValidatorKey(destination)):
+			operation = "destination"
+		case bytes.Equal(key, staking.GetREDKey(owner, val, destination)):
+			operation = "record"
+		case bytes.Equal(key, []byte{0x51}) || bytes.HasSuffix(key, []byte("/MaxEntries")):
+			operation = "limit"
+		case bytes.Equal(key, staking.GetDelegationKey(owner, val)):
+			// Unbond has begun. The prerequisite checks are complete.
+			return
+		default:
+			panic(fmt.Sprintf("unexpected prerequisite read %x", key))
+		}
+		*m.checks = append(*m.checks, operation)
+	}
 	if m.mutations != nil && (action == "set" || action == "del") {
 		*m.mutations = append(*m.mutations, fmt.Sprintf("%s:%x", action, key))
 	}
@@ -290,6 +313,13 @@ func (i *powers) Error() error  { return nil }
 func (i *powers) Close() error  { return nil }
 
 func (m memory) last(start, end []byte) *powers {
+	if m.checks != nil && *m.checks != nil {
+		prefix := staking.GetREDsByDelToValDstIndexKey(owner, val)
+		if !bytes.Equal(start, prefix) || !bytes.Equal(end, prefixEnd(prefix)) {
+			panic("wrong receiving index range")
+		}
+		*m.checks = append(*m.checks, "receiving")
+	}
 	i := &powers{}
 	for _, k := range m.keys {
 		if bytes.Compare(k, start) < 0 || bytes.Compare(k, end) >= 0 {
@@ -445,25 +475,69 @@ func timeRows() {
 	}
 }
 
+func makeValidator(op sdk.ValAddress, phase staking.BondStatus) staking.Validator {
+	pub, err := codectypes.NewAnyWithValue(&ed25519.PubKey{Key: bytes.Repeat([]byte{op[0] + 1}, 32)})
+	must(err)
+	return staking.Validator{
+		OperatorAddress: op.String(), ConsensusPubkey: pub, Status: phase, MinSelfDelegation: number(1),
+		UnbondingTime: deadline(24), UnbondingHeight: 7,
+		Tokens: number(2), DelegatorShares: decimal("2"),
+	}
+}
+
+var destination = sdk.ValAddress(bytes.Repeat([]byte{3}, 20))
+
+type precondition struct {
+	name                                         string
+	same, haveSource, haveDestination, receiving bool
+	entries                                      int
+}
+
+// The missing delegation deliberately stops Unbond at its first read.
+// Reaching it means every BeginRedelegation prerequisite passed.
+func prerequisites() {
+	for _, q := range []precondition{
+		{name: "self", same: true},
+		{name: "both-absent"},
+		{name: "missing-destination", haveSource: true},
+		{name: "missing-source", haveDestination: true},
+		{name: "receiving", haveSource: true, haveDestination: true, receiving: true, entries: 2},
+		{name: "full", haveSource: true, haveDestination: true, entries: 2},
+		{name: "over", haveSource: true, haveDestination: true, entries: 3},
+		{name: "existing", haveSource: true, haveDestination: true, entries: 1},
+		{name: "new", haveSource: true, haveDestination: true},
+	} {
+		var reads []string
+		m := memory{data: make(map[string][]byte), checks: &reads}
+		if q.receiving {
+			m.keys = [][]byte{staking.GetREDByValDstIndexKey(owner, destination, val)}
+		}
+		err := m.checkMove(q)
+		var code uint32
+		if !errors.Is(err, staking.ErrNoDelegatorForAddress) {
+			var sdkError interface{ ABCICode() uint32 }
+			if !errors.As(err, &sdkError) {
+				panic(fmt.Sprintf("unexpected check result %v", err))
+			}
+			code = sdkError.ABCICode()
+		}
+		if len(reads) == 0 {
+			reads = []string{"-"}
+		}
+		fmt.Printf("%s\t%d\t%s\n", q.name, code, strings.Join(reads, ","))
+	}
+}
+
 // BeginRedelegation first removes the source shares, then re-reads the
 // validator to decide when to complete. Only an unbonded validator with
 // no remaining shares is removed by Unbond.
 func redelegations() {
 	for _, phase := range []staking.BondStatus{staking.Bonded, staking.Unbonding, staking.Unbonded} {
 		for _, shares := range []string{"1", "2"} {
-			makeValidator := func(op sdk.ValAddress) staking.Validator {
-				pub, err := codectypes.NewAnyWithValue(&ed25519.PubKey{Key: bytes.Repeat([]byte{op[0] + 1}, 32)})
-				must(err)
-				return staking.Validator{
-					OperatorAddress: op.String(), ConsensusPubkey: pub, Status: phase, MinSelfDelegation: number(1),
-					UnbondingTime: deadline(24), UnbondingHeight: 7,
-					Tokens: number(2), DelegatorShares: decimal("2"),
-				}
-			}
 			dst := sdk.ValAddress(bytes.Repeat([]byte{3}, 20))
 			d := staking.Delegation{DelegatorAddress: owner.String(), ValidatorAddress: val.String(), Shares: decimal("2")}
 			var params bool
-			completion, height, err := moveShares(makeValidator(val), makeValidator(dst), d, dst, shares, &params)
+			completion, height, err := moveShares(makeValidator(val, phase), makeValidator(dst, phase), d, dst, shares, &params)
 			result := completion.Format(time.RFC3339Nano)
 			if err != nil {
 				if !errors.Is(err, staking.ErrNoValidatorFound) {
