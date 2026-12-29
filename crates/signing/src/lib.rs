@@ -7,6 +7,7 @@
 
 extern crate alloc;
 
+pub mod body;
 mod direct;
 pub use direct::Direct;
 
