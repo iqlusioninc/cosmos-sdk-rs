@@ -276,7 +276,15 @@ serialized primary and each empty index in keeper order. Use `into_keys`
 to delete them in that same order. The caller handles the operation ID,
 completion queue and application hooks separately.
 
-### Redelegation timing
+### Redelegation checks and timing
+
+Pass the source and destination to `staking::check_redelegation` in transfer
+order. The keeper rejects identical operators before reading state, then
+looks up the destination first. It checks for an incoming move before
+loading the existing record. Only a present record requires reading
+the entry limit. A missing source uses staking error 31 on SDK v0.46
+and 44 on later versions. The returned validators are the ones read
+before unbonding. The caller still performs the share and bank operations.
 
 After redeeming the source shares, read the validator again and pass its
 status to `cosmos_sdk_store::staking::redelegation_timing`. A bonded source

@@ -29,7 +29,11 @@ type powers struct {
 	keys [][]byte
 	pos  int
 }
+
+var prefixEnd = meterstore.PrefixEndBytes
+
 type memory struct {
+	checks    *[]string
 	mutations *[]string
 	readTime  *bool
 	trace     *[]string
@@ -166,4 +170,39 @@ func (m memory) changeRecords(u staking.UnbondingDelegation, r staking.Redelegat
 	must(k.SetRedelegation(ctx, r))
 	must(k.RemoveUnbondingDelegation(ctx, u))
 	must(k.RemoveRedelegation(ctx, r))
+}
+
+func (m memory) checkMove(q precondition) error {
+	registry := codectypes.NewInterfaceRegistry()
+	crypto.RegisterInterfaces(registry)
+	cdc := codec.NewProtoCodec(registry)
+	ctx := sdk.Context{}.WithBlockTime(deadline(5)).WithBlockHeight(42).WithEventManager(sdk.NewEventManager())
+	cfg := staking.DefaultParams()
+	cfg.MaxEntries = 2
+	k := keeper.NewKeeper(cdc, m, accounts{}, nil, owner.String(), addr.NewBech32Codec("cosmosvaloper"), addr.NewBech32Codec("cosmosvalcons"))
+	must(k.SetParams(ctx, cfg))
+	if q.haveSource {
+		must(k.SetValidator(ctx, makeValidator(val, staking.Bonded)))
+	}
+	if q.haveDestination {
+		must(k.SetValidator(ctx, makeValidator(destination, staking.Bonded)))
+	}
+	if q.entries > 0 {
+		record := staking.Redelegation{DelegatorAddress: owner.String(),
+			ValidatorSrcAddress: val.String(), ValidatorDstAddress: destination.String()}
+		for i := 0; i < q.entries; i++ {
+			record.Entries = append(record.Entries, staking.RedelegationEntry{
+				CreationHeight: int64(i + 1), CompletionTime: deadline(24),
+				InitialBalance: number(1), SharesDst: decimal("1"),
+			})
+		}
+		must(k.SetRedelegation(ctx, record))
+	}
+	to := destination
+	if q.same {
+		to = val
+	}
+	*m.checks = []string{}
+	_, err := k.BeginRedelegation(ctx, owner, val, to, decimal("1"))
+	return err
 }

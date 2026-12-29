@@ -1,0 +1,9 @@
+self	29	-
+both-absent	31	destination
+missing-destination	31	destination
+missing-source	44	destination,source
+receiving	32	destination,source,receiving
+full	33	destination,source,receiving,record,limit
+over	33	destination,source,receiving,record,limit
+existing	0	destination,source,receiving,record,limit
+new	0	destination,source,receiving,record

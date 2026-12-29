@@ -12,6 +12,8 @@ for project in "${sdk_projects[@]}"; do
     (
         cd "$work"
         go build -p 3 -mod=readonly -o vectors main.go keeper.go
+        ./vectors prerequisites >prerequisites.tsv
+        test "$(wc -l <prerequisites.tsv)" -eq 9
         ./vectors records >records.tsv
         test "$(wc -l <records.tsv)" -eq 4
         ./vectors redelegate >redelegate.tsv
@@ -35,13 +37,14 @@ for project in "${sdk_projects[@]}"; do
         test "$(wc -l <unbond.tsv)" -eq 8
         test "$(wc -l <accounts.tsv)" -eq 80
     )
-    echo "$version produced 4 record traces, 6 redelegation cases, 48 time parses, 50 authorization cases, 30 validator queue cases, 70 share issues, 80 redemptions, 8 unbonding traces, 18 cancellations, 9 history traces and 126 power conversions"
+    echo "$version produced 9 prerequisite cases, 4 record traces, 6 redelegation cases, 48 time parses, 50 authorization cases, 30 validator queue cases, 70 share issues, 80 redemptions, 8 unbonding traces, 18 cancellations, 9 history traces and 126 power conversions"
 done
 for project in "${sdk_projects[@]}"; do
     if [[ $project != legacy && $project != gaia ]]; then
         cmp "$out/$project/redelegate.tsv" "$out/osmosis/redelegate.tsv"
     fi
     if [[ $project != legacy ]]; then
+        cmp "$out/$project/prerequisites.tsv" "$out/osmosis/prerequisites.tsv"
         cmp "$out/$project/authorization.tsv" "$out/osmosis/authorization.tsv"
         cmp "$out/$project/history.tsv" "$out/osmosis/history.tsv"
         cmp "$out/$project/unbond.tsv" "$out/osmosis/unbond.tsv"
@@ -70,3 +73,5 @@ cmp "$out/osmosis/redelegate.tsv" crates/store/tests/fixtures/redelegate.tsv
 cmp "$out/gaia/redelegate.tsv" crates/store/tests/fixtures/redelegate-gaia.tsv
 cmp "$out/legacy/redelegate.tsv" crates/store/tests/fixtures/redelegate-legacy.tsv
 cmp "$out/osmosis/records.tsv" crates/store/tests/fixtures/staking-records.tsv
+cmp "$out/osmosis/prerequisites.tsv" crates/store/tests/fixtures/redelegation-checks.tsv
+cmp "$out/legacy/prerequisites.tsv" crates/store/tests/fixtures/redelegation-checks-legacy.tsv
