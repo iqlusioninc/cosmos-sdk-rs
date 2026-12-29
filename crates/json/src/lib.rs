@@ -9,7 +9,7 @@ pub mod decode;
 mod float;
 mod normalize;
 pub use float::float64;
-pub use normalize::{marshal_ordered, normalize};
+pub use normalize::{marshal_ordered, marshal_sorted, normalize};
 
 use alloc::{borrow::Cow, string::String, vec::Vec};
 

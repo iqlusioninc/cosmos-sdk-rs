@@ -209,6 +209,9 @@ Use `cosmos_sdk_json::normalize` for Amino inline JSON and other fields
 that Go decodes as `interface{}` before marshaling. It sorts decoded
 keys, validates overwritten fields and uses the last of equal keys.
 Arrays retain their order. Both decoding and writing are iterative.
+If a caller has already parsed and edited the tree, `marshal_sorted`
+writes that tree directly. For an ordered map, `marshal_ordered` instead
+places a repeated key at its last position in the input.
 
 `cosmos_sdk_json::float64` formats numbers decoded through Go's generic
 JSON interface. It preserves negative zero, rounds shortest decimal ties
