@@ -92,3 +92,66 @@ fn vote_and_reset_preserve_start_height_and_jail_fields() -> Result<()> {
     }
     Ok(())
 }
+
+// The keeper stops at the first jail. Compare both the distribution
+// height supplied to staking and the signing bytes persisted by slashing.
+#[test]
+fn downtime_matches_go_signing_record() -> Result<()> {
+    use cosmos_sdk_slashing::SigningWindow;
+
+    let standard = include_str!("fixtures/downtime.tsv");
+    for (layout, rows) in [
+        (MissedBlocks::BitArray, standard),
+        (MissedBlocks::CelestiaBitmap, standard),
+        (MissedBlocks::UpstreamBitmap, standard),
+        (
+            MissedBlocks::OsmosisBitmap,
+            include_str!("fixtures/downtime-osmosis.tsv"),
+        ),
+    ] {
+        let mut count = 0;
+        for line in rows.lines() {
+            let [votes, prior, distributed, expected] = line.split('\t').collect::<Vec<_>>()[..]
+            else {
+                return Err("invalid slashing record".into());
+            };
+            let mut info = SigningInfo::<Timestamp>::decode(decode(prior)?.as_slice())?;
+            let window = SigningWindow {
+                start_height: info.start_height,
+                size: 4,
+                min_signed: 2,
+            };
+            let mut missed = [false; 4];
+            let mut penalty = None;
+            for (n, vote) in votes.bytes().enumerate() {
+                let height = 5 + i64::try_from(n)?;
+                let pos = layout
+                    .position(window.size, height, info.start_height, info.index_offset)
+                    .ok_or("invalid window")?;
+                let bit = &mut missed[usize::try_from(pos.index)?];
+                let update = layout.record(info.missed_blocks_counter, *bit, vote == b'm');
+                *bit = vote == b'm';
+                info.record_vote(pos, update);
+                penalty = window.distribution_height(height, update.counter);
+                if penalty.is_some() {
+                    let until = Timestamp {
+                        seconds: 1_700_000_100 + height,
+                        nanos: 123_456_789,
+                    };
+                    info.after_downtime(layout, until);
+                    break;
+                }
+            }
+            assert_eq!(penalty.unwrap_or(0), distributed.parse::<i64>()?);
+            assert_eq!(
+                info.encode_to_vec(),
+                decode(expected)?,
+                "{layout:?} {votes} {}",
+                info.index_offset
+            );
+            count += 1;
+        }
+        assert_eq!(count, 24);
+    }
+    Ok(())
+}

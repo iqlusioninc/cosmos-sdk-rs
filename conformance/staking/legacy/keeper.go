@@ -5,6 +5,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/codec"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	crypto "github.com/cosmos/cosmos-sdk/crypto/codec"
+	"github.com/cosmos/cosmos-sdk/crypto/keys/ed25519"
 	store "github.com/cosmos/cosmos-sdk/store/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	params "github.com/cosmos/cosmos-sdk/x/params/types"
@@ -416,4 +417,36 @@ func (m memory) dequeue(v staking.Validator, batch []string) ([]string, error) {
 	k.SetUnbondingValidatorsQueue(ctx, v.UnbondingTime, v.UnbondingHeight, batch)
 	k.DeleteValidatorQueue(ctx, v)
 	return k.GetUnbondingValidators(ctx, v.UnbondingTime, v.UnbondingHeight), nil
+}
+
+func (*penalties) ValidatorByConsAddr(sdk.Context, sdk.ConsAddress) staking.ValidatorI {
+	return staking.Validator{Status: staking.Bonded}
+}
+func (p *penalties) Slash(_ sdk.Context, _ sdk.ConsAddress, height, power int64, _ sdk.Dec) sdk.Int {
+	if power != 10 {
+		panic("unexpected power")
+	}
+	p.distributed = height
+	return number(1)
+}
+func (p *penalties) Jail(sdk.Context, sdk.ConsAddress) { p.jailed = true }
+
+func (m memory) signatures(st *penalties, pub *ed25519.PubKey, votes string) {
+	registry := codectypes.NewInterfaceRegistry()
+	crypto.RegisterInterfaces(registry)
+	cdc := codec.NewProtoCodec(registry)
+	ctx := sdk.Context{}.WithLogger(log.NewNopLogger()).WithEventManager(sdk.NewEventManager()).WithMultiStore(stores{kv: m, transient: memory{data: make(map[string][]byte)}}).WithGasMeter(store.NewInfiniteGasMeter())
+	key := store.NewKVStoreKey("slashing")
+	ps := params.NewSubspace(cdc, codec.NewLegacyAmino(), key, store.NewTransientStoreKey("params"), "slashing")
+	k := slashing.NewKeeper(cdc, key, st, ps)
+	k.SetParams(ctx, penaltyParams())
+	must(k.AddPubkey(ctx, pub))
+	for i, v := range votes {
+		h := 5 + int64(i)
+		block := ctx.WithBlockHeight(h).WithBlockTime(time.Unix(1700000000+h, 123456789).UTC())
+		k.HandleValidatorSignature(block, pub.Address(), 10, v == 's')
+		if st.jailed {
+			break
+		}
+	}
 }

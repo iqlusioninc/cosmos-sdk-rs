@@ -10,12 +10,14 @@ import (
 	"time"
 
 	"cosmossdk.io/core/address"
+	"cosmossdk.io/core/comet"
 	"cosmossdk.io/core/store"
 	"cosmossdk.io/math"
 	meterstore "cosmossdk.io/store/types"
 	"github.com/cosmos/cosmos-sdk/codec"
 	addr "github.com/cosmos/cosmos-sdk/codec/address"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
+	"github.com/cosmos/cosmos-sdk/crypto/keys/ed25519"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/x/staking/keeper"
 	staking "github.com/cosmos/cosmos-sdk/x/staking/types"
@@ -447,4 +449,38 @@ func (m memory) dequeue(v staking.Validator, batch []string) ([]string, error) {
 		return nil, err
 	}
 	return k.GetUnbondingValidators(ctx, v.UnbondingTime, v.UnbondingHeight)
+}
+
+func (p *penalties) IsValidatorJailed(context.Context, sdk.ConsAddress) (bool, error) {
+	return p.jailed, nil
+}
+func (*penalties) ValidatorByConsAddr(context.Context, sdk.ConsAddress) (staking.ValidatorI, error) {
+	return staking.Validator{Status: staking.Bonded}, nil
+}
+func (p *penalties) SlashWithInfractionReason(_ context.Context, _ sdk.ConsAddress, height, power int64, _ math.LegacyDec, reason staking.Infraction) (math.Int, error) {
+	if power != 10 || reason != staking.Infraction_INFRACTION_DOWNTIME {
+		panic("unexpected slash")
+	}
+	p.distributed = height
+	return number(1), nil
+}
+func (p *penalties) Jail(context.Context, sdk.ConsAddress) error { p.jailed = true; return nil }
+
+func (m memory) signatures(st *penalties, pub *ed25519.PubKey, votes string) {
+	ctx := sdk.Context{}.WithLogger(log.NewNopLogger()).WithEventManager(sdk.NewEventManager()).WithGasMeter(meterstore.NewInfiniteGasMeter())
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	k := slashing.NewKeeper(cdc, codec.NewLegacyAmino(), m, st, owner.String())
+	must(k.SetParams(ctx, penaltyParams()))
+	for i, v := range votes {
+		h := 5 + int64(i)
+		flag := comet.BlockIDFlagCommit
+		if v == 'm' {
+			flag = comet.BlockIDFlagAbsent
+		}
+		block := ctx.WithBlockHeight(h).WithBlockTime(time.Unix(1700000000+h, 123456789).UTC())
+		must(k.HandleValidatorSignature(block, pub.Address(), 10, flag))
+		if st.jailed {
+			break
+		}
+	}
 }
