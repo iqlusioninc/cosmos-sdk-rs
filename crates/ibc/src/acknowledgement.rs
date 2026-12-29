@@ -5,6 +5,50 @@ use crate::IbcGo;
 use alloc::{format, string::String, vec::Vec};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 
+/// The oneof field of a decoded classic acknowledgement. Keep the
+/// distinction between a nil result, a present empty slice and no field.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Response<'a> {
+    /// No response field.
+    Empty,
+    /// Success bytes. A nil slice is encoded as JSON null.
+    Result(Option<&'a [u8]>),
+    /// Application-defined Go string, including arbitrary bytes.
+    Error(&'a [u8]),
+}
+
+impl Response<'_> {
+    /// The keeper's Success method checks only the wrapper type.
+    /// Callers apply any application-specific validation separately.
+    #[must_use]
+    pub const fn success(self) -> bool {
+        matches!(self, Self::Result(_))
+    }
+
+    /// Exact bytes from the ICS-20 module codec's `MustMarshalJSON`.
+    #[must_use]
+    pub fn marshal_json(self) -> Vec<u8> {
+        match self {
+            Self::Empty => b"{}".to_vec(),
+            Self::Result(None) => br#"{"result":null}"#.to_vec(),
+            Self::Result(Some(data)) => result(data),
+            Self::Error(message) => encode_error(message, cosmos_sdk_json::encode_string),
+        }
+    }
+
+    /// Channel commitment bytes. The v8 JSON sort pass can change
+    /// how replacement characters are written in an error message.
+    #[must_use]
+    pub fn acknowledgement(self, version: IbcGo) -> Vec<u8> {
+        match (version, self) {
+            (IbcGo::V8, Self::Error(message)) => {
+                encode_error(message, cosmos_sdk_json::encode_sorted_string)
+            }
+            _ => self.marshal_json(),
+        }
+    }
+}
+
 /// Standard ICS-20 success acknowledgement for the single byte 0x01.
 pub const SUCCESS: &[u8] = br#"{"result":"AQ=="}"#;
 
@@ -42,11 +86,12 @@ pub fn error_with_codespace(version: IbcGo, codespace: &[u8], code: u32) -> Vec<
 /// JSON escapes intact. These equivalent strings commit to different bytes.
 #[must_use]
 pub fn error_text(version: IbcGo, message: &[u8]) -> Vec<u8> {
+    Response::Error(message).acknowledgement(version)
+}
+
+fn encode_error(message: &[u8], encode: fn(&mut Vec<u8>, &[u8])) -> Vec<u8> {
     let mut json = br#"{"error":"#.to_vec();
-    match version {
-        IbcGo::V8 => cosmos_sdk_json::encode_sorted_string(&mut json, message),
-        IbcGo::V10 => cosmos_sdk_json::encode_string(&mut json, message),
-    }
+    encode(&mut json, message);
     json.push(b'}');
     json
 }
