@@ -14,6 +14,7 @@ pub mod auth;
 pub mod bank;
 pub mod distribution;
 pub mod grants;
+pub mod slashing;
 pub mod staking;
 pub mod tokenfactory;
 pub mod wasmd;

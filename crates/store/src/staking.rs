@@ -532,3 +532,20 @@ pub fn mature_entries<T>(
         completion_nanos <= now_nanos && holds <= 0
     })
 }
+
+/// Delete the validator and both indexes in keeper order. Both address
+/// fields include their length byte. Derive the power key only after
+/// removing the consensus index. The caller invokes removal hooks last.
+///
+/// # Errors
+/// Propagates the first failed deletion or power conversion.
+pub fn delete_validator<E>(
+    operator_field: &[u8],
+    consensus_field: &[u8],
+    power: impl FnOnce() -> Result<i64, E>,
+    mut delete: impl FnMut(Vec<u8>) -> Result<(), E>,
+) -> Result<(), E> {
+    delete(crate::address_key(VALIDATORS, operator_field))?;
+    delete(crate::address_key(VALIDATORS_BY_CONS_ADDR, consensus_field))?;
+    delete(power_index(power()?, operator_field))
+}

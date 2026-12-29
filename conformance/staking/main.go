@@ -13,6 +13,7 @@ import (
 	"time"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	slashing "github.com/cosmos/cosmos-sdk/x/slashing/types"
 	staking "github.com/cosmos/cosmos-sdk/x/staking/types"
 )
 
@@ -150,6 +151,10 @@ func validatorQueue() {
 	}
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "removals" {
+		removals()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "completions" {
 		completions()
 		return
@@ -300,6 +305,9 @@ func deadline(nanos int64) time.Time { return time.Unix(1720000000, nanos).UTC()
 // stores or prefixes, depending on the release.
 func (m memory) note(action string, key []byte) {
 	m.traceCompletion(action, key)
+	if m.removals != nil && (action == "set" || action == "del") {
+		*m.removals = append(*m.removals, fmt.Sprintf("%s:%x", action, key))
+	}
 	if m.commissionReads != nil && action == "get" && (bytes.Equal(key, []byte{0x51}) || bytes.HasSuffix(key, []byte("/MinCommissionRate"))) {
 		(*m.commissionReads)++
 	}
@@ -865,5 +873,64 @@ func completions() {
 			}
 		}
 		fmt.Printf("%s\t[%s]\t[%s]\n", batch, strings.Join(trace, ","), strings.Join(left, ","))
+	}
+}
+
+// SDK v0.46 panics on an invalid removal, later releases return an error.
+// Compare the cause and record exactly the keys touched by the real keeper.
+func removeStatus(m memory, v staking.Validator, op sdk.ValAddress, present bool) (status string) {
+	defer func() {
+		if cause := recover(); cause != nil {
+			status = fmt.Sprint(cause)
+		}
+	}()
+	if err := m.removeValidator(v, op, present); err != nil {
+		return err.Error()
+	}
+	return "ok"
+}
+
+func removals() {
+	for i, test := range []struct {
+		status  staking.BondStatus
+		tokens  int64
+		present bool
+	}{
+		{staking.Unbonded, 0, false},
+		{staking.Bonded, 0, true},
+		{staking.Unbonding, 0, true},
+		{staking.Unbonding, 1, true},
+		{staking.Unbonded, 1, true},
+		{staking.Unbonded, 1_000_000, true},
+		{staking.Unbonded, 0, true},
+		{staking.Unbonded, 0, true},
+	} {
+		op := queueAddress(i)
+		if i == 7 {
+			op[0] = 255
+			op[19] = 0
+		}
+		v := makeValidator(op, test.status)
+		v.Tokens = number(test.tokens)
+		v.DelegatorShares = decimal("0")
+		cons, err := v.GetConsAddr()
+		must(err)
+		var writes []string
+		m := memory{data: map[string][]byte{}, removals: &writes}
+		got := removeStatus(m, v, op, test.present)
+		if got != "ok" {
+			matched := false
+			for _, cause := range []string{"cannot call RemoveValidator on bonded or unbonding validators", "attempting to remove a validator which still contains tokens"} {
+				if strings.Contains(got, cause) {
+					got = cause
+					matched = true
+					break
+				}
+			}
+			if !matched {
+				panic(got)
+			}
+		}
+		fmt.Printf("%x\t%x\t%t\t%d\t%d\t%s\t[%s]\t%x\t%x\n", []byte(op), []byte(cons), test.present, test.status, test.tokens, got, strings.Join(writes, ","), slashing.ValidatorSigningInfoKey(cons), slashing.AddrPubkeyRelationKey(cons))
 	}
 }
