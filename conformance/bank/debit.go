@@ -27,7 +27,7 @@ func (a debitAccounts) GetAccount(context.Context, sdk.AccAddress) sdk.AccountI 
 	}}
 }
 
-func debitCase(balance, locked, amount int) (func() error, func() string) {
+func debitCase(balance, locked, amount int) (func() error, func() string, func() string) {
 	key := store.NewKVStoreKey(bank.StoreKey)
 	ctx := testutil.DefaultContext(key, store.NewTransientStoreKey("transient"))
 	a := debitAccounts{&accounts{ctx: ctx}, locked}
@@ -39,5 +39,6 @@ func debitCase(balance, locked, amount int) (func() error, func() string) {
 		ctx.KVStore(key).Set(balanceKey, []byte(fmt.Sprint(balance)))
 	}
 	return func() error { return k.SendCoins(ctx, addr(5), addr(6), coins(amount)) },
-		func() string { return k.GetBalance(ctx, addr(5), "utest").Amount.String() }
+		func() string { return k.GetBalance(ctx, addr(5), "utest").Amount.String() },
+		func() string { return k.SpendableCoin(ctx, addr(5), "utest").Amount.String() }
 }

@@ -1,5 +1,5 @@
 //! The Go bank keeper charges against spendable funds but debits the total.
-use cosmos_sdk_coins::bank::{DebitError, debit_unlocked};
+use cosmos_sdk_coins::bank::{DebitError, debit_unlocked, spendable_coin};
 use cosmos_sdk_math::Int;
 use cosmos_sdk_version::{CelestiaSdk, SdkVersion};
 
@@ -27,6 +27,12 @@ fn match_send_coins_on_locked_balances() -> Result<(), String> {
             let amount = next_int()?;
             let expected = next_int()?;
             let status = parts.next().ok_or("missing status")?;
+            let query = parts.next().ok_or("missing spendable amount")?;
+            let spendable = match spendable_coin(&balance, &locked) {
+                Ok(value) => value.to_string(),
+                Err(error) => format!("panic {error}"),
+            };
+            assert_eq!(spendable, query, "{version:?} {row}");
             assert!(parts.next().is_none());
             let (after, outcome) =
                 match debit_unlocked(version, "utest", &balance, &locked, &amount) {
