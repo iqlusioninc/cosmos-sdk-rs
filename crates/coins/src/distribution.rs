@@ -12,6 +12,7 @@ mod payout;
 mod period;
 mod reference;
 mod slash;
+mod starting;
 mod voters;
 
 pub use accrual::{AccrualError, DelegationRewards};
@@ -25,6 +26,7 @@ pub use payout::{Payment, Settlement, Split, Trigger, Withdrawal, split_commissi
 pub use period::{Period, PeriodError, requires_history};
 pub use reference::{ReferenceError, acquire_reference, release_reference};
 pub use slash::{RetainError, SlashError, SlashKeeper, record_slash, slash_event_value};
+pub use starting::StartingInfo;
 
 pub use voters::AllocationError;
 
