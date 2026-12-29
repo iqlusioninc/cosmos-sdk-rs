@@ -1,10 +1,10 @@
-celestia-v1	github.com/celestiaorg/cosmos-sdk@v1.31.2-sdk-v0.46.16	github.com/celestiaorg/ibc-go/v6@v6.3.0	-
-celestia-v4	github.com/celestiaorg/cosmos-sdk@v1.29.4-sdk-v0.50.14	github.com/cosmos/ibc-go/v8@v8.7.0	-
-celestia-v5	github.com/celestiaorg/cosmos-sdk@v1.31.0-sdk-v0.50.14	github.com/cosmos/ibc-go/v8@v8.7.0	-
-celestia-v6	github.com/celestiaorg/cosmos-sdk@v0.51.8	github.com/celestiaorg/ibc-go/v8@v8.7.2	-
-celestia-v8	github.com/celestiaorg/cosmos-sdk@v0.52.6	github.com/celestiaorg/ibc-go/v8@v8.7.2	-
-celestia-v9	github.com/celestiaorg/cosmos-sdk@v0.52.8	github.com/celestiaorg/ibc-go/v8@v8.7.2	-
-celestia-v10	github.com/celestiaorg/cosmos-sdk@v0.52.12	github.com/celestiaorg/ibc-go/v8@v8.7.2	-
-celestia-v11	github.com/celestiaorg/cosmos-sdk@v0.52.12	github.com/celestiaorg/ibc-go/v8@v8.7.2	-
-osmosis-v33	github.com/osmosis-labs/cosmos-sdk@v0.50.14-v30-osmo	github.com/cosmos/ibc-go/v8@v8.8.0	github.com/CosmWasm/wasmd@v0.54.12
-gaia-v29	github.com/cosmos/cosmos-sdk@v0.53.9	github.com/cosmos/ibc-go/v10@v10.7.0	github.com/CosmWasm/wasmd@v0.60.11
+celestia-v1	github.com/celestiaorg/cosmos-sdk@v1.31.2-sdk-v0.46.16	github.com/celestiaorg/ibc-go/v6@v6.3.0	github.com/celestiaorg/cosmos-sdk@v1.31.2-sdk-v0.46.16	-
+celestia-v4	github.com/celestiaorg/cosmos-sdk@v1.29.4-sdk-v0.50.14	github.com/cosmos/ibc-go/v8@v8.7.0	cosmossdk.io/x/evidence@v0.1.1	-
+celestia-v5	github.com/celestiaorg/cosmos-sdk@v1.31.0-sdk-v0.50.14	github.com/cosmos/ibc-go/v8@v8.7.0	cosmossdk.io/x/evidence@v0.1.1	-
+celestia-v6	github.com/celestiaorg/cosmos-sdk@v0.51.8	github.com/celestiaorg/ibc-go/v8@v8.7.2	cosmossdk.io/x/evidence@v0.1.1	-
+celestia-v8	github.com/celestiaorg/cosmos-sdk@v0.52.6	github.com/celestiaorg/ibc-go/v8@v8.7.2	cosmossdk.io/x/evidence@v0.1.1	-
+celestia-v9	github.com/celestiaorg/cosmos-sdk@v0.52.8	github.com/celestiaorg/ibc-go/v8@v8.7.2	cosmossdk.io/x/evidence@v0.1.1	-
+celestia-v10	github.com/celestiaorg/cosmos-sdk@v0.52.12	github.com/celestiaorg/ibc-go/v8@v8.7.2	github.com/celestiaorg/cosmos-sdk/x/evidence@v0.1.2-celestia	-
+celestia-v11	github.com/celestiaorg/cosmos-sdk@v0.52.12	github.com/celestiaorg/ibc-go/v8@v8.7.2	github.com/celestiaorg/cosmos-sdk/x/evidence@v0.1.2-celestia	-
+osmosis-v33	github.com/osmosis-labs/cosmos-sdk@v0.50.14-v30-osmo	github.com/cosmos/ibc-go/v8@v8.8.0	cosmossdk.io/x/evidence@v0.1.1	github.com/CosmWasm/wasmd@v0.54.12
+gaia-v29	github.com/cosmos/cosmos-sdk@v0.53.9	github.com/cosmos/ibc-go/v10@v10.7.0	cosmossdk.io/x/evidence@v0.2.0	github.com/CosmWasm/wasmd@v0.60.11

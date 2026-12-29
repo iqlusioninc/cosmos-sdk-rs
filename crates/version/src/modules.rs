@@ -1,9 +1,9 @@
-//! Module identities for IBC and contract keepers.
+//! Module identities for the evidence, IBC and contract keepers.
 
-use crate::SdkVersion;
+use crate::{CelestiaSdk, SdkVersion};
 
 /// Exact module revisions selected by a single application binary.
-/// The application owns the upgrade schedule. The three dependencies
+/// The application owns the upgrade schedule. The dependencies
 /// can change independently and never select a process-wide default.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ModuleVersions {
@@ -11,22 +11,35 @@ pub struct ModuleVersions {
     pub sdk: SdkVersion,
     /// ibc-go after Go module replacement.
     pub ibc: IbcVersion,
+    /// x/evidence, either part of the legacy SDK or its own Go module.
+    pub evidence: EvidenceVersion,
     /// wasmd in applications that install its contract keeper.
     pub wasmd: Option<WasmdVersion>,
 }
 
 impl ModuleVersions {
     /// Resolve each (module path, tag) pair independently. Use the effective
-    /// replacements from Go. Only omit wasmd when the keeper is absent.
+    /// replacements from Go. For v0.46, supply the SDK pair for evidence as
+    /// well. Only omit wasmd when the keeper is absent.
     /// A present but unrecognized module makes the entire result unknown.
     #[must_use]
     pub fn from_modules(
         sdk: (&str, &str),
         ibc: (&str, &str),
+        evidence: (&str, &str),
         wasmd: Option<(&str, &str)>,
     ) -> Option<Self> {
+        let sdk = SdkVersion::from_module(sdk.0, sdk.1)?;
+        let evidence = EvidenceVersion::from_module(evidence.0, evidence.1)?;
+        // The legacy package is compiled from the SDK itself.
+        if (sdk == SdkVersion::Celestia(CelestiaSdk::V0_46))
+            != (evidence == EvidenceVersion::EmbeddedV0_46)
+        {
+            return None;
+        }
         Some(Self {
-            sdk: SdkVersion::from_module(sdk.0, sdk.1)?,
+            sdk,
+            evidence,
             ibc: IbcVersion::from_module(ibc.0, ibc.1)?,
             wasmd: match wasmd {
                 Some((path, tag)) => Some(WasmdVersion::from_module(path, tag)?),
@@ -129,6 +142,59 @@ impl WasmdVersion {
         match self {
             Self::V0_54_12 => "v0.54.12",
             Self::V0_60_11 => "v0.60.11",
+        }
+    }
+}
+
+/// The Go module that provides x/evidence to the application.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum EvidenceVersion {
+    /// The legacy Celestia v0.46 SDK contains the evidence keeper.
+    EmbeddedV0_46,
+    /// Upstream v0.1.1, used by Osmosis and earlier Celestia binaries.
+    UpstreamV0_1_1,
+    /// Celestia's v0.1.2-celestia replacement.
+    CelestiaV0_1_2,
+    /// Upstream v0.2.0, used by Gaia.
+    UpstreamV0_2_0,
+}
+
+impl EvidenceVersion {
+    /// Known exact releases, without any implied ordering.
+    pub const SUPPORTED: &'static [Self] = &[
+        Self::EmbeddedV0_46,
+        Self::UpstreamV0_1_1,
+        Self::CelestiaV0_1_2,
+        Self::UpstreamV0_2_0,
+    ];
+
+    /// Look up the owner of the package after any Go module replacement.
+    #[must_use]
+    pub fn from_module(module: &str, tag: &str) -> Option<Self> {
+        Self::SUPPORTED
+            .iter()
+            .copied()
+            .find(|v| v.module() == module && v.tag() == tag)
+    }
+
+    /// Effective Go module path.
+    #[must_use]
+    pub const fn module(self) -> &'static str {
+        match self {
+            Self::EmbeddedV0_46 => SdkVersion::Celestia(CelestiaSdk::V0_46).module(),
+            Self::UpstreamV0_1_1 | Self::UpstreamV0_2_0 => "cosmossdk.io/x/evidence",
+            Self::CelestiaV0_1_2 => "github.com/celestiaorg/cosmos-sdk/x/evidence",
+        }
+    }
+
+    /// Exact Go module tag.
+    #[must_use]
+    pub const fn tag(self) -> &'static str {
+        match self {
+            Self::EmbeddedV0_46 => CelestiaSdk::V0_46.tag(),
+            Self::UpstreamV0_1_1 => "v0.1.1",
+            Self::CelestiaV0_1_2 => "v0.1.2-celestia",
+            Self::UpstreamV0_2_0 => "v0.2.0",
         }
     }
 }
