@@ -22,8 +22,9 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install
       - run: cargo fmt --all --check
-      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
-      - run: cargo test --locked --workspace
-      - run: cargo doc --locked --workspace --no-deps
+      - run: cargo check --locked -p cosmos-sdk-ibc --no-default-features
+      - run: cargo clippy --locked --workspace --all-features --all-targets -- -D warnings
+      - run: cargo test --locked --workspace --all-features
+      - run: cargo doc --locked --workspace --all-features --no-deps
       - run: rustup toolchain install 1.88.0 --profile minimal
-      - run: cargo +1.88.0 test --locked --workspace
+      - run: cargo +1.88.0 test --locked --workspace --all-features

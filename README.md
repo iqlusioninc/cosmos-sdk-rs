@@ -849,6 +849,15 @@ a blank name, while v10 checks the entire parsed base. For example,
 invalid hop retains its host error and the release-specific context.
 The application supplies the SDK error codes and any local bank rules.
 
+Enable the IBC crate's optional `sdk-math` feature to check all four
+packet fields in one call. `validate_transfer_packet` parses the SDK amount,
+checks the sender and receiver for blank values, then validates the trace.
+It returns the positive `Int` for the keeper to reuse. The default wire
+helpers still build without the standard library. The Go comparison covers
+84 field combinations per application. It compares the stable text of the
+nonpositive amount error and the parsed value separately because Go includes
+a process address in that message.
+
 Pass a validated decimal amount to `IbcGo::send_amount`. Ordinary sends
 keep that amount. For the unbounded spend limit, v8 reads the total bank
 balance and lets the bank enforce vesting. Version 10 reads the spendable

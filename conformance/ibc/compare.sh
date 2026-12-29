@@ -70,6 +70,7 @@ for project in celestia osmosis gaia; do
         ./vectors acknowledgements >acknowledgements.tsv &&
         ./vectors ack-codec >ack-codec.tsv &&
         ./vectors denom-check >denom-check.tsv &&
+        ./vectors transfer-check >transfer-check.tsv &&
         ./vectors heights >heights.tsv &&
         ./vectors revisions >revisions.tsv &&
         ./vectors blocks >blocks.tsv &&
@@ -84,6 +85,8 @@ for project in celestia osmosis gaia; do
         ./vectors destinations >destinations.tsv &&
         ./vectors hashes >hashes.tsv && ./vectors prefix >prefix.txt)
     cmp "$root/crates/ibc/tests/heights.tsv" "$work/heights.tsv"
+    test "$(wc -l <"$work/transfer-check.tsv")" -eq 84
+    cmp "$root/crates/ibc/tests/transfer-check-v$version.tsv" "$work/transfer-check.tsv"
     test "$(wc -l <"$work/denom-check.tsv")" -eq 73
     cmp "$root/crates/ibc/tests/denom-check-v$version.tsv" "$work/denom-check.tsv"
     test "$(wc -l <"$work/ack-codec.tsv")" -eq 12

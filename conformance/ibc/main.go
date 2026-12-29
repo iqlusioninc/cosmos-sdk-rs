@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	errorsmod "cosmossdk.io/errors"
+	sdkmath "cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	transfer "github.com/cosmos/ibc-go/v8/modules/apps/transfer/types"
@@ -142,6 +143,10 @@ func revisionRows() {
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "transfer-check" {
+		transferCheckRows()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "denom-check" {
 		denomCheckRows()
 		return
@@ -574,4 +579,44 @@ func denomCheckRows() {
 		space, code, _ := errorsmod.ABCIInfo(err, false)
 		fmt.Printf("%x\t%s\t%d\t%x\n", raw, space, code, err.Error())
 	}
+}
+
+// A nonpositive amount uses %d on a struct containing a pointer. Compare the
+// stable message and the actual parsed number separately.
+func transferCheckRows() {
+	row := func(amount, sender, receiver, denom string) {
+		data := transfer.FungibleTokenPacketData{Denom: denom, Amount: amount, Sender: sender, Receiver: receiver}
+		err := data.ValidateBasic()
+		n, ok := sdkmath.NewIntFromString(amount)
+		parsed := "-"
+		if ok {
+			parsed = n.String()
+		}
+		fmt.Printf("%x\t%x\t%x\t%x\t%s\t", amount, sender, receiver, denom, parsed)
+		if err == nil {
+			fmt.Println("ok\t0\t-")
+			return
+		}
+		space, code, _ := errorsmod.ABCIInfo(err, false)
+		text := err.Error()
+		if before, after, found := strings.Cut(text, "amount must be strictly positive: got "); found && before == "" {
+			if !ok || n.IsPositive() || !strings.HasSuffix(after, ": invalid token amount") {
+				panic(text)
+			}
+			text = "amount must be strictly positive: invalid token amount"
+		}
+		fmt.Printf("%s\t%d\t%x\n", space, code, text)
+	}
+	amounts := []string{"", " ", " 1", "1 ", "0", "-0", "+0", "1", "-2", "+2", "0x10", "010", "080", "0o10", "0b101", "0x_f0", "1_000", "_1", "1_", "00_7", "0b2", "1.5", "2e9", "１２", strings.Repeat("0", 200) + "1", "0x" + strings.Repeat("f", 64), "-0x" + strings.Repeat("f", 64), "0x1" + strings.Repeat("0", 64), strings.Repeat("9", 79)}
+	for _, a := range amounts {
+		row(a, "sender", "receiver", "base")
+		row(a, "", "", "")
+	}
+	for _, a := range []string{"", " ", "\t", "\u00a0", "\u2003", "\u200b", "a", strings.Repeat("a", 2049)} {
+		row("1", a, "r", "base")
+		row("1", "s", a, "base")
+		row("1", a, a, "p/channel-9/foo")
+	}
+	row("1", "s", "r", "transfer/channel-7/base/")
+	row("1", "s", "r", "transfer/channel-7/transfer/channel-8")
 }
