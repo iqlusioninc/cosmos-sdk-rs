@@ -72,6 +72,11 @@ to accept a packet before any balances change.
 
 ## ICS-02 heights
 
+The packet event test copies the pinned channel keeper's events.go into
+the generated workspace and invokes its five packet emitters. Each one
+emits a packet event and a module event. Both ordering modes are covered.
+Values are hex encoded to preserve non-UTF-8 data and attribute order.
+
 Each build compares the client keeper's format test, parser, error text and
 formatter on 30 client IDs. The localhost sentinel has no numeric suffix.
 A decimal suffix may pass the format test and still overflow. Transfer

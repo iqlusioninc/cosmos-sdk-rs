@@ -755,6 +755,19 @@ proof heights.
 
 ## Classic IBC
 
+The client ID format check is separate from parsing. `client::parse_identifier`
+accepts the localhost sentinel and checks that the sequence fits in a u64.
+Keep the original ID for store keys, including any leading zeroes.
+`revision::parse_chain_id` returns zero for unversioned chains and an
+error for overflow. `IbcGo::set_revision_number` preserves the signed
+64-bit conversion in v8 and the unsigned conversion in v10.
+
+`IbcGo::packet_attributes` emits the five classic packet operations in
+keeper order. v8 includes the raw data and acknowledgement in addition
+to their hex encodings. `events::Value::Raw` keeps those bytes intact.
+Emit the module event next and apply Wasm reply sorting only when
+delivering to a contract.
+
 `IbcGo::validate_clients` checks ICS-02 parameter updates. Only v10
 limits the list to 200 entries, before checking the wildcard or individual
 names. Use `cosmos_sdk_ibc::client::is_allowed_client` to query the stored
