@@ -1226,6 +1226,12 @@ response, including custom events. [Keeper fixtures](conformance/wasmd/events)
 cover output order, error text, UTF-8 byte counts, and the separate reply
 and emission charges.
 
+After charging the original attributes, call
+`cosmos_sdk_wasmd::events::emit_response` with a sink for SDK events.
+A private manager can discard its output while retaining validation.
+Both keepers emit the module event first and validate the custom events
+as one group. If the group is invalid, none of its events are emitted.
+
 `cosmos_sdk_wasmd::ModuleCache` keeps a fixed number of compiled modules
 per host. Retain each returned handle until the VM exits. A miss evicts
 the least recently used idle module before compilation. If all entries

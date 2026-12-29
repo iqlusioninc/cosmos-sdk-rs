@@ -85,3 +85,68 @@ fn event_and_reply_gas_match_the_go_registers() -> Result<(), String> {
     assert_eq!(count, 44);
     Ok(())
 }
+
+#[test]
+fn response_order_and_failures_match_both_keepers() {
+    let good = (" k ", " value ");
+    let bad = (" _reserved ", " value ");
+    let first = (" swap ", &[good, good][..]);
+    let short = (" é ", &[bad][..]);
+    let invalid = ("bank", &[bad][..]);
+    let attrs = [&[][..], &[good, good], &[bad], &[("", " empty ")]];
+    let groups = [
+        &[][..],
+        &[first],
+        &[first, ("猫", &[])],
+        &[first, short],
+        &[first, invalid],
+        &[invalid, short],
+    ];
+    let mut rows = include_str!("fixtures/responses.tsv").lines();
+    for (i, fields) in attrs.iter().enumerate() {
+        for (j, group) in groups.iter().enumerate() {
+            let mut sent = Vec::new();
+            let result = cosmos_sdk_wasmd::events::emit_response(
+                "sender",
+                fields.iter().copied(),
+                group
+                    .iter()
+                    .map(|&(kind, fields)| (kind, fields.iter().copied())),
+                |err| err.to_string(),
+                |kind, normalized| {
+                    let mut expected = vec![("_contract_address", "sender")];
+                    if kind != "wasm-猫" {
+                        expected.extend([("k", "value"); 2]);
+                    }
+                    assert_eq!(normalized.collect::<Vec<_>>(), expected);
+                    sent.push(kind.to_owned());
+                    Ok(())
+                },
+            );
+            let reason = hex::encode(result.err().unwrap_or_default());
+            let row = format!("{i}\t{j}\t{}\tx{reason}", sent.join(","));
+            assert_eq!(rows.next(), Some(row.as_str()));
+        }
+    }
+    assert_eq!(rows.next(), None);
+}
+
+#[test]
+fn response_sink_failures_stop_the_batch() {
+    let mut seen = Vec::new();
+    let result = cosmos_sdk_wasmd::events::emit_response(
+        "sender",
+        [("k", "v")],
+        [("one", []), ("two", [])],
+        |_| "invalid event",
+        |kind, _| {
+            seen.push(kind.to_owned());
+            if kind == "wasm-one" {
+                return Err("event limit");
+            }
+            Ok(())
+        },
+    );
+    assert_eq!(result, Err("event limit"));
+    assert_eq!(seen, ["wasm", "wasm-one"]);
+}
