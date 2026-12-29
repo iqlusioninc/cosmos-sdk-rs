@@ -13,7 +13,12 @@ GOWORK=off go run -mod=readonly "$shared/conformance/time/main.go" > time.tsv
 diff -u "$shared/crates/types/tests/fixtures/time.tsv" time.tsv
 ```
 
-The tab-separated rows have five forms.
+The tab-separated rows have seven forms.
+
+- `add` checks normalization of fractional nanoseconds, including negative
+  values, before and after addition of a signed nanosecond duration.
+- `sub` gives the durations from the Unix epoch and back. Both ends of
+  the signed duration range have saturation cases.
 
 - `timestamp` checks the calendar and nanosecond bounds, the first
   validation error and the round trip through Go time for valid pairs.

@@ -2,7 +2,8 @@
 
 use cosmos_sdk_types::time::{
     duration_from_proto, duration_to_proto, format_json_duration, format_json_timestamp,
-    go_duration_string, parse_duration, validate_timestamp,
+    go_duration_string, parse_duration, saturating_sub, split_unix_nanos, unix_nanos,
+    validate_timestamp,
 };
 
 fn json(value: Option<String>) -> String {
@@ -11,10 +12,34 @@ fn json(value: Option<String>) -> String {
 
 #[test]
 fn cosmos_protobuf_time_and_json() -> Result<(), Box<dyn std::error::Error>> {
-    let mut totals = [0; 5];
+    let mut totals = [0; 7];
     for line in include_str!("fixtures/time.tsv").lines() {
         let row: Vec<_> = line.split('\t').collect();
         match row.as_slice() {
+            ["add", seconds, nanos, duration, out_s, out_n] => {
+                let start = unix_nanos(seconds.parse()?, nanos.parse()?);
+                let total = start + i128::from(duration.parse::<i64>()?);
+                assert_eq!(
+                    split_unix_nanos(total),
+                    (out_s.parse()?, out_n.parse()?),
+                    "{line}"
+                );
+                totals[5] += 1;
+            }
+            ["sub", seconds, nanos, forward, reverse] => {
+                let time = (seconds.parse()?, nanos.parse()?);
+                assert_eq!(
+                    saturating_sub(time, (0, 0)),
+                    forward.parse::<i64>()?,
+                    "{line}"
+                );
+                assert_eq!(
+                    saturating_sub((0, 0), time),
+                    reverse.parse::<i64>()?,
+                    "{line}"
+                );
+                totals[6] += 1;
+            }
             ["timestamp", seconds, nanos, want] => {
                 match validate_timestamp(seconds.parse()?, nanos.parse()?) {
                     Ok(()) => assert_eq!(*want, "ok", "{line}"),
@@ -56,7 +81,7 @@ fn cosmos_protobuf_time_and_json() -> Result<(), Box<dyn std::error::Error>> {
             _ => return Err(line.into()),
         }
     }
-    assert_eq!(totals, [18, 22, 16, 21, 17]);
+    assert_eq!(totals, [18, 22, 16, 21, 17, 48, 20]);
     Ok(())
 }
 
@@ -78,4 +103,18 @@ fn duration_round_trips_across_units() {
             }
         }
     }
+}
+
+#[test]
+fn split_retains_seconds_outside_the_storage_range() {
+    let extra = unix_nanos(i64::MAX, 1_000_000_001);
+    assert_eq!(split_unix_nanos(extra), (i128::from(i64::MAX) + 1, 1));
+    let before = unix_nanos(i64::MIN, -1);
+    assert_eq!(
+        split_unix_nanos(before),
+        (i128::from(i64::MIN) - 1, 999_999_999)
+    );
+    assert_eq!(saturating_sub((6, 0), (5, 999_999_999)), 1);
+    assert_eq!(saturating_sub((i64::MAX, 0), (i64::MIN, 0)), i64::MAX);
+    assert_eq!(saturating_sub((i64::MIN, 0), (i64::MAX, 0)), i64::MIN);
 }

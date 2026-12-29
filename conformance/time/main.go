@@ -13,6 +13,7 @@ import (
 )
 
 func main() {
+	arithmeticCases()
 	timestampCases()
 	conversionCases()
 	m := &jsonpb.Marshaler{}
@@ -134,5 +135,27 @@ func timestampCases() {
 			}
 		}
 		fmt.Printf("timestamp\t%d\t%d\t%s\n", point.s, point.n, outcome)
+	}
+}
+
+// Check arithmetic separately from wire validation. Go time.Unix accepts
+// out-of-range fractional parts and time.Time.Sub saturates to a Duration.
+func arithmeticCases() {
+	for _, p := range []struct{ seconds, nanos int64 }{
+		{-62135596800, 0}, {-2, -1000000001}, {-1, 999999999}, {0, -1},
+		{0, 0}, {0, 1000000001}, {1750000000, 123456789}, {253402300799, 999999999},
+	} {
+		base := time.Unix(p.seconds, p.nanos).UTC()
+		for _, d := range []time.Duration{-1 << 63, -1, 0, 1, time.Second + 1, 1<<63 - 1} {
+			at := base.Add(d)
+			fmt.Printf("add\t%d\t%d\t%d\t%d\t%d\n", p.seconds, p.nanos, d, at.Unix(), at.Nanosecond())
+		}
+	}
+	for _, s := range []int64{-62135596800, -9223372037, 0, 9223372036, 253402300799} {
+		for _, ns := range []int64{0, 145224192, 854775807, 999999999} {
+			t := time.Unix(s, ns)
+			epoch := time.Unix(0, 0)
+			fmt.Printf("sub\t%d\t%d\t%d\t%d\n", s, ns, t.Sub(epoch).Nanoseconds(), epoch.Sub(t).Nanoseconds())
+		}
 	}
 }

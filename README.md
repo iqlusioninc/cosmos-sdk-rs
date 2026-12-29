@@ -583,7 +583,11 @@ queue maturity compares parsed instants and checks height independently.
 For events,
 `format_rfc3339_nano` omits trailing fractional zeros. `unix_nanos`
 compares instants in the full signed seconds range, including times
-before 1970.
+before 1970. Use `split_unix_nanos` after applying a duration. Its signed
+seconds remain wide until the caller converts to a storage type. The
+nanosecond field is always nonnegative. For elapsed time in Go's
+`time.Duration` range, `saturating_sub(a, b)` returns the signed difference
+and saturates at either limit.
 
 For protobuf JSON, `format_json_timestamp` and `format_json_duration`
 return unquoted strings with zero, three, six or nine fractional digits.
