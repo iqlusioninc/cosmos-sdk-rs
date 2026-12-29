@@ -6,6 +6,7 @@
 
 mod accrual;
 mod commission;
+mod increase;
 mod lookup;
 mod payout;
 mod period;
@@ -13,6 +14,7 @@ mod reference;
 
 pub use accrual::{AccrualError, DelegationRewards};
 pub use commission::{Commission, CommissionStep, validator_commission};
+pub use increase::{CommunityTransfer, PeriodIncrease, RewardBalance, period_increase};
 pub use lookup::{WithdrawalError, WithdrawalSource, withdrawal_source};
 pub use payout::{Payment, Settlement, Split, Trigger, Withdrawal, split_commission, withdrawal};
 pub use period::{Period, PeriodError, requires_history};

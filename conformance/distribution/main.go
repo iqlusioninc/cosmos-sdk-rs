@@ -18,10 +18,11 @@ type accounts struct{ distr.AccountKeeper }
 func (accounts) GetModuleAddress(string) sdk.AccAddress { return make([]byte, 20) }
 
 type trace struct {
-	data    map[string][]byte
-	writes  []string
-	reads   []string
-	periods []string
+	data              map[string][]byte
+	writes            []string
+	reads             []string
+	periods           []string
+	pool, outstanding string
 }
 
 func (t *trace) get(key []byte) []byte {
@@ -98,6 +99,19 @@ func acquire(refs uint32) {
 	fmt.Printf("%d\t%d\t%s\n", refs, next, strings.Join(t.writes, ","))
 }
 
+// An empty validator diverts current rewards to the fee pool. Keep a
+// non-zero initial balance on each side to distinguish addition from set.
+func runEmptyValidators() {
+	for _, rewards := range []string{"", "0.000000000000000001", "1.875", "9.875"} {
+		t := &trace{data: make(map[string][]byte)}
+		change := prepare(t, example{rewards: rewards, prior: "2.25", tokens: 0, period: 9, refs: 2})
+		t.writes = nil
+		ratio, next, err := change()
+		check(err)
+		fmt.Printf("%s\t%s\t%s\t%s\t%d\t%s\n", rewards, t.pool, t.outstanding, ratio, next, strings.Join(t.writes, ","))
+	}
+}
+
 func main() {
 	// An absent historical key differs from an encoded zero record.
 	run(example{rewards: "1", prior: "0", tokens: 1, period: 9, refs: 0})
@@ -133,6 +147,7 @@ func main() {
 		fmt.Printf("%t\t%s\t%d\t%s\n", present, code.Codespace(), code.ABCICode(), strings.Join(t.reads, ","))
 	}
 	runAccruals()
+	runEmptyValidators()
 }
 
 // A validator with one token and one delegator makes the period

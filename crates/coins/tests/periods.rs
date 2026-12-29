@@ -1,10 +1,11 @@
 //! The Go keepers recorded these writes with conformance/distribution.
 //! A zero reference count in the input means the historical key is absent.
+use cosmos_sdk_coins::DecCoin;
 use cosmos_sdk_coins::distribution::{
     Period, PeriodError, ReferenceError, acquire_reference, release_reference, requires_history,
 };
-use cosmos_sdk_coins::{DecCoin, quo_truncate};
-use cosmos_sdk_math::LegacyDec;
+use cosmos_sdk_coins::distribution::{PeriodIncrease, RewardBalance, period_increase};
+use cosmos_sdk_math::{Int, LegacyDec};
 use cosmos_sdk_version::{CelestiaSdk, SdkVersion};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
@@ -28,7 +29,12 @@ fn compare(sdk: SdkVersion, row: &[&str]) -> Result<()> {
     let outcome = if refs == 0 && requires_history(sdk) {
         "missing"
     } else {
-        let increase = quo_truncate(&coins(row[1])?, &LegacyDec::new(row[2].parse()?))?;
+        let rewards = coins(row[1])?;
+        let PeriodIncrease::PerToken(increase) =
+            period_increase(&Int::from_i64(row[2].parse()?), &rewards)?
+        else {
+            return Err("expected a per-token increase".into());
+        };
         let result = period.close(&coins(row[0])?, &increase, |old| {
             assert_eq!(old, number.wrapping_sub(1));
             let updated = release_reference(refs)?;
@@ -123,4 +129,76 @@ fn release_deletes_only_the_last_reference() {
         ReferenceError::Underflow.to_string(),
         "cannot set negative reference count"
     );
+}
+
+#[test]
+fn go_periods_with_no_validator_tokens() -> Result<()> {
+    let mut cases = 0;
+    for line in include_str!("fixtures/empty-validator.tsv").lines() {
+        let row: Vec<_> = line.split('\t').collect();
+        assert_eq!(row.len(), 6);
+        let current = if row[0].is_empty() {
+            Vec::new()
+        } else {
+            coins(row[0])?
+        };
+        let PeriodIncrease::CommunityPool(transfer) = period_increase(&Int::zero(), &current)?
+        else {
+            return Err("expected a community pool transfer".into());
+        };
+        let next = transfer
+            .balances(&coins("1.125")?, &coins("9.875")?)?
+            .ok_or("negative outstanding")?;
+        let display = |xs: &[DecCoin]| {
+            xs.iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join(",")
+        };
+        let mut transfer_writes = Vec::new();
+        for balance in next {
+            match balance {
+                RewardBalance::CommunityPool(pool) => {
+                    assert_eq!(display(&pool), row[1]);
+                    transfer_writes.push("set00");
+                }
+                RewardBalance::Outstanding(left) => {
+                    assert_eq!(display(&left), row[2]);
+                    transfer_writes.push("set02");
+                }
+            }
+        }
+        for &sdk in SdkVersion::SUPPORTED {
+            let period = Period::new(sdk, 9);
+            let mut writes = transfer_writes.clone();
+            let history = period
+                .close(&coins("2.25")?, &[], |old| {
+                    assert_eq!(old, 8);
+                    writes.push("set05");
+                    Ok::<_, ()>(())
+                })
+                .map_err(|_| "closing empty validator period")?;
+            writes.extend(["set05", "set06"]);
+            assert_eq!(history, coins(row[3])?);
+            assert_eq!(period.next(), row[4].parse::<u64>()?);
+            assert_eq!(writes.join(","), row[5]);
+            cases += 1;
+        }
+    }
+    assert_eq!(cases, 4 * SdkVersion::SUPPORTED.len());
+    Ok(())
+}
+
+#[test]
+fn empty_period_transfer_rejects_a_negative_balance() -> Result<()> {
+    let current = coins("1")?;
+    let PeriodIncrease::CommunityPool(transfer) = period_increase(&Int::zero(), &current)? else {
+        return Err("expected a community pool transfer".into());
+    };
+    assert!(
+        transfer
+            .balances(&[], &coins("0.999999999999999999")?)?
+            .is_none()
+    );
+    Ok(())
 }
