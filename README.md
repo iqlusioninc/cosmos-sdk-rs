@@ -1070,7 +1070,15 @@ v8 sorts decoded JSON keys. v10 uses the protobuf field order.
 such as Osmosis's callback hook that rewrites a packet on v8. All paths
 omit empty fields. The input is borrowed and can contain raw Go bytes.
 
-The [packet-forward comparison](conformance/forward) checks both middleware
+Packet forwarding can change independently of ibc-go. Resolve
+`PacketForwardVersion::from_module` from the effective path and tag,
+then select `cosmos_sdk_ibc::forward::MemoRules::for_release`. The
+upstream v8.2.0 and v10.6.0 keepers remarshal the next field. The
+v8.2.1-celestia replacement keeps the original bytes or the unquoted
+string and checks numeric timeout bounds before conversion. Applications
+own the activation height and metadata validation.
+
+The [packet-forward comparison](conformance/forward) checks all three middleware
 versions. The shared forward module derives the intermediate receiver, builds
 the refund key and handles the timeout and retry defaults. Its `marshal_next`
 helper preserves the order of object keys, compacts embedded documents and

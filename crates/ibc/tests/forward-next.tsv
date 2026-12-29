@@ -2,10 +2,10 @@
 22205c6e207b5c22785c223a205c223c3e265c227d2022	7b2278223a225c75303033635c75303033655c7530303236227d
 22312e353022	312e3530
 225c226120625c2222	2261206222
-226e6f74206a736f6e22	-
-2222	-
-227b7d7b7d22	-
-6e756c6c	-
+226e6f74206a736f6e22	err:json: error calling MarshalJSON for type *types.JSONObject: invalid character 'o' in literal null (expecting 'u')
+2222	err:json: error calling MarshalJSON for type *types.JSONObject: unexpected end of JSON input
+227b7d7b7d22	err:json: error calling MarshalJSON for type *types.JSONObject: invalid character '{' after top-level value
+6e756c6c	err:json: error calling MarshalJSON for type *types.JSONObject: unexpected end of JSON input
 66616c7365	66616c7365
 74727565	74727565
 312e3530	312e3530

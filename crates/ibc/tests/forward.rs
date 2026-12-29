@@ -65,8 +65,8 @@ fn next_value_matches_both_packet_forward_versions() -> Result<(), Box<dyn std::
         memo.extend_from_slice(&wire);
         let value = parse(&memo)?;
         let result = marshal_next(&value, &memo);
-        if expected == "-" {
-            assert!(result.is_err(), "case {index}");
+        if let Some(error) = expected.strip_prefix("err:") {
+            assert_eq!(result, Err(error.to_owned()), "case {index}");
         } else {
             assert_eq!(hex::encode(result?), expected, "case {index}");
         }

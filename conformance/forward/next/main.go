@@ -34,7 +34,7 @@ func main() {
 		}
 		wire, err := json.Marshal(&value)
 		if err != nil {
-			fmt.Printf("%x\t-\n", raw)
+			fmt.Printf("%x\terr:%s\n", raw, err)
 		} else {
 			fmt.Printf("%x\t%x\n", raw, wire)
 		}
