@@ -160,3 +160,52 @@ func validatorSelection() {
 		fmt.Println(strings.Join(fields, "\t"))
 	}
 }
+
+// Isolate the power-index decision in ApplyAndReturnValidatorSetUpdates.
+// With no previous power, a nonzero selection always emits one update.
+// A bank transfer distinguishes a new bond from a retained validator.
+func rankedOperators() {
+	for phase := staking.BondStatus(0); phase <= staking.Bonded; phase++ {
+		for _, jailed := range []bool{false, true} {
+			for _, tokens := range []int64{999999, 1000000, 2000001} {
+				result := rankedOperator(phase, jailed, tokens)
+				fmt.Printf("%d\t%t\t%d\t%s\n", phase, jailed, tokens, result)
+			}
+		}
+	}
+}
+
+func rankedOperator(phase staking.BondStatus, jailed bool, tokens int64) (out string) {
+	trace := &powerTrace{total: "-"}
+	k, ctx := measuredKeeper(trace, nil, nil)
+	op := sdk.ValAddress(bytes.Repeat([]byte{1}, 20))
+	v := makeValidator(op, phase)
+	v.Tokens = number(tokens)
+	seedPower(k, ctx, v, op, -1)
+	if jailed {
+		// Keep the rank entry to exercise the keeper's consistency check.
+		v.Jailed = true
+		k.SetValidator(ctx, v)
+	}
+	trace.active = true
+	defer func() {
+		if r := recover(); r != nil {
+			out = fmt.Sprintf("panic:%v", r)
+		}
+	}()
+	updates, err := k.ApplyAndReturnValidatorSetUpdates(ctx)
+	if err != nil {
+		return "error:" + err.Error()
+	}
+	if len(updates) == 0 {
+		return "stop"
+	}
+	if len(updates) != 1 {
+		panic("unexpected validator count")
+	}
+	action := "retain"
+	if trace.movement != "" {
+		action = "bond"
+	}
+	return fmt.Sprintf("%s:%d", action, updates[0].Power)
+}

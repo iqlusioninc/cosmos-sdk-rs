@@ -1,8 +1,8 @@
 //! Validator selection compared with the SDK staking end blocker.
 
 use cosmos_sdk_coins::staking::{
-    BONDED_POOL, LastPower, NOT_BONDED_POOL, PoolTransfer, PowerDelta, PowerReduction,
-    PowerUpdates, ValidatorSelection,
+    BONDED_POOL, BondStatus, LastPower, NOT_BONDED_POOL, PoolTransfer, PowerDelta, PowerReduction,
+    PowerUpdates, RankDecision, ValidatorSelection,
 };
 use cosmos_sdk_math::Int;
 use cosmos_sdk_store::{length_prefixed, staking::power_index};
@@ -165,20 +165,24 @@ fn selection(sdk: SdkVersion, line: &str) -> Result<()> {
         let tokens = Int::parse(current)?;
         let power = PowerReduction::default().potential(&tokens)?;
         balances_by_operator.insert(op.clone(), tokens);
-        ranks.insert(
-            power_index(power, &length_prefixed(&op)?),
-            (op, power, n == 0),
-        );
+        ranks.insert(power_index(power, &length_prefixed(&op)?), (op, n == 0));
     }
     let mut set = ValidatorSelection::new(last);
     let mut changes = Vec::new();
     let mut evicted = Vec::new();
     let mut emitted = Vec::new();
-    for (op, power, joining) in ranks.into_values().rev().take(max.parse()?) {
-        if power == 0 {
-            break;
-        }
-        let bond = joining.then_some(&balances_by_operator[&op]);
+    for (op, joining) in ranks.into_values().rev().take(max.parse()?) {
+        let status = if joining {
+            BondStatus::Unbonded
+        } else {
+            BondStatus::Bonded
+        };
+        let tokens = &balances_by_operator[&op];
+        let (power, bond) = match PowerReduction::default().ranked(sdk, tokens, status, false)? {
+            RankDecision::Stop => break,
+            RankDecision::Bond(power) => (power, Some(tokens)),
+            RankDecision::Retain(power) => (power, None),
+        };
         if let Some(encoded) = set.select(&op, power, bond)? {
             changes.push(format!("{}:{}", op[0], encode(&encoded)?));
             emitted.push(power.to_string());
