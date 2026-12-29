@@ -100,6 +100,30 @@ impl ExchangeRate<'_> {
             .checked_quo(self.shares)
     }
 
+    /// Whether `Keeper.Unbond` must jail the operator for falling below
+    /// the minimum self-delegation. Supply the remaining delegation shares
+    /// and the validator's exchange rate *before* those shares are removed.
+    ///
+    /// Go rounds the decimal result first and then drops fractional tokens.
+    /// Both addresses are decoded SDK address bytes.
+    ///
+    /// # Errors
+    ///
+    /// Returns the token conversion error for an active operator's own stake.
+    pub fn should_jail_after_unbond(
+        self,
+        delegator: &[u8],
+        operator: &[u8],
+        jailed: bool,
+        remaining: &LegacyDec,
+        minimum: &Int,
+    ) -> Result<bool> {
+        if jailed || delegator != operator {
+            return Ok(false);
+        }
+        Ok(self.tokens_from_shares(remaining)?.truncate_int() < *minimum)
+    }
+
     /// Stake recorded at the start of a delegation reward period. This
     /// division truncates even when rounding would increase the value.
     ///

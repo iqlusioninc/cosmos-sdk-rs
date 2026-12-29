@@ -12,6 +12,8 @@ for project in "${sdk_projects[@]}"; do
     (
         cd "$work"
         go build -p 3 -mod=readonly -o vectors main.go keeper.go
+        ./vectors self-delegation >self-delegation.tsv
+        test "$(wc -l <self-delegation.tsv)" -eq 28
         ./vectors pools >pools.tsv
         test "$(wc -l <pools.tsv)" -eq 32
         ./vectors prerequisites >prerequisites.tsv
@@ -43,7 +45,7 @@ for project in "${sdk_projects[@]}"; do
         test "$(wc -l <unbond.tsv)" -eq 8
         test "$(wc -l <accounts.tsv)" -eq 80
     )
-    echo "$version produced 18 queue bounds, 32 pool decisions, 4 delegation traces, 9 prerequisite cases, 4 record traces, 6 redelegation cases, 48 time parses, 50 authorization cases, 30 validator queue cases, 70 share issues, 80 redemptions, 8 unbonding traces, 18 cancellations, 9 history traces and 126 power conversions"
+    echo "$version produced 28 self-delegation cases, 18 queue bounds, 32 pool decisions, 4 delegation traces, 9 prerequisite cases, 4 record traces, 6 redelegation cases, 48 time parses, 50 authorization cases, 30 validator queue cases, 70 share issues, 80 redemptions, 8 unbonding traces, 18 cancellations, 9 history traces and 126 power conversions"
 done
 for project in "${sdk_projects[@]}"; do
     if [[ $project != legacy && $project != gaia ]]; then
@@ -61,6 +63,7 @@ for project in "${sdk_projects[@]}"; do
     cmp "$out/$project/validator-queue.tsv" "$out/osmosis/validator-queue.tsv"
     cmp "$out/$project/cancel.tsv" "$out/osmosis/cancel.tsv"
     cmp "$out/$project/records.tsv" "$out/osmosis/records.tsv"
+    cmp "$out/$project/self-delegation.tsv" "$out/osmosis/self-delegation.tsv"
     cmp "$out/$project/pools.tsv" "$out/osmosis/pools.tsv"
     cmp "$out/$project/power.tsv" "$out/osmosis/power.tsv"
     cmp "$out/$project/issuance.tsv" "$out/osmosis/issuance.tsv"
@@ -88,3 +91,4 @@ cmp "$out/osmosis/delegations.tsv" crates/store/tests/fixtures/delegations.tsv
 cmp "$out/legacy/delegations.tsv" crates/store/tests/fixtures/delegations-legacy.tsv
 cmp "$out/osmosis/pools.tsv" crates/coins/tests/fixtures/delegation-pools.tsv
 cmp "$out/osmosis/queue-bounds.tsv" crates/store/tests/fixtures/queue-bounds.tsv
+cmp "$out/osmosis/self-delegation.tsv" crates/coins/tests/fixtures/self-delegation.tsv

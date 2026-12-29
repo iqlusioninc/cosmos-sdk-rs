@@ -149,6 +149,10 @@ func validatorQueue() {
 	}
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "self-delegation" {
+		selfDelegation()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "queue-bounds" {
 		queueBounds()
 		return
@@ -680,6 +684,37 @@ func queueBounds() {
 		}
 		for index, name := range []string{"unbonding", "redelegation", "validator"} {
 			fmt.Printf("%s\t%s\t%d\t%s\n", name, sdk.FormatTimeBytes(instant), h, ranges[index])
+		}
+	}
+}
+
+// Run Unbond with one share removed and inspect the updated validator.
+// The final two fractions differ by a single atom at decimal precision.
+func selfDelegation() {
+	for _, q := range []struct {
+		tokens            int64
+		supply, remaining string
+		minimum           int64
+	}{
+		{10, "10", "0", 1}, {10, "10", "1", 1}, {10, "10", "2", 3},
+		{7, "10", "4.2", 3}, {7, "10", "4.3", 3},
+		{2, "6", "2.999999999999999998", 1}, {2, "6", "2.999999999999999999", 1},
+	} {
+		for _, self := range []bool{false, true} {
+			for _, jailed := range []bool{false, true} {
+				op := val
+				if self {
+					op = operator
+				}
+				v := makeValidator(op, staking.Bonded)
+				v.Tokens = number(q.tokens)
+				v.DelegatorShares = decimal(q.supply)
+				v.MinSelfDelegation = number(q.minimum)
+				v.Jailed = jailed
+				d := staking.Delegation{DelegatorAddress: owner.String(), ValidatorAddress: op.String(), Shares: decimal(q.remaining).Add(decimal("1"))}
+				after := unbondOne(op, v, d)
+				fmt.Printf("%d\t%s\t%s\t%d\t%t\t%t\t%t\n", q.tokens, q.supply, q.remaining, q.minimum, self, jailed, after)
+			}
 		}
 	}
 }

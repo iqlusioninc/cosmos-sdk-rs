@@ -267,6 +267,12 @@ requested amount, preserving earlier slashes. The caller delegates those
 tokens back before applying the change. The Go comparison runs 18 cases
 through each SDK's staking message server.
 
+`ExchangeRate::should_jail_after_unbond` checks the operator's remaining
+shares at the validator's original exchange rate. It rounds to SDK decimal
+precision before truncating to whole tokens. Equality with the minimum
+keeps the validator active. The comparison calls `Keeper.Unbond` in all
+ten releases and reads back each validator, covering 28 cases per release.
+
 The shared `ExchangeRate::add_tokens_from_delegation` method prices a deposit
 before updating either validator balance. A validator with no shares issues
 one share per token. Existing shares with zero backing produce the SDK's

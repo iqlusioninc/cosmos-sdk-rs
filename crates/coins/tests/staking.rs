@@ -59,3 +59,52 @@ fn retains_intermediate_overflow_and_empty_supply_errors() {
         Err(MathError::DivideByZero)
     );
 }
+
+// Run the keeper's jail decision after the delegation changed but before
+// the validator's tokens and total supply of shares changed.
+#[test]
+fn self_delegation_matches_go_unbond() -> std::result::Result<(), Box<dyn std::error::Error>> {
+    let rows = include_str!("fixtures/self-delegation.tsv");
+    assert_eq!(rows.lines().count(), 28);
+    for row in rows.lines() {
+        let fields = row.split('\t').collect::<Vec<_>>();
+        let [tokens, supply, remaining, minimum, same, jailed, after] = fields.as_slice() else {
+            return Err(format!("bad self-delegation row {row}").into());
+        };
+        let rate = ExchangeRate {
+            tokens: &Int::unmarshal(tokens.as_bytes())?,
+            shares: &LegacyDec::from_str_go(supply)?,
+        };
+        let owner = [0; 20];
+        let op = if same.parse()? { owner } else { [1; 20] };
+        let jailed = jailed.parse()?;
+        let jail = rate.should_jail_after_unbond(
+            &owner,
+            &op,
+            jailed,
+            &LegacyDec::from_str_go(remaining)?,
+            &Int::unmarshal(minimum.as_bytes())?,
+        )?;
+        assert_eq!(jail, after.parse::<bool>()? && !jailed, "{row}");
+    }
+    Ok(())
+}
+
+// Already jailed validators and unrelated delegators skip the exchange
+// calculation, including when the total share supply is zero.
+#[test]
+fn self_delegation_short_circuits_before_division() -> Result<()> {
+    let rate = ExchangeRate {
+        tokens: &Int::one(),
+        shares: &LegacyDec::zero(),
+    };
+    let stake = LegacyDec::one();
+    let minimum = Int::one();
+    assert!(!rate.should_jail_after_unbond(&[0], &[1], false, &stake, &minimum)?);
+    assert!(!rate.should_jail_after_unbond(&[0], &[0], true, &stake, &minimum)?);
+    assert_eq!(
+        rate.should_jail_after_unbond(&[0], &[0], false, &stake, &minimum),
+        Err(MathError::DivideByZero)
+    );
+    Ok(())
+}
