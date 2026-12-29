@@ -18,6 +18,51 @@ use cosmos_sdk_math::{Int, LegacyDec, Result};
 /// Gas charged for each bank or staking authorization list entry visited.
 pub const LIST_GAS_PER_ITERATION: u64 = 10;
 
+/// Incremental SDK coin addition for callers receiving individual coins.
+/// This preserves input-order overflow checks without merging a growing
+/// sorted vector after each coin. The caller validates denominations and
+/// individual amounts before adding them.
+#[derive(Debug, Default)]
+pub struct CoinTotals(BTreeMap<String, Int>);
+
+impl CoinTotals {
+    /// Add one amount. A zero total removes the denomination.
+    ///
+    /// # Errors
+    /// A sum outside the SDK integer range leaves the old total unchanged.
+    pub fn add(&mut self, denom: String, amount: Int) -> Result<()> {
+        use std::collections::btree_map::Entry;
+
+        if amount.is_zero() {
+            return Ok(());
+        }
+        match self.0.entry(denom) {
+            Entry::Vacant(entry) => {
+                entry.insert(amount);
+            }
+            Entry::Occupied(mut entry) => {
+                let sum = entry.get().checked_add(&amount)?;
+                if sum.is_zero() {
+                    entry.remove();
+                } else {
+                    entry.insert(sum);
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+impl IntoIterator for CoinTotals {
+    type Item = (String, Int);
+    type IntoIter = std::collections::btree_map::IntoIter<String, Int>;
+
+    /// Emit distinct nonzero totals in SDK denomination order.
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.into_iter()
+    }
+}
+
 /// A denomination and its 18-place fixed-point amount.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DecCoin {

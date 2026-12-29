@@ -27,9 +27,11 @@ for chain in osmosis gaia; do
             files+=("$work/$file")
         done <"$work/files"
         cp "$root/conformance/wasmd/replies/replies_test.go" "$work/replies_test.go"
+        cp "$root/conformance/wasmd/replies/coins_test.go" "$work/coins_test.go"
         export COSMOS_WASMD_OUT="$work/replies.tsv"
-        go test -mod=readonly -count=1 -p 2 "${files[@]}" "$work/replies_test.go"
+        go test -mod=readonly -count=1 -p 2 "${files[@]}" "$work/replies_test.go" "$work/coins_test.go"
     )
+    test "$(wc -l < "$work/replies.tsv.coins")" -eq 10
     test "$(wc -l < "$work/replies.tsv")" -eq 20
     test "$(wc -l < "$work/replies.tsv.events")" -eq 4
 done
@@ -37,3 +39,5 @@ cmp target/wasmd-replies/osmosis/replies.tsv target/wasmd-replies/gaia/replies.t
 cmp target/wasmd-replies/osmosis/replies.tsv crates/wasmd/tests/fixtures/replies.tsv
 cmp target/wasmd-replies/osmosis/replies.tsv.events target/wasmd-replies/gaia/replies.tsv.events
 cmp target/wasmd-replies/osmosis/replies.tsv.events crates/wasmd/tests/fixtures/child_events.tsv
+cmp target/wasmd-replies/osmosis/replies.tsv.coins target/wasmd-replies/gaia/replies.tsv.coins
+cmp target/wasmd-replies/osmosis/replies.tsv.coins crates/coins/tests/fixtures/wasm-coins.tsv

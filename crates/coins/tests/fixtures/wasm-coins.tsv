@@ -1,0 +1,10 @@
+-	-
+uosmo=0	-
+uosmo=7	uosmo=7
+uatom=7,uatom=0,uatom=1	uatom=8
+uosmo=1,uatom=2,ucoin=3,uosmo=4	uatom=2,ucoin=3,uosmo=5
+ubtc=0,uatom=3,ubtc=2,ueth=0	uatom=3,ubtc=2
+factory/owner/test=1,ibc/A=5,uatom=9,factory/owner/test=3	factory/owner/test=4,ibc/A=5,uatom=9
+osmo=1,OSMO=2,Osmo=3	OSMO=2,Osmo=3,osmo=1
+coin=340282366920938463463374607431768211455,coin=1	coin=340282366920938463463374607431768211456
+uosmo=0x10,uosmo=010,uatom=+2	uatom=2,uosmo=24
