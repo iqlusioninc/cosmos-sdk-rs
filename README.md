@@ -1049,6 +1049,12 @@ upgrade path. A matching subject keeps its deprecated flags and takes
 the substitute's chain ID, latest height and trusting period. Copy the
 consensus state and processing metadata before saving the updated client.
 
+For a cached proposal, `RecoveryState::restore` checks those fields, runs
+the subject status lookup and copies the consensus state before reading
+the processed height and time. Discard all staged writes on error. A
+`RestoreError::Source` propagates a host failure. A keeper rejection can
+be recorded using `SubstituteError::keeper_log` for the host release.
+
 `IbcGo::packet_attributes` emits the five classic packet operations in
 keeper order. v8 includes the raw data and acknowledgement in addition
 to their hex encodings. `events::Value::Raw` keeps those bytes intact.

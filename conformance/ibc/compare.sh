@@ -59,6 +59,8 @@ for project in celestia osmosis gaia; do
         go test -mod=readonly -p 4 -count=1 amounts_test.go replay_test.go recovery_test.go client_status_test.go
         test "$(wc -l <client-status.tsv)" -eq 32
         cmp "$root/crates/ibc/tests/client-status.tsv" client-status.tsv
+        test "$(wc -l <substitute.tsv)" -eq 8
+        cmp "$root/crates/ibc/tests/substitute-v$version.tsv" substitute.tsv
         test "$(wc -l <recovery.tsv)" -eq 47
         cmp "$root/crates/ibc/tests/recovery-v$version.tsv" recovery.tsv
         test "$(wc -l <replay.tsv)" -eq 17

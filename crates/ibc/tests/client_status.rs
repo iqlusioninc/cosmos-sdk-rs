@@ -116,3 +116,118 @@ fn failed_consensus_read_is_distinct_from_missing_state() {
         Err("read failed")
     );
 }
+
+#[test]
+fn recovery_writes_and_errors_match_ibc_go() -> Result<(), Box<dyn std::error::Error>> {
+    use cosmos_sdk_ibc::{IbcGo, tendermint::RestoreError};
+    for (host, data) in [
+        (IbcGo::V8, include_str!("substitute-v8.tsv")),
+        (IbcGo::V10, include_str!("substitute-v10.tsv")),
+    ] {
+        assert_eq!(data.lines().count(), 8);
+        for line in data.lines() {
+            let name = line.split('\t').next().ok_or("missing case")?;
+            let path = [String::from("upgrade")];
+            let mut old = client(&path);
+            let mut sub = client(&path);
+            sub.chain_id = "new-2";
+            sub.latest_height = REPLACEMENT;
+            if name == "different" {
+                sub.max_clock_drift_ns += 1;
+            }
+            if name == "frozen" {
+                old.frozen_height = LATEST;
+            }
+            let mut steps = String::new();
+            let restored = old.restore(
+                sub,
+                &mut steps,
+                |s| {
+                    s.push('S');
+                    Ok::<_, &'static str>(())
+                },
+                |s, height| {
+                    s.push('C');
+                    assert_eq!(height, REPLACEMENT);
+                    Ok(true)
+                },
+                |s, height| {
+                    s.push('H');
+                    assert_eq!(height, REPLACEMENT);
+                    let value = match name {
+                        "missing-height" | "both" => "",
+                        "bad-height" => "unknown",
+                        _ => "1-123",
+                    };
+                    Ok(value.parse().ok())
+                },
+                |s, height| {
+                    s.push('T');
+                    assert_eq!(height, REPLACEMENT);
+                    Ok(match name {
+                        "missing-time" | "both" => None,
+                        "zero-time" => Some(0),
+                        _ => Some(23),
+                    })
+                },
+            );
+            let copied = steps.contains('C');
+            let row = match restored {
+                Ok(result) => {
+                    assert_eq!(steps, "SCHT");
+                    assert_eq!(result.client.frozen_height, Height::default());
+                    let [(_, time), (_, height), (_, index)] = tendermint::consensus_metadata(
+                        result.client.latest_height,
+                        result.processed_height,
+                        result.processed_time_ns,
+                    );
+                    format!(
+                        "{name}\t{copied}\t{}\t{}\t{}\tok",
+                        hex::encode(height),
+                        hex::encode(time),
+                        hex::encode(index)
+                    )
+                }
+                Err(RestoreError::Keeper(reason)) => {
+                    assert_eq!(
+                        steps,
+                        match name {
+                            "different" => "",
+                            "missing-height" | "bad-height" | "both" => "SCH",
+                            _ => "SCHT",
+                        }
+                    );
+                    format!(
+                        "{name}\t{copied}\t\t\t\tclient/{}\t{}",
+                        reason.code(),
+                        reason.keeper_log(host)
+                    )
+                }
+                Err(RestoreError::Source(e)) => return Err(e.into()),
+            };
+            assert_eq!(row, line, "{host:?}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn recovery_read_errors_never_become_keeper_errors() {
+    use cosmos_sdk_ibc::tendermint::{RestoreError, SubstituteError};
+    let s = client(&[]);
+    for failure in [Err("unavailable proof"), Ok(false)] {
+        let result = s.restore(
+            s,
+            &mut (),
+            |()| Ok(()),
+            |(), _| failure,
+            |(), _| Err("looked up metadata without consensus"),
+            |(), _| Err("read a time after failure"),
+        );
+        let expected = match failure {
+            Err(err) => RestoreError::Source(err),
+            Ok(_) => RestoreError::Keeper(SubstituteError::MissingConsensus),
+        };
+        assert_eq!(result, Err(expected));
+    }
+}

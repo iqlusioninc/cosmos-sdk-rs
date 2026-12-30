@@ -34,31 +34,24 @@ fn keeper(release: IbcGo, old: &str, next: &str, h: Height) -> String {
             |error| error,
         )
     });
-    match result {
-        Err(RecoveryError::ActiveSubject(msg)) => {
-            assert_eq!(reads, <[&str; 0]>::default());
-            format!("client/24\t{msg}: invalid recovery client")
+    let Err(error) = result else {
+        match release {
+            IbcGo::V8 => assert_eq!(reads, ["heights", "status"]),
+            IbcGo::V10 => assert_eq!(reads, ["status", "heights"]),
         }
-        Err(RecoveryError::NonIncreasingHeight(msg)) => {
-            if release == IbcGo::V8 {
-                assert_eq!(reads, ["heights"]);
-            }
-            format!("client/26\t{msg}: invalid height")
+        return "ok".into();
+    };
+    match &error {
+        RecoveryError::ActiveSubject(_) => assert_eq!(reads, <[&str; 0]>::default()),
+        RecoveryError::NonIncreasingHeight(_) if release == IbcGo::V8 => {
+            assert_eq!(reads, ["heights"]);
         }
-        Err(RecoveryError::InactiveSubstitute(msg)) => {
-            if release == IbcGo::V10 {
-                assert_eq!(reads, ["status"]);
-            }
-            format!("client/29\t{msg}: client state is not active")
+        RecoveryError::InactiveSubstitute(_) if release == IbcGo::V10 => {
+            assert_eq!(reads, ["status"]);
         }
-        Ok(()) => {
-            match release {
-                IbcGo::V8 => assert_eq!(reads, ["heights", "status"]),
-                IbcGo::V10 => assert_eq!(reads, ["status", "heights"]),
-            }
-            "ok".into()
-        }
+        _ => {}
     }
+    format!("client/{}\t{error}", error.code())
 }
 
 #[test]
