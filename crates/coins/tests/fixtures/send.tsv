@@ -1,0 +1,28 @@
+true	true			-
+true	true	uaa	GHG	-
+true	true	ubb	GH	-
+true	true	ucc	GHG	ucc
+true	true	uaa,ubb,ucc	GHGHHG	ucc
+true	true	ucc,uaa	GHG	ucc
+true	true	uaa,uaa	GHGHG	-
+true	false			-
+true	false	uaa	GHG	uaa
+true	false	ubb	GH	-
+true	false	ucc	GHG	-
+true	false	uaa,ubb,ucc	GHG	uaa
+true	false	ucc,uaa	GHGHG	uaa
+true	false	uaa,uaa	GHG	uaa
+false	true			-
+false	true	uaa	GHG	-
+false	true	ubb	GH	ubb
+false	true	ucc	GHG	ucc
+false	true	uaa,ubb,ucc	GHGH	ubb
+false	true	ucc,uaa	GHG	ucc
+false	true	uaa,uaa	GHGHG	-
+false	false			-
+false	false	uaa	GHG	uaa
+false	false	ubb	GH	ubb
+false	false	ucc	GHG	-
+false	false	uaa,ubb,ucc	GHG	uaa
+false	false	ucc,uaa	GHGHG	uaa
+false	false	uaa,uaa	GHG	uaa
