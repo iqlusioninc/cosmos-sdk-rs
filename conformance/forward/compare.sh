@@ -66,6 +66,18 @@ for project in "${projects[@]}"; do
         go run -p 3 -mod=readonly validate.go >validate.tsv
         test "$(wc -l <validate.tsv)" -eq 26
         cmp validate.tsv "$root/crates/ibc/tests/validate-$fixture.tsv"
+        # Only rejected routes return an immediate error acknowledgement.
+        # Both Celestia fork graphs return the same bytes but log different hosts.
+        acks=$fixture
+        if [[ $profile == celestia ]]; then acks=fork; fi
+        if [[ $major == v10 ]]; then
+            sed -e 's|/v8/|/v10/|g' -e 's/OnRecvPacket(ctx, packet/OnRecvPacket(ctx, "ics20-1", packet/' \
+                "$root/conformance/forward/ack/main.go" >ack.go
+        else
+            cp "$root/conformance/forward/ack/main.go" ack.go
+        fi
+        go run -p 3 -mod=readonly ack.go <validate.tsv >commitments.txt
+        cmp commitments.txt "$root/crates/ibc/tests/forward-acks-$acks.txt"
         go run -p 3 -mod=readonly rules.go >rules.tsv
         test "$(wc -l <rules.tsv)" -eq 54
         reference="$root/crates/ibc/tests/memo-$profile.tsv"

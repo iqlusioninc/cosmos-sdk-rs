@@ -1119,6 +1119,10 @@ own the activation height. For a full receive decision, resolve
 packet-forward and IBC versions. Its `on_recv` checks the memo and route
 before any funds move. The IBC host tag supplies the source location
 embedded in identifier errors. Unknown release pairs return `None`.
+For a rejected route, pass the original error bytes to
+`Middleware::error_acknowledgement`. The middleware chooses the error
+text and the host encodes it for the channel. Outer application wrappers
+can replace this response or emit additional events.
 
 Applications that need a narrower replay policy can use `forward_field`
 for the exact-key map check. Then call `MemoRules::decode_metadata`

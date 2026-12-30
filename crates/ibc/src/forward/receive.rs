@@ -1,6 +1,6 @@
 //! Receive decisions made before a packet-forward keeper moves funds.
 
-use alloc::{format, string::String};
+use alloc::{format, string::String, vec::Vec};
 use cosmos_sdk_json::decode::{check_valid, parse};
 
 use super::{ForwardMetadata, MemoRules, PacketForwardVersion, forward_field};
@@ -71,6 +71,14 @@ impl Middleware {
     #[must_use]
     pub const fn rules(self) -> MemoRules {
         self.rules
+    }
+
+    /// Encode the middleware's own rejection for a classic channel.
+    /// An outer application wrapper can replace these bytes before commit.
+    #[must_use]
+    pub fn error_acknowledgement(self, cause: &[u8]) -> Vec<u8> {
+        let message = self.rules.error_message(cause);
+        crate::acknowledgement::Response::Error(&message).acknowledgement(self.host)
     }
 
     /// Validate the original Go bytes, including any embedded next memo.
