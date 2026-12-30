@@ -5,7 +5,6 @@
 //! supply the answers. No network transport or chain registry is required.
 
 use anyhow::{Context as _, Result, anyhow, ensure};
-use base64::{Engine as _, engine::general_purpose::STANDARD};
 use cosmos_sdk_proofs::commit::{CommitId, StoreInfo, commit_info_hash};
 use cosmos_sdk_proofs::{CommitmentOp, Hash, ProofOp, StoreProof};
 use serde_json::Value;
@@ -30,7 +29,9 @@ where
 
 fn bytes(value: &Value) -> Result<Vec<u8>> {
     let encoded = value.as_str().context("expected base64 bytes")?;
-    Ok(STANDARD.decode(encoded)?)
+    Ok(go_compat_base64::STD
+        .decode(encoded.as_bytes())
+        .map_err(|failure| failure.error)?)
 }
 
 fn height_matches(field: &Value, height: i64) -> bool {

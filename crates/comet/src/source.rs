@@ -4,8 +4,6 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context as _, Result, anyhow, bail, ensure};
-use base64::Engine as _;
-use base64::engine::general_purpose::STANDARD;
 use ctypes::proto::abci::{Event, EventAttribute, ExecTxResult};
 use ctypes::{Block, BlockId, ConsensusParams, LightBlock, SignedHeader, ValidatorSet};
 use light::http::{
@@ -109,7 +107,9 @@ fn int(v: &Value) -> Result<i64> {
 fn bytes(v: &Value) -> Result<Vec<u8>> {
     match v {
         Value::Null => Ok(Vec::new()),
-        Value::String(s) => Ok(STANDARD.decode(s)?),
+        Value::String(s) => Ok(go_compat_base64::STD
+            .decode(s.as_bytes())
+            .map_err(|failure| failure.error)?),
         _ => bail!("expected base64, got {v}"),
     }
 }
