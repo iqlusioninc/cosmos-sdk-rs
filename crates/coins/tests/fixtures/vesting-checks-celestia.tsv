@@ -1,0 +1,24 @@
+timed		EBS	15/3
+timed	B	EB	recipient is not allowed to receive funds
+timed	X	EB	account recipient already exists
+timed	D	E	disabled
+timed	BX	EB	recipient is not allowed to receive funds
+timed	XD	E	disabled
+timed	BD	E	disabled
+timed	BXD	E	disabled
+permanent			Permanent locked accounts are not supported
+permanent	B		Permanent locked accounts are not supported
+permanent	X		Permanent locked accounts are not supported
+permanent	D		Permanent locked accounts are not supported
+permanent	BX		Permanent locked accounts are not supported
+permanent	XD		Permanent locked accounts are not supported
+permanent	BD		Permanent locked accounts are not supported
+permanent	BXD		Permanent locked accounts are not supported
+periodic			Periodic vesting accounts are not supported
+periodic	B		Periodic vesting accounts are not supported
+periodic	X		Periodic vesting accounts are not supported
+periodic	D		Periodic vesting accounts are not supported
+periodic	BX		Periodic vesting accounts are not supported
+periodic	XD		Periodic vesting accounts are not supported
+periodic	BD		Periodic vesting accounts are not supported
+periodic	BXD		Periodic vesting accounts are not supported

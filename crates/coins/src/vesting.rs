@@ -1,11 +1,13 @@
 //! Standard vesting accounts in x/auth. The application owns validation,
 //! storage and coin encoding. All times are Unix seconds.
 
+mod creation;
 mod grant;
 mod periodic;
 
+pub use creation::{GrantCheck, GrantKind, UnsupportedGrant};
 pub use grant::{Grant, GrantError};
-pub use periodic::{GrantCheck, PeriodicError, PeriodicGrant};
+pub use periodic::{PeriodicError, PeriodicGrant};
 
 use cosmos_sdk_math::{Int, LegacyDec, MathError, Result};
 use cosmos_sdk_version::{CelestiaSdk, SdkVersion};

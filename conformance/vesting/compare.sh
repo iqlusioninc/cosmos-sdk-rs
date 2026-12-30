@@ -21,7 +21,10 @@ for project in "${sdk_projects[@]}"; do
         ./vectors >accounts.tsv
         ./vectors refunds >refunds.tsv
         go run -p 3 -mod=readonly create.go create_keeper.go >grants.tsv
-        go run -p 3 -mod=readonly periodic.go create_keeper.go >periodic.tsv
+        go build -p 3 -mod=readonly -o create_checks periodic.go create_keeper.go
+        ./create_checks >periodic.tsv
+        ./create_checks checks >checks.tsv
+        test "$(wc -l <checks.tsv)" -eq 24
         test "$(wc -l <periodic.tsv)" -eq 38
         test "$(wc -l <grants.tsv)" -eq 30
         test "$(wc -l <refunds.tsv)" -eq 5
@@ -32,9 +35,10 @@ for project in "${sdk_projects[@]}"; do
         osmosis|gaia) group=block ;;
         *) group=celestia ;;
     esac
+    cmp "$work/checks.tsv" "crates/coins/tests/fixtures/vesting-checks-${group/block/modern}.tsv"
     cmp "$work/periodic.tsv" "crates/coins/tests/fixtures/vesting-periodic-${group/block/modern}.tsv"
     cmp "$work/grants.tsv" "crates/coins/tests/fixtures/vesting-grant-$group.tsv"
-    echo "$version produced 30 creations, 38 periodic cases, 432 vesting traces and 5 ordered refunds"
+    echo "$version produced 30 creations, 38 periodic cases, 24 keeper calls, 432 vesting traces and 5 ordered refunds"
 done
 if [[ $# -ge 4 ]]; then
     cmp "$out/v12/accounts.tsv" "$out/celestia/accounts.tsv"

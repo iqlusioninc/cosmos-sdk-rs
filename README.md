@@ -672,6 +672,15 @@ use the block time as the continuous start. They can store an account
 whose end has already passed. Delayed accounts omit the start from
 storage. The caller handles address checks, account creation and payment.
 
+`GrantKind::checks` resolves message availability and the order of the
+bank and account lookups. Select the checks before decoding either
+address. Run them at the corresponding keeper steps after the message
+fields pass validation. Permanent locks and timed grants check send
+permissions before the recipient. Modern periodic grants reverse that
+order. The legacy periodic keeper skips the module blocklist. The Go
+comparison records all three operations under eight combinations of
+bank settings and recipient state.
+
 `PeriodicGrant::for_message` checks the start and every period before
 the keeper touches the recipient. Celestia v0.46 validates each amount
 before the length in `ValidateBasic` and sums the coins after the account

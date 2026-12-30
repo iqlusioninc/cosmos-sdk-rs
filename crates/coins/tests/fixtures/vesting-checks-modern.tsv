@@ -1,0 +1,24 @@
+timed		EBS	15/3
+timed	B	EB	recipient is not allowed to receive funds
+timed	X	EB	account recipient already exists
+timed	D	E	disabled
+timed	BX	EB	recipient is not allowed to receive funds
+timed	XD	E	disabled
+timed	BD	E	disabled
+timed	BXD	E	disabled
+permanent		EBS	0/3
+permanent	B	EB	recipient is not allowed to receive funds
+permanent	X	EB	account recipient already exists
+permanent	D	E	disabled
+permanent	BX	EB	recipient is not allowed to receive funds
+permanent	XD	E	disabled
+permanent	BD	E	disabled
+permanent	BXD	E	disabled
+periodic		BES	15/3
+periodic	B	B	recipient is not allowed to receive funds
+periodic	X	B	account recipient already exists
+periodic	D	BE	disabled
+periodic	BX	B	recipient is not allowed to receive funds
+periodic	XD	B	account recipient already exists
+periodic	BD	B	recipient is not allowed to receive funds
+periodic	BXD	B	recipient is not allowed to receive funds

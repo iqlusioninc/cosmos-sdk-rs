@@ -6,6 +6,8 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"os"
+	"reflect"
 	"strings"
 
 	"github.com/cosmos/cosmos-sdk/codec"
@@ -39,23 +41,41 @@ func (b *observedBank) SendCoins(bankContext, sdk.AccAddress, sdk.AccAddress, sd
 }
 
 func periodic(start int64, periods []v.Period, flags string) {
+	check("periodic", start, periods, flags)
+}
+
+func check(kind string, start int64, periods []v.Period, flags string) {
 	registry := codectypes.NewInterfaceRegistry()
 	auth.RegisterInterfaces(registry)
 	v.RegisterInterfaces(registry)
 	accounts, ctx := setup(codec.NewProtoCodec(registry))
 	to := sdk.AccAddress(bytes.Repeat([]byte{2}, 20))
-	msg := &v.MsgCreatePeriodicVestingAccount{
-		FromAddress: sdk.AccAddress(bytes.Repeat([]byte{1}, 20)).String(),
-		ToAddress:   to.String(), StartTime: start, VestingPeriods: periods,
-	}
+	from := sdk.AccAddress(bytes.Repeat([]byte{1}, 20)).String()
 	existing := strings.Contains(flags, "X")
 	if existing {
 		accounts.SetAccount(ctx, accounts.NewAccountWithAddress(ctx, to))
 	}
 	b := &observedBank{blocked: strings.Contains(flags, "B"), disabled: strings.Contains(flags, "D")}
-	err := validatePeriodic(msg)
-	if err == nil {
-		_, err = vesting.NewMsgServerImpl(accounts, b).CreatePeriodicVestingAccount(sdk.WrapSDKContext(ctx), msg)
+	server := vesting.NewMsgServerImpl(accounts, b)
+	call := sdk.WrapSDKContext(ctx)
+	var err error
+	amount := sdk.NewCoins(sdk.NewInt64Coin("utest", 3))
+	switch kind {
+	case "periodic":
+		msg := &v.MsgCreatePeriodicVestingAccount{FromAddress: from, ToAddress: to.String(), StartTime: start, VestingPeriods: periods}
+		if err = validatePeriodic(msg); err == nil {
+			_, err = server.CreatePeriodicVestingAccount(call, msg)
+		}
+	case "permanent":
+		_, err = server.CreatePermanentLockedAccount(call, &v.MsgCreatePermanentLockedAccount{FromAddress: from, ToAddress: to.String(), Amount: amount})
+	case "timed":
+		msg := &v.MsgCreateVestingAccount{FromAddress: from, ToAddress: to.String(), EndTime: 15, Amount: amount}
+		if field := reflect.ValueOf(msg).Elem().FieldByName("StartTime"); field.IsValid() {
+			field.SetInt(10)
+		}
+		_, err = server.CreateVestingAccount(call, msg)
+	default:
+		panic("unexpected grant")
 	}
 	var inputs []string
 	for _, p := range periods {
@@ -69,8 +89,22 @@ func periodic(start int64, periods []v.Period, flags string) {
 		}
 		outcome = strings.ReplaceAll(strings.SplitN(err.Error(), ":", 2)[0], to.String(), "recipient")
 	} else {
-		stored := acc.(*v.PeriodicVestingAccount)
+		var stored *v.BaseVestingAccount
+		switch account := acc.(type) {
+		case *v.PeriodicVestingAccount:
+			stored = account.BaseVestingAccount
+		case *v.PermanentLockedAccount:
+			stored = account.BaseVestingAccount
+		case *v.ContinuousVestingAccount:
+			stored = account.BaseVestingAccount
+		default:
+			panic("unexpected stored account")
+		}
 		outcome = fmt.Sprintf("%d/%s", stored.EndTime, stored.OriginalVesting.AmountOf("utest"))
+	}
+	if len(os.Args) == 2 {
+		fmt.Printf("%s\t%s\t%s\t%s\n", kind, flags, b.trace, outcome)
+		return
 	}
 	fmt.Printf("%d\t%s\t%s\t%s\t%s\n", start, strings.Join(inputs, ","), flags, b.trace, outcome)
 }
@@ -79,7 +113,19 @@ func main() {
 	p := func(length, n int64) v.Period {
 		return v.Period{Length: length, Amount: sdk.Coins{sdk.NewInt64Coin("utest", n)}}
 	}
-	for _, flags := range []string{"", "B", "X", "D", "BX", "XD", "BD", "BXD"} {
+	flagsList := []string{"", "B", "X", "D", "BX", "XD", "BD", "BXD"}
+	if len(os.Args) == 2 {
+		if os.Args[1] != "checks" {
+			panic("unexpected mode")
+		}
+		for _, kind := range []string{"timed", "permanent", "periodic"} {
+			for _, flags := range flagsList {
+				check(kind, 10, []v.Period{p(5, 3)}, flags)
+			}
+		}
+		return
+	}
+	for _, flags := range flagsList {
 		periodic(10, []v.Period{p(2, 3), p(4, 5)}, flags)
 		periodic(10, nil, flags)
 		periodic(1<<63-1, []v.Period{p(1, 1)}, flags)
