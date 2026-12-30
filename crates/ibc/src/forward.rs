@@ -36,6 +36,29 @@ pub fn forward_field(root: &Value) -> Option<&Value> {
         .filter(|field| !matches!(field.kind, Kind::Null))
 }
 
+/// The next-hop memo, or a marshal error to surface only when the
+/// transfer is sent. An absent memo is distinct from a present empty one.
+pub type NextMemo = Option<Result<Vec<u8>, String>>;
+
+/// Check the stored counter before refunding the timed-out transfer.
+/// Write the returned value into the replacement record only after the
+/// retry succeeds. A missing record belongs to the transfer application.
+///
+/// # Errors
+/// Returns the keeper's original diagnostic when there are no retries.
+pub fn remaining_after_retry(
+    remaining: i32,
+    refund_channel: &str,
+    refund_port: &str,
+) -> Result<i32, String> {
+    if remaining <= 0 {
+        return Err(format!(
+            "giving up on packet on channel ({refund_channel}) port ({refund_port}) after max retries"
+        ));
+    }
+    Ok(remaining - 1)
+}
+
 /// Interpretation of the timeout and next fields in packet-forward metadata.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MemoRules {
@@ -46,6 +69,26 @@ pub enum MemoRules {
 }
 
 impl MemoRules {
+    /// Prepare the next field from the already forwarded packet's memo.
+    /// Upstream decodes a concrete `JSONObject` here. Even JSON null goes
+    /// through the marshaler. The fork sends the original bytes unchanged.
+    ///
+    /// # Errors
+    /// Returns an upstream JSON decode error immediately. A marshal
+    /// failure stays inside the returned memo until transfer construction.
+    pub fn retry_next(self, memo: &[u8]) -> Result<NextMemo, String> {
+        if memo.is_empty() {
+            return Ok(None);
+        }
+        match self {
+            Self::Upstream => {
+                let value = cosmos_sdk_json::decode::parse(memo)?;
+                Ok(Some(marshal_next(&value, memo)))
+            }
+            Self::Fork => Ok(Some(Ok(memo.to_vec()))),
+        }
+    }
+
     /// Error returned by the inner middleware. Preserve Go string bytes
     /// until the host serializes the acknowledgement. The Celestia fork
     /// emits the original cause in an event and returns a fixed error.

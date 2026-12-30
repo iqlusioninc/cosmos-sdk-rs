@@ -64,6 +64,15 @@ Celestia fork builds return a fixed middleware error. Their events can
 differ, and the outer Celestia application can replace the acknowledgement
 before it reaches the channel.
 
+The retry driver uses the linked TimeoutShouldRetry and RetryTimeout
+keepers on an in-memory store. A transfer recorder captures the outgoing
+message and supplies a new sequence. The driver reads back the replacement
+record and checks that failed retries left no new entry. Each release has
+78 rows. Stop rows contain a counter and the original error. Error rows
+add the input memo. Sent rows contain the initial counter, input and output
+memos, remaining counter and timeout timestamp in nanoseconds. Memos and
+diagnostics are hex strings, including empty fields.
+
 For the Celestia v12 upgrade recording, pass the standalone fork module as
 the fourth argument and the [application checkout](https://github.com/celestiaorg/celestia-app/tree/15040cb9577273cecd6fd8d05fc6b7cad78db932)
 as the fifth. This runs the fork twice. The standalone comparison accepts

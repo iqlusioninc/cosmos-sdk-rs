@@ -1,8 +1,8 @@
 //! Typed packet-forward metadata, after the receive middleware's map check.
-use alloc::{format, string::String, vec::Vec};
+use alloc::{format, string::String};
 use cosmos_sdk_json::decode::{Kind, Value, matches_ascii_field as field_is};
 
-use super::MemoRules;
+use super::{MemoRules, NextMemo};
 
 /// Fields of the Go middleware's `ForwardMetadata` before validation.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -19,7 +19,7 @@ pub struct ForwardMetadata {
     pub retries: Option<u8>,
     /// The next memo, if present. An upstream marshal error is observed
     /// only when forwarding, after the keeper has validated the route.
-    pub next: Option<Result<Vec<u8>, String>>,
+    pub next: NextMemo,
 }
 
 fn field_error(value: &str, field: &str, ty: &str) -> String {
