@@ -1376,6 +1376,17 @@ also admits Unicode letters and decimal digits after the first ASCII
 letter. Its reference Go 1.26 toolchain uses Unicode 15.0. Both policies
 count 3 to 128 bytes and compare unmodified UTF-8 bytes.
 
+## Bank metadata
+
+`cosmos_sdk_types::metadata::Metadata::validate` accepts borrowed units in
+message order. It checks the base, display and unit denominations with
+the selected SDK rules. It returns the first Go validation error, including
+the ordering of exponent, duplicate and alias checks. This covers ordinary
+bank metadata. Celestia's v12 genesis import has additional IBC rules.
+
+Compare all 11 Go releases with
+`bash conformance/bank/metadata.sh /path/to/celestia-rs/conformance /path/to/osmosis-v33.0.0 /path/to/gaia-v29.2.1 /path/to/celestia-app-v12`.
+
 ## Token factory
 
 The Hub and Osmosis share the `factory/{creator}/{subdenom}` format.
