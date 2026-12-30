@@ -26,9 +26,9 @@ for project in celestia osmosis gaia; do
     cp "$root/conformance/ibc/v$version/receive.go" "$work/"
     (
         cd "$work"
-        cp "$root/conformance/ibc/"{amounts,replay}_test.go .
+        cp "$root/conformance/ibc/"{amounts,replay,recovery}_test.go .
         if [[ $version == 10 ]]; then
-            sed -i 's|ibc-go/v8/|ibc-go/v10/|g' amounts_test.go replay_test.go
+            sed -i 's|ibc-go/v8/|ibc-go/v10/|g' amounts_test.go replay_test.go recovery_test.go
         elif [[ $project == celestia ]]; then
             # ibc-go's test coordinator asks for 10,000 parts in its synthetic
             # LastBlockID. Celestia's consensus fixture limit is 2,049. Copy only
@@ -44,7 +44,7 @@ for project in celestia osmosis gaia; do
             pattern='LastBlockID:.*MakeBlockID.*10_000'
             test "$(grep -c "$pattern" coordinator/chain.go)" -eq 1
             sed -i "/$pattern/s/10_000/1/" coordinator/chain.go
-            sed -i "s|github.com/cosmos/ibc-go/v8/testing\"|$module/coordinator\"|" amounts_test.go replay_test.go
+            sed -i "s|github.com/cosmos/ibc-go/v8/testing\"|$module/coordinator\"|" amounts_test.go replay_test.go recovery_test.go
         fi
         # Run the module's unmodified private emitters with the pinned SDK.
         keeper=$(go list -mod=readonly -f "{{.Dir}}" "github.com/cosmos/ibc-go/v$version/modules/core/04-channel/keeper")
@@ -55,7 +55,9 @@ for project in celestia osmosis gaia; do
         go test -mod=readonly -p 4 -count=1 event_emitters.go packet_events_test.go
         test "$(wc -l <packet-events.tsv)" -eq 20
         cmp "$root/crates/ibc/tests/packet-events-v$version.tsv" packet-events.tsv
-        go test -mod=readonly -p 4 -count=1 amounts_test.go replay_test.go
+        go test -mod=readonly -p 4 -count=1 amounts_test.go replay_test.go recovery_test.go
+        test "$(wc -l <recovery.tsv)" -eq 47
+        cmp "$root/crates/ibc/tests/recovery-v$version.tsv" recovery.tsv
         test "$(wc -l <replay.tsv)" -eq 17
         cmp "$root/crates/ibc/tests/replay.tsv" replay.tsv
         test "$(wc -l <escrow.tsv)" -eq 5

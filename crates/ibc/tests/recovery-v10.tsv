@@ -1,0 +1,47 @@
+ids	07-tendermint-71	07-tendermint-72	ok
+ids	07-tendermint-71	07-tendermint-71	client/27	subject and substitute clients must be different: invalid client state substitute
+ids	a	a	host/2	identifier a has invalid length: 1, must be between 4-64 characters: invalid identifier
+ids	short-1	short-2	ok
+ids	bad/id	07-tendermint-71	host/2	identifier bad/id cannot contain separator '/': invalid identifier
+ids			host/2	identifier cannot be blank: invalid identifier
+ids	07-tendermint-71		host/2	identifier cannot be blank: invalid identifier
+ids	07-tendermint-71	a	host/2	identifier a has invalid length: 1, must be between 4-64 characters: invalid identifier
+ids	07-tendermint-71	invalid-client/id	host/2	identifier invalid-client/id cannot contain separator '/': invalid identifier
+ids		invalid-client/id	host/2	identifier cannot be blank: invalid identifier
+ids	09-localhost	07-tendermint-0	ok
+keeper	Active	Active	1-7	client/24	cannot recover subject client (07-tendermint-71) with status Active: invalid recovery client
+keeper	Active	Active	1-8	client/24	cannot recover subject client (07-tendermint-71) with status Active: invalid recovery client
+keeper	Active	Active	1-9	client/24	cannot recover subject client (07-tendermint-71) with status Active: invalid recovery client
+keeper	Active	Active	2-1	client/24	cannot recover subject client (07-tendermint-71) with status Active: invalid recovery client
+keeper	Active	Frozen	1-7	client/24	cannot recover subject client (07-tendermint-71) with status Active: invalid recovery client
+keeper	Active	Frozen	1-8	client/24	cannot recover subject client (07-tendermint-71) with status Active: invalid recovery client
+keeper	Active	Frozen	1-9	client/24	cannot recover subject client (07-tendermint-71) with status Active: invalid recovery client
+keeper	Active	Frozen	2-1	client/24	cannot recover subject client (07-tendermint-71) with status Active: invalid recovery client
+keeper	Active	Expired	1-7	client/24	cannot recover subject client (07-tendermint-71) with status Active: invalid recovery client
+keeper	Active	Expired	1-8	client/24	cannot recover subject client (07-tendermint-71) with status Active: invalid recovery client
+keeper	Active	Expired	1-9	client/24	cannot recover subject client (07-tendermint-71) with status Active: invalid recovery client
+keeper	Active	Expired	2-1	client/24	cannot recover subject client (07-tendermint-71) with status Active: invalid recovery client
+keeper	Frozen	Active	1-7	client/26	subject client state latest height is greater or equal to substitute client state latest height (1-8 >= 1-7): invalid height
+keeper	Frozen	Active	1-8	client/26	subject client state latest height is greater or equal to substitute client state latest height (1-8 >= 1-8): invalid height
+keeper	Frozen	Active	1-9	ok
+keeper	Frozen	Active	2-1	ok
+keeper	Frozen	Frozen	1-7	client/29	cannot recover client using substitute client (07-tendermint-72) with status Frozen: client state is not active
+keeper	Frozen	Frozen	1-8	client/29	cannot recover client using substitute client (07-tendermint-72) with status Frozen: client state is not active
+keeper	Frozen	Frozen	1-9	client/29	cannot recover client using substitute client (07-tendermint-72) with status Frozen: client state is not active
+keeper	Frozen	Frozen	2-1	client/29	cannot recover client using substitute client (07-tendermint-72) with status Frozen: client state is not active
+keeper	Frozen	Expired	1-7	client/29	cannot recover client using substitute client (07-tendermint-72) with status Expired: client state is not active
+keeper	Frozen	Expired	1-8	client/29	cannot recover client using substitute client (07-tendermint-72) with status Expired: client state is not active
+keeper	Frozen	Expired	1-9	client/29	cannot recover client using substitute client (07-tendermint-72) with status Expired: client state is not active
+keeper	Frozen	Expired	2-1	client/29	cannot recover client using substitute client (07-tendermint-72) with status Expired: client state is not active
+keeper	Expired	Active	1-7	client/26	subject client state latest height is greater or equal to substitute client state latest height (1-8 >= 1-7): invalid height
+keeper	Expired	Active	1-8	client/26	subject client state latest height is greater or equal to substitute client state latest height (1-8 >= 1-8): invalid height
+keeper	Expired	Active	1-9	ok
+keeper	Expired	Active	2-1	ok
+keeper	Expired	Frozen	1-7	client/29	cannot recover client using substitute client (07-tendermint-72) with status Frozen: client state is not active
+keeper	Expired	Frozen	1-8	client/29	cannot recover client using substitute client (07-tendermint-72) with status Frozen: client state is not active
+keeper	Expired	Frozen	1-9	client/29	cannot recover client using substitute client (07-tendermint-72) with status Frozen: client state is not active
+keeper	Expired	Frozen	2-1	client/29	cannot recover client using substitute client (07-tendermint-72) with status Frozen: client state is not active
+keeper	Expired	Expired	1-7	client/29	cannot recover client using substitute client (07-tendermint-72) with status Expired: client state is not active
+keeper	Expired	Expired	1-8	client/29	cannot recover client using substitute client (07-tendermint-72) with status Expired: client state is not active
+keeper	Expired	Expired	1-9	client/29	cannot recover client using substitute client (07-tendermint-72) with status Expired: client state is not active
+keeper	Expired	Expired	2-1	client/29	cannot recover client using substitute client (07-tendermint-72) with status Expired: client state is not active
