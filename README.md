@@ -33,18 +33,19 @@ pairs through `SdkVersion::SUPPORTED`.
 
 ## Selecting modules for one binary
 
-`ModuleVersions` records the SDK, ibc-go, x/evidence and optional wasmd revisions
-independently. An application can keep one such value per executing
+`ModuleVersions` records the SDK, ibc-go, x/evidence, wasmd and packet-forward
+revisions independently. An application can keep one such value per executing
 release. For example, the Osmosis v33 pins are
 
 ```rust
-use cosmos_sdk_version::{EvidenceVersion, IbcVersion, ModuleVersions, SdkVersion, WasmdVersion};
+use cosmos_sdk_version::{EvidenceVersion, IbcVersion, ModuleVersions, PacketForwardVersion, SdkVersion, WasmdVersion};
 
 const MODULES: ModuleVersions = ModuleVersions {
     sdk: SdkVersion::OsmosisV0_50_14V30,
     ibc: IbcVersion::UpstreamV8_8_0,
     evidence: EvidenceVersion::UpstreamV0_1_1,
     wasmd: Some(WasmdVersion::V0_54_12),
+    packet_forward: Some(PacketForwardVersion::UpstreamV8_2_0),
 };
 ```
 
@@ -56,8 +57,8 @@ twice because it includes the keeper. Newer binaries use the effective
 v0.1.2-celestia. An unknown replacement or mismatched embedded SDK
 returns `None`.
 The [module comparison](conformance/modules.sh) checks the pinned
-applications. It also records the packet-forward replacement independently.
-Use `PacketForwardVersion::from_module` with the final column. The separate
+applications. Pass the wasmd and packet-forward columns as the last two
+arguments. Omit either with `None` when it is absent. The separate
 Celestia v1 driver uses v6.1.2, which has no v8 or v10 adapter. Run `bash conformance/modules.sh ../celestia-rs/conformance ../osmosis ../gaia`
 from this workspace.
 
@@ -1115,8 +1116,8 @@ upstream v8.2.0 and v10.6.0 keepers remarshal the next field. The
 v8.2.1-celestia replacement keeps the original bytes or the unquoted
 string and checks numeric timeout bounds before conversion. Applications
 own the activation height. For a full receive decision, resolve
-`cosmos_sdk_ibc::forward::Middleware::for_releases` with the effective
-packet-forward and IBC versions. Its `on_recv` checks the memo and route
+`cosmos_sdk_ibc::forward::Middleware::for_modules` with the executing
+binary's module versions. Its `on_recv` checks the memo and route
 before any funds move. The IBC host tag supplies the source location
 embedded in identifier errors. Unknown release pairs return `None`.
 For a rejected route, pass the original error bytes to

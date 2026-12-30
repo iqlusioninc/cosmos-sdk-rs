@@ -8,10 +8,11 @@ fn retries_follow_the_linked_keeper() -> Result<(), Box<dyn std::error::Error>> 
     use PacketForwardVersion::{CelestiaV8_2_1, UpstreamV8_2_0, UpstreamV10_6_0};
     for &version in PacketForwardVersion::SUPPORTED {
         let table = match version {
+            PacketForwardVersion::UpstreamV6_1_2 => continue,
             UpstreamV8_2_0 | UpstreamV10_6_0 => include_str!("retry-upstream.tsv"),
             CelestiaV8_2_1 => include_str!("retry-celestia.tsv"),
         };
-        let rules = MemoRules::for_release(version);
+        let rules = MemoRules::for_release(version).ok_or("unrecognized retry keeper")?;
         assert_eq!(table.lines().count(), 78);
         for row in table.lines() {
             let fields = row.split('\t').collect::<Vec<_>>();

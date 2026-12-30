@@ -46,6 +46,17 @@ pub enum ValidationError {
 }
 
 impl Middleware {
+    /// Select the keeper from the executing application's effective module
+    /// replacements. Absent middleware, the legacy v6 driver and unsupported
+    /// host pairs have no adapter here.
+    #[must_use]
+    pub const fn for_modules(modules: cosmos_sdk_version::ModuleVersions) -> Option<Self> {
+        let Some(middleware) = modules.packet_forward else {
+            return None;
+        };
+        Self::for_releases(middleware, modules.ibc)
+    }
+
     /// Resolve only combinations compared with the Go module graphs.
     #[must_use]
     pub const fn for_releases(middleware: PacketForwardVersion, ibc: IbcVersion) -> Option<Self> {
@@ -60,8 +71,11 @@ impl Middleware {
             (UpstreamV10_6_0, UpstreamV10_7_0) => IbcGo::V10,
             _ => return None,
         };
+        let Some(rules) = MemoRules::for_release(middleware) else {
+            return None;
+        };
         Some(Self {
-            rules: MemoRules::for_release(middleware),
+            rules,
             host,
             release: ibc,
         })
