@@ -4,6 +4,7 @@ use super::{DENOM_PREFIX, DENOM_TRACE_KEY};
 use crate::IbcGo;
 use alloc::vec::Vec;
 use core::fmt;
+use go_compat_hex::DecodeError;
 
 /// Failures in Go's hex decoder and the Comet hash length check.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -16,19 +17,21 @@ pub enum TraceHashError {
     WrongSize(usize),
 }
 
+impl From<DecodeError> for TraceHashError {
+    fn from(error: DecodeError) -> Self {
+        match error {
+            DecodeError::InvalidByte(b) => Self::InvalidByte(b),
+            DecodeError::OddLength => Self::OddLength,
+        }
+    }
+}
+
 impl fmt::Display for TraceHashError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match *self {
-            Self::OddLength => f.write_str("encoding/hex: odd length hex string"),
+            Self::OddLength => DecodeError::OddLength.fmt(f),
+            Self::InvalidByte(b) => DecodeError::InvalidByte(b).fmt(f),
             Self::WrongSize(len) => write!(f, "expected size to be 32 bytes, got {len} bytes"),
-            Self::InvalidByte(b) => {
-                // Go's %#U displays a character only for printable code points.
-                write!(f, "encoding/hex: invalid byte: U+{b:04X}")?;
-                if matches!(b, 0x20..=0x7e | 0xa1..=0xac | 0xae..=0xff) {
-                    write!(f, " '{}'", char::from(b))?;
-                }
-                Ok(())
-            }
         }
     }
 }
@@ -46,29 +49,12 @@ pub fn parse_hex_hash(input: &[u8]) -> Result<Vec<u8>, TraceHashError> {
         return Ok(Vec::new());
     }
     if input.len() != 64 {
-        if let Some(&bad) = input.iter().find(|c| !c.is_ascii_hexdigit()) {
-            return Err(TraceHashError::InvalidByte(bad));
-        }
-        if !input.len().is_multiple_of(2) {
-            return Err(TraceHashError::OddLength);
-        }
-        return Err(TraceHashError::WrongSize(input.len() / 2));
+        let decoded_len = go_compat_hex::validate(input)?;
+        return Err(TraceHashError::WrongSize(decoded_len));
     }
-    let mut result = Vec::with_capacity(32);
-    for &[hi, lo] in input.as_chunks::<2>().0 {
-        result.push((digit(hi)? << 4) | digit(lo)?);
-    }
-    Ok(result)
+    go_compat_hex::decode(input).map_err(|failure| failure.error.into())
 }
 
-fn digit(byte: u8) -> Result<u8, TraceHashError> {
-    match byte {
-        b'0'..=b'9' => Ok(byte - b'0'),
-        b'a'..=b'f' => Ok(byte - b'a' + 10),
-        b'A'..=b'F' => Ok(byte - b'A' + 10),
-        _ => Err(TraceHashError::InvalidByte(byte)),
-    }
-}
 /// Error after the caller has checked its SDK's denomination syntax.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum VoucherError<'a> {
