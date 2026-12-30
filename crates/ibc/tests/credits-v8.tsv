@@ -1,0 +1,19 @@
+name	method	wire_denom	recipient	blocked	injected_failure	initial_escrow	denom	calls	outcome	escrow_bank	escrow_total
+recv-blocked-mint	receive	uatom	user	1	none	0	ibc/EF48E6B1A1A19F47ECAEA62F5670C37C0580E86A9E88498B7E393EB6F49F33C0	HasDenomMetaData,SetDenomMetaData,MintCoins,SendCoinsFromModuleToAccount	ok	0	0
+recv-module-release	receive	transfer/channel-2/uatom	module	1	none	11	uatom	BlockedAddr	blocked	11	11
+recv-release-send-failure	receive	transfer/channel-2/uatom	user	0	send	11	uatom	BlockedAddr,SendCoins	send failure	11	11
+timeout-refund-blocked-mint	timeout	transfer/channel-2/uatom	sender	1	none	0	ibc/9117A26BA81E29FA4F78F57DC2BD90CD3D26848101BA880445F119B22A1E254E	MintCoins,SendCoinsFromModuleToAccount	ok	0	0
+timeout-refund-to-module	timeout	transfer/channel-2/uatom	module	1	none	0	ibc/9117A26BA81E29FA4F78F57DC2BD90CD3D26848101BA880445F119B22A1E254E	MintCoins,SendCoinsFromModuleToAccount	ok	0	0
+recv-mint-raw	receive	uatom	user	0	none	0	ibc/EF48E6B1A1A19F47ECAEA62F5670C37C0580E86A9E88498B7E393EB6F49F33C0	HasDenomMetaData,SetDenomMetaData,MintCoins,SendCoinsFromModuleToAccount	ok	0	0
+recv-release-voucher	receive	transfer/channel-2/uatom	user	0	none	11	uatom	BlockedAddr,SendCoins	ok	4	4
+recv-blocked-recipient	receive	transfer/channel-2/uatom	user	1	none	11	uatom	BlockedAddr	blocked	11	11
+recv-to-blocked-transfer-module	receive	uatom	module	1	none	0	ibc/EF48E6B1A1A19F47ECAEA62F5670C37C0580E86A9E88498B7E393EB6F49F33C0	HasDenomMetaData,SetDenomMetaData,MintCoins,SendCoinsFromModuleToAccount	ok	0	0
+recv-mint-failure	receive	uatom	user	0	mint	0	ibc/EF48E6B1A1A19F47ECAEA62F5670C37C0580E86A9E88498B7E393EB6F49F33C0	HasDenomMetaData,SetDenomMetaData,MintCoins	mint failure	0	0
+recv-send-failure	receive	uatom	user	0	send	0	ibc/EF48E6B1A1A19F47ECAEA62F5670C37C0580E86A9E88498B7E393EB6F49F33C0	HasDenomMetaData,SetDenomMetaData,MintCoins,SendCoinsFromModuleToAccount	send failure	0	0
+timeout-refund-mint-voucher	timeout	transfer/channel-2/uatom	sender	0	none	0	ibc/9117A26BA81E29FA4F78F57DC2BD90CD3D26848101BA880445F119B22A1E254E	MintCoins,SendCoinsFromModuleToAccount	ok	0	0
+timeout-refund-release-native	timeout	uatom	sender	0	none	11	uatom	SendCoins	ok	4	4
+timeout-refund-blocked-sender	timeout	uatom	sender	1	none	11	uatom	SendCoins	ok	4	4
+timeout-refund-mint-failure	timeout	transfer/channel-2/uatom	sender	0	mint	0	ibc/9117A26BA81E29FA4F78F57DC2BD90CD3D26848101BA880445F119B22A1E254E	MintCoins	mint failure	0	0
+timeout-refund-send-panic	timeout	transfer/channel-2/uatom	sender	0	send	0	ibc/9117A26BA81E29FA4F78F57DC2BD90CD3D26848101BA880445F119B22A1E254E	MintCoins,SendCoinsFromModuleToAccount	refund panic	0	0
+timeout-release-insufficient	timeout	uatom	sender	0	none	3	uatom	SendCoins	send failure	3	3
+timeout-release-send-failure	timeout	uatom	sender	0	send	11	uatom	SendCoins	send failure	11	11

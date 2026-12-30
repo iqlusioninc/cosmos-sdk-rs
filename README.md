@@ -1362,6 +1362,16 @@ escrow. A return removes exactly one hop. Other hops can remain, so the
 local bank name can still be a voucher. The v8 keeper adjusts the wire
 string before parsing. The v10 keeper edits an already parsed trace.
 
+Use `transfer::credit::Credit` with the resulting action and `Flow::Receipt`
+or `Flow::Refund`. Call `blocked` before registering a new voucher, then
+run `execute` in the application's transaction cache. Supply the destination
+port and channel for receipts and the source for refunds. The v8 transfer
+keeper checks blocked recipients only on incoming escrow releases and
+pays minted tokens with the bank module-to-account method. The v10 keeper
+checks both flows, exempts its own address and pays directly from that
+address. Applications keep bank policy, gas accounting, event encoding
+and error recovery local.
+
 ## Coin denominations
 
 `cosmos_sdk_types::coins::find` borrows the matching element in a sorted
