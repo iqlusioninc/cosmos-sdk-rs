@@ -838,6 +838,12 @@ A decoded document must agree with the proposal's title and summary on SDKs
 that have those fields. The v0.46 schema uses a string for `authors` and
 has no separate proposal text to compare.
 
+`cosmos_sdk_types::governance::Limits` takes the application's configured
+maximum. Zero selects the SDK default of 255 bytes. Gaia and Osmosis supply
+10,200 bytes. Pass the original Go string lengths to `check_proposal` after
+validating the deposit. The keeper checks metadata, then summary, then title.
+Votes use `check_metadata` alone.
+
 `cosmos_sdk_coins::governance` validates single and weighted governance votes.
 It checks weight and choice together before checking for duplicates, then
 compares the total with one. The keeper keeps each accepted weight's original
