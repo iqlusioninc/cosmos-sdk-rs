@@ -7,6 +7,7 @@
 mod authorization;
 mod debit;
 mod multisend;
+mod reads;
 mod send;
 mod settings;
 mod stake;
@@ -16,6 +17,7 @@ mod totals;
 pub use authorization::{RemainingLimit, SendDecision, SpendError};
 pub use debit::{DebitError, debit_unlocked, spendable_coin};
 pub use multisend::{MultiSendStep, RecipientText, multi_send};
+pub use reads::{get_balance, get_supply};
 pub use send::{SendStep, send_coins};
 pub use settings::{SendParam, first_disabled, first_disabled_for};
 pub use stake::{StakeStep, StakeTransfer, transfer_stake};

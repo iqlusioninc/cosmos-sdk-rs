@@ -257,6 +257,7 @@ version = "0.1.0"
 name = "cosmos-sdk-coins"
 version = "0.1.0"
 dependencies = [
+ "cosmos-sdk-gas",
  "cosmos-sdk-math",
  "cosmos-sdk-store",
  "cosmos-sdk-types",

@@ -6,8 +6,10 @@
 #![no_std]
 
 pub mod ante;
+mod cursor;
 mod store;
 mod transaction;
+pub use cursor::{MeteredCursor, StoreEntry};
 pub use store::StoreCharge;
 pub use transaction::{ChargeError, TransactionGas};
 

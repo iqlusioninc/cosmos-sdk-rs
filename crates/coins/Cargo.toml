@@ -17,3 +17,6 @@ cosmos-sdk-store.workspace = true
 cosmos-sdk-version.workspace = true
 prost = { version = "0.13", default-features = false, features = ["derive"] }
 cosmos-sdk-types.workspace = true
+
+[dev-dependencies]
+cosmos-sdk-gas = { path = "../gas" }

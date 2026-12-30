@@ -1,0 +1,24 @@
+github.com/celestiaorg/cosmos-sdk@v0.52.12	20	0	0	1081	0	1018		30
+github.com/celestiaorg/cosmos-sdk@v0.52.12	20	1	7	1084	103	1027	7utest	228
+github.com/celestiaorg/cosmos-sdk@v0.52.12	20	2	7	1084	103	1027	41uabc,7utest	390
+github.com/celestiaorg/cosmos-sdk@v0.52.12	20	3	7	1084	103	1027	41uabc,7utest,100000uzzzz	519
+github.com/celestiaorg/cosmos-sdk@v0.52.12	32	0	0	1117	0	1018		30
+github.com/celestiaorg/cosmos-sdk@v0.52.12	32	1	7	1120	103	1027	7utest	300
+github.com/celestiaorg/cosmos-sdk@v0.52.12	32	2	7	1120	103	1027	41uabc,7utest	498
+github.com/celestiaorg/cosmos-sdk@v0.52.12	32	3	7	1120	103	1027	41uabc,7utest,100000uzzzz	663
+github.com/osmosis-labs/cosmos-sdk@v0.50.14-v30-osmo	20	0	0	1081	0	1018		30
+github.com/osmosis-labs/cosmos-sdk@v0.50.14-v30-osmo	20	1	7	1084	103	1027	7utest	228
+github.com/osmosis-labs/cosmos-sdk@v0.50.14-v30-osmo	20	2	7	1084	103	1027	41uabc,7utest	390
+github.com/osmosis-labs/cosmos-sdk@v0.50.14-v30-osmo	20	3	7	1084	103	1027	41uabc,7utest,100000uzzzz	519
+github.com/osmosis-labs/cosmos-sdk@v0.50.14-v30-osmo	32	0	0	1117	0	1018		30
+github.com/osmosis-labs/cosmos-sdk@v0.50.14-v30-osmo	32	1	7	1120	103	1027	7utest	300
+github.com/osmosis-labs/cosmos-sdk@v0.50.14-v30-osmo	32	2	7	1120	103	1027	41uabc,7utest	498
+github.com/osmosis-labs/cosmos-sdk@v0.50.14-v30-osmo	32	3	7	1120	103	1027	41uabc,7utest,100000uzzzz	663
+github.com/cosmos/cosmos-sdk@v0.53.9	20	0	0	1081	0	1018		30
+github.com/cosmos/cosmos-sdk@v0.53.9	20	1	7	1084	103	1027	7utest	228
+github.com/cosmos/cosmos-sdk@v0.53.9	20	2	7	1084	103	1027	41uabc,7utest	390
+github.com/cosmos/cosmos-sdk@v0.53.9	20	3	7	1084	103	1027	41uabc,7utest,100000uzzzz	519
+github.com/cosmos/cosmos-sdk@v0.53.9	32	0	0	1117	0	1018		30
+github.com/cosmos/cosmos-sdk@v0.53.9	32	1	7	1120	103	1027	7utest	300
+github.com/cosmos/cosmos-sdk@v0.53.9	32	2	7	1120	103	1027	41uabc,7utest	498
+github.com/cosmos/cosmos-sdk@v0.53.9	32	3	7	1120	103	1027	41uabc,7utest,100000uzzzz	663

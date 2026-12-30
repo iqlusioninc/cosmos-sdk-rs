@@ -130,3 +130,14 @@ direction, scenario, success, ordered account reads, hooks and events,
 then the delegator and module balances. Read these balances before
 discarding the cached context. A missing delegator leaves a debit in
 this context. Only the refund has already emitted a spent event.
+
+## Native bank reads
+
+Run `bash conformance/bank/reads.sh CELESTIA_CONFORMANCE OSMOSIS GAIA`
+from the workspace root. Each keeper reads committed test data with a
+fresh gas meter per query. The rows record SDK, address length, balance
+count, then each result and gas consumed for `GetBalance`, `GetSupply`
+and `GetAllBalances`. The account can have zero to three balances,
+including a legacy encoded coin. Another account and a signed supply
+offset share the store. The Rust tests compare the complete results,
+including the raw byte costs of the legacy entry and the order of coins.

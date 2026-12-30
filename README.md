@@ -771,6 +771,19 @@ the current record and then the flat cost, including when the iterator is
 created. All ten SDK versions agree on the order and cost of these steps
 in the [store comparison](conformance/gas).
 
+`cosmos_sdk_gas::MeteredCursor` owns one prefetched row. Opening an
+empty range charges one flat seek. For a nonempty range the first row
+is billed on open and again on advance. Later advances bill the row
+being left, even at the end of the range. A failed charge stops the
+next lookup. The application supplies the store and gas meter.
+
+`cosmos_sdk_coins::bank::get_balance` and `get_supply` build the native
+keeper keys and return zero only for an absent key or a decoded zero.
+The caller chooses a balance codec and supplies a metered read. Native
+supply reads use the total even on Osmosis. The gRPC `supply_of` query
+also reads its signed adjustment on that SDK. The [bank comparison](conformance/bank)
+checks single reads and account scans on all three applications.
+
 The `ante` module charges transaction bytes and incomplete signatures
 during simulation. The application chooses the per-byte rate, loads the
 key and calls the meter in decorator order. The SDK uses wrapping
