@@ -25,6 +25,10 @@ type trace struct {
 	calls                 []string
 	scenario              string
 	sender, other, module sdk.AccAddress
+	blockedTarget         sdk.AccAddress
+	missingModule         string
+	moduleAccounts        map[string]sdk.ModuleAccountI
+	force                 bool
 }
 
 var stopped = errors.New("bank stop")
@@ -45,9 +49,13 @@ func (t *trace) role(addr sdk.AccAddress) string {
 		return "other"
 	case addr.Equals(t.module):
 		return "module"
-	default:
-		panic("unexpected account")
 	}
+	for name, account := range t.moduleAccounts {
+		if account.GetAddress().Equals(addr) {
+			return "module-" + name
+		}
+	}
+	panic("unexpected account")
 }
 
 func (t *trace) GetDenomMetaData(context.Context, string) (bank.Metadata, bool) {
@@ -73,7 +81,23 @@ func (t *trace) GetAccount(_ context.Context, addr sdk.AccAddress) sdk.AccountI 
 
 func (t *trace) BlockedAddr(addr sdk.AccAddress) bool {
 	_ = t.mark("blocked-" + t.role(addr))
-	return addr.Equals(t.module)
+	return addr.Equals(t.module) || addr.Equals(t.blockedTarget)
+}
+
+func (t *trace) GetModuleAccount(_ context.Context, name string) sdk.ModuleAccountI {
+	t.calls = append(t.calls, "module-"+name)
+	if name == t.missingModule {
+		return nil
+	}
+	return t.moduleAccounts[name]
+}
+
+func (t *trace) SendCoins(_ context.Context, from, to sdk.AccAddress, _ sdk.Coins) error {
+	t.calls = append(t.calls, "send-"+t.role(from)+"-to-"+t.role(to))
+	if t.scenario == "send-error" {
+		return stopped
+	}
+	return nil
 }
 
 func (t *trace) MintCoins(context.Context, string, sdk.Coins) error { return t.mark("mint") }
@@ -149,6 +173,14 @@ func run(op, scenario string, enabled bool) {
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "force" {
+		forceCases()
+		return
+	}
+	if len(os.Args) > 1 && os.Args[1] == "force-validate" {
+		validateForceCases()
+		return
+	}
 	if len(os.Args) > 1 && os.Args[1] == "authority" {
 		authorities()
 		return

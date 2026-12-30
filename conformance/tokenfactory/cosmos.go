@@ -16,10 +16,22 @@ import (
 
 func newKeeper(key *store.KVStoreKey, t *trace, enabled bool) keeper.Keeper {
 	var caps []string
-	if enabled {
+	var perms map[string][]string
+	if t.force {
+		perms = forcePermissions()
+		if enabled {
+			caps = append(caps, types.EnableForceTransfer)
+		}
+	} else if enabled {
 		caps = append(caps, types.EnableBurnFrom)
 	}
-	return keeper.NewKeeper(nil, key, nil, t, t, nil, caps, "")
+	return keeper.NewKeeper(nil, key, perms, t, t, nil, caps, "")
+}
+
+func disabledForce(err error) bool { return errors.Is(err, types.ErrCapabilityNotEnabled) }
+
+func forceProviders() []forceProvider {
+	return []forceProvider{{name: "cosmos-disabled"}, {name: "cosmos-enabled", enabled: true}}
 }
 
 func classify(err error, scenario string) string {

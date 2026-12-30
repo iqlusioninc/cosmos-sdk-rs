@@ -15,8 +15,16 @@ import (
 )
 
 func newKeeper(key *store.KVStoreKey, t *trace, _ bool) keeper.Keeper {
-	return keeper.NewKeeper(key, params.NewSubspace(nil, nil, key, nil, "tokenfactory"), map[string][]string{"fixture": nil}, t, t, nil)
+	perms := map[string][]string{"fixture": nil}
+	if t.force {
+		perms = forcePermissions()
+	}
+	return keeper.NewKeeper(key, params.NewSubspace(nil, nil, key, nil, "tokenfactory"), perms, t, t, nil)
 }
+
+func disabledForce(error) bool { return false }
+
+func forceProviders() []forceProvider { return []forceProvider{{name: "osmosis-v33"}} }
 
 func classify(err error, scenario string) string {
 	switch {
