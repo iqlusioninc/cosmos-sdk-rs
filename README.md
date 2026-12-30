@@ -1316,6 +1316,11 @@ string before parsing. The v10 keeper edits an already parsed trace.
 
 ## Coin denominations
 
+`cosmos_sdk_types::coins::find` borrows the matching element in a sorted
+slice. It takes the same branch at each midpoint as `sdk.Coins.Find` on
+every supported release. Callers supply the denomination accessor and
+choose how to handle missing entries.
+
 `cosmos_sdk_types::coins::validate` checks a borrowed slice in wire order.
 Supply the denomination accessor and the application's sign check. The
 sign check runs only after the denomination and its position pass.
