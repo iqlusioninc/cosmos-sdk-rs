@@ -100,16 +100,16 @@ pub fn unvested(original: &[(String, Int)], vested: Amounts) -> Result<Amounts, 
     if !sorted(&payment) {
         payment.sort_by(|a, b| a.0.cmp(&b.0));
     }
-    for (_, amount) in &mut payment {
-        *amount = amount.neg();
-    }
-    let coins = integer::add(original, &payment, |c| (&c.0, &c.1), |d, n| (d, n)).map_err(
-        |err| match err {
-            AddError::ReceiverOrder => BalanceError::OriginalOrder,
-            AddError::ArgumentOrder => BalanceError::PeriodOrder,
-            AddError::Arithmetic(error) => BalanceError::Arithmetic(error),
-        },
-    )?;
+    let coins = integer::subtract(
+        original.iter().map(|(d, n)| (d.as_str(), n)),
+        payment.iter().map(|(d, n)| (d.as_str(), n)),
+        |d, n| (d.to_owned(), n),
+    )
+    .map_err(|err| match err {
+        AddError::ReceiverOrder => BalanceError::OriginalOrder,
+        AddError::ArgumentOrder => BalanceError::PeriodOrder,
+        AddError::Arithmetic(error) => BalanceError::Arithmetic(error),
+    })?;
     if coins.iter().any(|(_, amount)| amount.is_negative()) {
         return Err(BalanceError::Negative);
     }

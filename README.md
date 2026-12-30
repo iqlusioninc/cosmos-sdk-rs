@@ -244,8 +244,10 @@ come from the Go standard library.
 
 For two sorted lists, `cosmos_sdk_coins::integer::add` merges equal
 denominations in a single pass after checking both input orders. It borrows
-each application's coin type. The vesting keeper uses this operation to
-subtract released payments, including rounded zeroes.
+each application's coin type. `cosmos_sdk_coins::integer::subtract` takes
+an ordered payment and returns the nonzero differences. The vesting keeper
+uses it for released payments, including rounded zeroes. Bank authorizations
+borrow the denomination strings while computing the remaining spend limit.
 
 `cosmos_sdk_coins::CoinTotals` accumulates one validated SDK coin at a
 time. Each addition checks the 256-bit boundary before the next input.

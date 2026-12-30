@@ -56,32 +56,15 @@ impl<'a> RemainingLimit<'a> {
         limit: impl Iterator<Item = (&'a str, &'a Int)> + Clone,
         payment: impl Iterator<Item = (&'a str, &'a Int)> + Clone,
     ) -> Result<Self, SpendError> {
-        if !limit.clone().map(|(d, _)| d).is_sorted() {
-            return Err(SpendError::LimitOrder);
-        }
-        if !payment.clone().map(|(d, _)| d).is_sorted() {
-            return Err(SpendError::PaymentOrder);
-        }
-        let mut limit = limit.peekable();
-        let mut payment = payment.peekable();
-        let mut coins = Vec::new();
-        while let Some(denom) = [limit.peek(), payment.peek()]
-            .into_iter()
-            .flatten()
-            .map(|&(d, _)| d)
-            .min()
-        {
-            let mut sum = Int::zero();
-            while let Some((_, n)) = limit.next_if(|(d, _)| *d == denom) {
-                sum = sum.checked_add(n).map_err(SpendError::Arithmetic)?;
-            }
-            while let Some((_, n)) = payment.next_if(|(d, _)| *d == denom) {
-                sum = sum.checked_sub(n).map_err(SpendError::Arithmetic)?;
-            }
-            if !sum.is_zero() {
-                coins.push((denom, sum));
-            }
-        }
+        use crate::integer::{self, AddError};
+
+        let coins = integer::subtract(limit, payment, |denom, value| (denom, value)).map_err(
+            |e| match e {
+                AddError::ReceiverOrder => SpendError::LimitOrder,
+                AddError::ArgumentOrder => SpendError::PaymentOrder,
+                AddError::Arithmetic(error) => SpendError::Arithmetic(error),
+            },
+        )?;
         Ok(Self(coins))
     }
 

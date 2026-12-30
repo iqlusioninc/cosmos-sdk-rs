@@ -59,3 +59,37 @@ fn a_long_run_of_duplicates_is_consumed_once() -> Result<(), Box<dyn std::error:
     assert!(visits.get() <= 3 * (left.len() + right.len()));
     Ok(())
 }
+
+#[test]
+fn safe_sub_matches_go_on_normalized_payments() -> Result<(), Box<dyn std::error::Error>> {
+    use cosmos_sdk_coins::integer::subtract;
+    let input = include_str!("fixtures/subtract.tsv");
+    assert_eq!(input.lines().count(), 16);
+    for line in input.lines() {
+        let fields = line.split('\t').collect::<Vec<_>>();
+        let [first, second, expected] = fields.as_slice() else {
+            return Err("bad fixture".into());
+        };
+        let left = coins(first)?;
+        let right = coins(second)?;
+        let result = subtract(left.iter().map(view), right.iter().map(view), |d, n| (d, n));
+        let actual = match result {
+            Ok(entries) => {
+                let negative = entries.iter().any(|(_, n)| n.is_negative());
+                let text = entries
+                    .into_iter()
+                    .map(|(d, n)| format!("{d}={n}"))
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                format!("{negative} {}", if text.is_empty() { "-" } else { &text })
+            }
+            Err(error) => format!("panic {error}"),
+        };
+        assert_eq!(actual, *expected, "{first} - {second}");
+    }
+    Ok(())
+}
+
+fn view((denom, amount): &(String, Int)) -> (&str, &Int) {
+    (denom, amount)
+}

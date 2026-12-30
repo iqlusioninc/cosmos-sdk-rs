@@ -1,8 +1,9 @@
-// Compare the raw Coins.Add operation, including repeated denominations.
+// Compare Coins.Add and Coins.SafeSub, including repeated denominations.
 package main
 
 import (
 	"fmt"
+	"os"
 	"strings"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -30,8 +31,12 @@ func result(left, right sdk.Coins) (answer string) {
 			answer = "panic " + fmt.Sprint(p)
 		}
 	}()
+	return text(left.Add(right...))
+}
+
+func text(sum sdk.Coins) string {
 	var out []string
-	for _, c := range left.Add(right...) {
+	for _, c := range sum {
 		out = append(out, c.Denom+"="+c.Amount.String())
 	}
 	if len(out) == 0 {
@@ -40,8 +45,33 @@ func result(left, right sdk.Coins) (answer string) {
 	return strings.Join(out, " ")
 }
 
+func sub(left, right sdk.Coins) (answer string) {
+	defer func() {
+		if p := recover(); p != nil {
+			answer = "panic " + fmt.Sprint(p)
+		}
+	}()
+	diff, negative := left.SafeSub(right...)
+	return fmt.Sprintf("%t %s", negative, text(diff))
+}
+
 func main() {
 	const max = "115792089237316195423570985008687907853269984665640564039457584007913129639935"
+	if len(os.Args) == 2 && os.Args[1] == "subtract" {
+		for _, row := range [][2]string{
+			{}, {"aaa=0", ""}, {"", "aaa=2"}, {"aaa=3", "aaa=2"}, {"aaa=4", "aaa=4"},
+			{"aaa=1", "aaa=2"}, {"aaa=1 aaa=4 bbb=3", "aaa=2 bbb=3"},
+			{"aaa=1 aaa=2 bbb=3", "aaa=4 bbb=2"},
+			{"aaa=2 bbb=3", "bbb=1 ccc=1"}, {"aaa=-3", "aaa=2"},
+			{"aaa=9 bbb=10 ccc=11", "aaa=4 ccc=11 ddd=1"},
+			{"ccc=1 aaa=2", "aaa=1"}, {"aaa=" + max, "aaa=" + max},
+			{"aaa=" + max + " aaa=1", "aaa=1"}, {"aaa=-" + max, "aaa=1"},
+			{"aaa=1 aaa=-1 bbb=2", "bbb=2"},
+		} {
+			fmt.Printf("%s\t%s\t%s\n", row[0], row[1], sub(coins(row[0]), coins(row[1])))
+		}
+		return
+	}
 	for _, row := range [][2]string{
 		{}, {"aaa=0", ""}, {"", "aaa=1 bbb=0"}, {"aaa=4", "aaa=-4"},
 		{"aaa=1 aaa=2 bbb=3", "aaa=4 bbb=1 bbb=-2"},

@@ -92,7 +92,9 @@ Other releases share the standard fixture.
 
 The 24 `Coins.Add` comparisons exercise ordered pairs, duplicate entries,
 zero and negative balances, descending denominations and overflow before
-cancellation. Every SDK uses the same expected results.
+cancellation. The 16 `SafeSub` comparisons use normalized payments,
+checking both the difference and the negative flag. Every SDK uses
+the same expected results.
 
 The same run checks `sdk.Coins.Find` against ten denominations on each
 of 19 slices. Each matching amount gives the original position starting
