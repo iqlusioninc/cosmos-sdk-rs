@@ -217,6 +217,12 @@ order. For one routing key in a generic map, `Value::map_field` returns the
 last exact match, including an explicit null. The map lookup also checks
 that every numeric value can be represented as a finite float64.
 
+With the optional `structs` feature, `structure::read` projects a document
+onto a fixed Go struct schema. It merges repeated pointer fields, reuses
+slice entries and preserves raw JSON bytes. Host adapters can apply custom
+checks and distinguish a Go method failure from a saved type error.
+See [the Go comparisons](conformance/json/README.md) for examples.
+
 Use `cosmos_sdk_json::normalize` for Amino inline JSON and other fields
 that Go decodes as `interface{}` before marshaling. It sorts decoded
 keys, validates overwritten fields and uses the last of equal keys.

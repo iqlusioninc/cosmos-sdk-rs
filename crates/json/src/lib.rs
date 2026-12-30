@@ -9,6 +9,8 @@ pub mod decode;
 mod float;
 pub mod governance;
 mod normalize;
+#[cfg(feature = "structs")]
+pub mod structure;
 pub use float::float64;
 pub use normalize::{marshal_ordered, marshal_sorted, normalize};
 

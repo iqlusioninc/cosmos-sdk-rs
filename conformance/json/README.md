@@ -108,3 +108,16 @@ cargo test --locked -p cosmos-sdk-json --test bytes
 go run conformance/json/bytes/main.go -exhaustive > target/bytes.tsv
 COSMOS_SDK_JSON_BYTES_CASES="$PWD/target/bytes.tsv" cargo test --locked -p cosmos-sdk-json --test bytes
 ```
+
+## Struct projections
+
+Go's `json.Unmarshal` reads duplicate members into the same destination.
+These cases compare merged fields, slice reuse, nulls, raw bytes and
+diagnostics, including the first type error saved as decoding continues.
+The recorder exports byte slices in base64 and nil item lists as empty
+lists to match the host projection.
+
+```sh
+GOEXPERIMENT=nojsonv2 go run conformance/json/structs/main.go | cmp - crates/json/tests/fixtures/structs.tsv
+cargo test --locked -p cosmos-sdk-json --features structs --test structs
+```

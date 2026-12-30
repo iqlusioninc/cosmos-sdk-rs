@@ -1,0 +1,70 @@
+//! Compare the projection used at the host boundary with encoding/json.
+
+use cosmos_sdk_json::structure::{Fail, Struct, Type, read};
+
+const ITEM: Type = Type::Struct(&Struct {
+    name: "main.Item",
+    fields: &[("label", Type::String), ("count", Type::Uint32)],
+});
+const MESSAGE: Type = Type::Struct(&Struct {
+    name: "main.Message",
+    fields: &[
+        ("account", Type::Pointer(&ITEM)),
+        ("enabled", Type::Bool),
+        ("limit", Type::Uint64),
+        ("sequence", Type::QuotedUint64),
+        ("items", Type::List(&ITEM)),
+        ("data", Type::Bytes),
+        ("custom", Type::Raw),
+    ],
+});
+
+#[test]
+fn compare_go_struct_reads_and_error_context() -> Result<(), String> {
+    let cases = include_str!("fixtures/structs.tsv");
+    assert_eq!(cases.lines().count(), 36);
+    for line in cases.lines() {
+        let mut parts = line.splitn(3, '\t');
+        let input = parts.next().ok_or("missing input")?;
+        let kind = parts.next().ok_or("missing status")?;
+        let expected = parts.next().ok_or("missing result")?;
+        let result = read(input.as_bytes(), &MESSAGE).map_err(Fail::into_text);
+        match kind {
+            "ok" => {
+                let wanted = serde_json::from_str::<serde_json::Value>(expected)
+                    .map_err(|e| e.to_string())?;
+                assert_eq!(result, Ok(wanted), "{input}");
+            }
+            "err" => assert_eq!(result, Err(expected.to_owned()), "{input}"),
+            _ => return Err("unknown status".into()),
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn amounts_and_wasm_arrays_have_their_own_decoders() -> Result<(), Fail> {
+    const ENTRY: Type = Type::Struct(&Struct {
+        name: "test.Payment",
+        fields: &[("amount", Type::Int), ("rows", Type::Array(&ITEM))],
+    });
+    let raw = br#"{"amount":"0x1e","rows":[{"label":"a"}],"rows":[{"count":1}]}"#;
+    assert_eq!(
+        read(raw, &ENTRY)?,
+        serde_json::json!({"amount":"30","rows":[{"label":"","count":1}]})
+    );
+    assert!(read(br#"{"amount":null}"#, &ENTRY).is_err());
+    assert!(read(br#"{"amount":123}"#, &ENTRY).is_err());
+    Ok(())
+}
+
+#[test]
+fn deeply_nested_unknown_values_do_not_drive_the_schema_walk() -> Result<(), Fail> {
+    let json = format!(
+        r#"{{"skip":{}0{},"limit":42}}"#,
+        "[".repeat(9_999),
+        "]".repeat(9_999)
+    );
+    assert_eq!(read(json.as_bytes(), &MESSAGE)?["limit"], 42);
+    Ok(())
+}
