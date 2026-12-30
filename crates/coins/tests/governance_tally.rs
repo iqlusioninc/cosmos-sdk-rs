@@ -4,21 +4,18 @@
 use std::error::Error;
 
 use cosmos_sdk_coins::governance::{
-    CountError, Tally, TallyParams, ValidatorPower, defer_vote_removal,
+    CountError, Tally, TallyParams, ValidatorPower, VoteCounter, defer_vote_removal,
 };
-use cosmos_sdk_math::{Int, LegacyDec};
+use cosmos_sdk_math::Int;
 use cosmos_sdk_version::{CelestiaSdk, SdkVersion};
 
-fn record(votes: &mut Tally, power: &LegacyDec, spec: &str) -> Result<(), Box<dyn Error>> {
-    let choices = spec
-        .split(',')
+fn choices(spec: &str) -> Result<Vec<(i32, &str)>, std::num::ParseIntError> {
+    spec.split(',')
         .map(|item| {
             let (choice, weight) = item.split_once(':').unwrap_or((item, "1"));
             Ok((choice.parse::<i32>()?, weight))
         })
-        .collect::<Result<Vec<_>, std::num::ParseIntError>>()?;
-    votes.record(power, choices)?;
-    Ok(())
+        .collect()
 }
 
 fn check(sdk: SdkVersion, line: &str) -> Result<(), Box<dyn Error>> {
@@ -44,13 +41,22 @@ fn check(sdk: SdkVersion, line: &str) -> Result<(), Box<dyn Error>> {
     };
     let mut votes = Tally::default();
     let mut validator = ValidatorPower::new(tokens.parse()?, shares.parse()?);
+    let mut counter = VoteCounter::new(
+        [("operator".into(), validator.clone())],
+        |o: &(i32, &str)| (o.0, o.1),
+    );
     if *delegator != "-" {
-        let power = validator.delegate(&delegated.parse()?)?;
-        record(&mut votes, &power, delegator)?;
+        let shares = delegated.parse()?;
+        let ballot = choices(delegator)?;
+        counter.record_delegation("operator", &shares, &ballot)?;
+        votes.record(&validator.delegate(&shares)?, ballot)?;
     }
     if *operator != "-" {
-        record(&mut votes, &validator.remaining()?, operator)?;
+        let ballot = choices(operator)?;
+        votes.record(&validator.remaining()?, ballot.iter().copied())?;
+        counter.record_validator("operator", ballot);
     }
+    assert_eq!(counter.finish()?, votes, "{name}");
     let count = [*operator, *delegator]
         .into_iter()
         .filter(|s| *s != "-")
@@ -152,4 +158,56 @@ fn a_keeper_error_stops_the_tally_at_the_first_failed_read() {
         assert_eq!(result, Err(error), "{sdk:?}");
         assert_eq!(order, expected, "{sdk:?}");
     }
+}
+
+#[test]
+fn delegations_override_only_their_share_of_a_bonded_validator() -> Result<(), Box<dyn Error>> {
+    let validators = [
+        (
+            "a".to_owned(),
+            ValidatorPower::new("100".parse()?, "200".parse()?),
+        ),
+        (
+            "b".to_owned(),
+            ValidatorPower::new("75".parse()?, "75".parse()?),
+        ),
+        (
+            "c".to_owned(),
+            ValidatorPower::new("60".parse()?, "60".parse()?),
+        ),
+    ];
+    let mut counter = VoteCounter::new(validators, |o: &(i32, &str)| (o.0, o.1));
+    // A validator can vote before its delegators. Their power still comes off first.
+    counter.record_validator("a", choices("3")?);
+    let ballot = choices("1:0.8,2:0.2")?;
+    for (validator, shares) in [("a", "80"), ("b", "25"), ("c", "10"), ("unbonded", "6")] {
+        counter.record_delegation(validator, &shares.parse()?, &ballot)?;
+    }
+    // Self-delegation is counted once. A nonvoting validator contributes
+    // just the delegations that cast ballots.
+    counter.record_delegation("b", &"5".parse()?, &choices("4")?)?;
+    counter.record_validator("b", choices("4")?);
+    counter.record_validator("unbonded", choices("3")?);
+    let tally = counter.finish()?;
+    assert_eq!(
+        tally.counts().map(|n| n.to_string()),
+        ["60", "15", "60", "50"]
+    );
+    Ok(())
+}
+
+#[test]
+fn a_rejected_vote_does_not_reduce_validator_power() -> Result<(), Box<dyn Error>> {
+    let validator = ValidatorPower::new("85".parse()?, "100".parse()?);
+    let mut counter = VoteCounter::new([("a".into(), validator)], |o: &(i32, &str)| (o.0, o.1));
+    counter.record_validator("a", choices("1")?);
+    assert_eq!(
+        counter.record_delegation("a", &"20".parse()?, &choices("3:0.5,7:0.5")?),
+        Err(CountError::UnknownChoice(7))
+    );
+    assert_eq!(
+        counter.finish()?.counts().map(|n| n.to_string()),
+        ["85", "0", "0", "0"]
+    );
+    Ok(())
 }

@@ -15,6 +15,14 @@ import (
 
 var operator = sdk.AccAddress(bytes.Repeat([]byte{0x22}, 20))
 
+// The second validator's ballot sorts before the delegator. The third
+// validator has stake but casts no ballot. Another operator is unbonded.
+var early = sdk.AccAddress(bytes.Repeat([]byte{0x01}, 20))
+var absent = sdk.AccAddress(bytes.Repeat([]byte{0x33}, 20))
+var unbonded = sdk.AccAddress(bytes.Repeat([]byte{0x44}, 20))
+
+const overrides = "delegator-overrides"
+
 type tallyCase struct {
 	name                            string
 	bonded, tokens                  int64
@@ -43,10 +51,25 @@ func (c tallyCase) votes() []gov.Vote {
 		}
 		votes = append(votes, gov.NewVote(proposal, []sdk.AccAddress{voter, operator}[i], opts, ""))
 	}
+	if c.name == overrides {
+		votes = append(votes,
+			gov.NewVote(proposal, early, gov.WeightedVoteOptions{vote(4, "1")}, ""),
+			gov.NewVote(proposal, unbonded, gov.WeightedVoteOptions{vote(3, "1")}, ""),
+		)
+	}
 	return votes
 }
 
 func tallies() {
+	// Run the same multi-validator case as the Rust comparison. A ballot
+	// overrides only the delegator's own shares, including self-delegation.
+	c := tallyCase{overrides, 235, 100, "200", "80", "3", "1:0.8,2:0.2", false, true, true}
+	_, _, result, _ := runTally(c)
+	counts := fmt.Sprintf("%s,%s,%s,%s", result.YesCount, result.AbstainCount, result.NoCount, result.NoWithVetoCount)
+	if counts != "60,15,60,50" {
+		panic(fmt.Sprintf("unexpected multi-validator tally %s", counts))
+	}
+
 	for _, c := range []tallyCase{
 		{"no-stake", 0, 0, "0", "0", "-", "-", false, true, true},
 		{"no-votes", 100, 100, "100", "0", "-", "-", false, true, true},

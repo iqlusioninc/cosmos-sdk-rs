@@ -92,12 +92,29 @@ func (s tallyStake) TotalBondedTokens(context.Context) (math.Int, error) {
 	return math.NewInt(s.c.bonded), nil
 }
 func (s tallyStake) IterateBondedValidatorsByPower(_ context.Context, f func(int64, staking.ValidatorI) bool) error {
+	if s.c.name == overrides {
+		f(1, staking.Validator{OperatorAddress: sdk.ValAddress(early).String(), Status: staking.Bonded, Tokens: math.NewInt(75), DelegatorShares: math.LegacyMustNewDecFromStr("75")})
+		f(2, staking.Validator{OperatorAddress: sdk.ValAddress(absent).String(), Status: staking.Bonded, Tokens: math.NewInt(60), DelegatorShares: math.LegacyMustNewDecFromStr("60")})
+	}
 	if s.c.tokens != 0 {
 		f(0, staking.Validator{OperatorAddress: sdk.ValAddress(operator).String(), Status: staking.Bonded, Tokens: math.NewInt(s.c.tokens), DelegatorShares: math.LegacyMustNewDecFromStr(s.c.shares)})
 	}
 	return nil
 }
 func (s tallyStake) IterateDelegations(_ context.Context, who sdk.AccAddress, f func(int64, staking.DelegationI) bool) error {
+	if s.c.name == overrides {
+		record := func(i int64, to sdk.AccAddress, shares string) {
+			f(i, staking.Delegation{DelegatorAddress: who.String(), ValidatorAddress: sdk.ValAddress(to).String(), Shares: math.LegacyMustNewDecFromStr(shares)})
+		}
+		if bytes.Equal(who, early) {
+			record(0, early, "5")
+		}
+		if bytes.Equal(who, voter) {
+			record(1, early, "25")
+			record(2, absent, "10")
+			record(3, unbonded, "6")
+		}
+	}
 	if bytes.Equal(who, voter) {
 		f(0, staking.Delegation{DelegatorAddress: who.String(), ValidatorAddress: sdk.ValAddress(operator).String(), Shares: math.LegacyMustNewDecFromStr(s.c.delegated)})
 	}
