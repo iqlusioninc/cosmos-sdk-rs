@@ -5,15 +5,7 @@ root="$PWD"
 source "$root/conformance/sdk-module.sh"
 for project in "${sdk_projects[@]}" v12; do
     work="$root/target/governance-vectors/$project"
-    if [[ $project == v12 ]]; then
-        export GOTOOLCHAIN=go1.26.12
-        mkdir -p "$work"
-        install -m 0644 "$4/go.mod" "$4/go.sum" "$work/"
-        keeper=keeper.go
-        version=github.com/celestiaorg/cosmos-sdk@v0.53.11
-    else
-        sdk_module "$project" "$work" "$@"
-    fi
+    sdk_module "$project" "$work" "$@"
     source_dir="$root/conformance/governance"
     cp "$source_dir/main.go" "$source_dir/tally.go" "$source_dir/$keeper" "$source_dir/${keeper%keeper.go}power.go" \
         "$source_dir/${keeper%keeper.go}cancel.go" "$source_dir/deadline_cases.go" "$source_dir/${keeper%keeper.go}deadline.go" \

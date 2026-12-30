@@ -663,6 +663,15 @@ response time and entry height.
 
 ## Vesting accounts
 
+`cosmos_sdk_coins::vesting::Grant::for_message` chooses the stored
+schedule for a continuous or delayed account. Pass Unix seconds. Celestia
+since SDK v0.50 requires a positive message start strictly before the
+end. Its v0.46 keeper checks the interval first, then substitutes the
+block time for a zero start. Gaia and Osmosis supply only an end and
+use the block time as the continuous start. They can store an account
+whose end has already passed. Delayed accounts omit the start from
+storage. The caller handles address checks, account creation and payment.
+
 `cosmos_sdk_coins::vesting::Schedule` evaluates continuous, delayed,
 periodic and permanently locked accounts at a Unix second. A continuous
 release uses the SDK's decimal quotient and then rounds each coin to the
@@ -685,8 +694,11 @@ balances. A refund consumes free coins before delegated vesting coins. Nonzero
 balances return in SDK denomination order. Applications provide their
 own coin encoding and keep the account unchanged on a failed update.
 
-The [Go comparison](conformance/vesting) runs 432 traces and five refund
-sequences per SDK. Use the same three checkouts as the distribution tests.
+The [Go comparison](conformance/vesting) runs 30 account creations, 432
+release traces and five refund sequences per SDK. It inspects the
+persisted account from the message server with a stub bank. Optionally
+pass the Celestia v12 checkout as a fourth argument to include its pinned
+SDK alongside the other ten graphs.
 
 ```sh
 bash conformance/vesting/compare.sh ../celestia-rs/conformance ../osmosis ../gaia

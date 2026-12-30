@@ -20,6 +20,7 @@ sdk_module() {
         v7) dir="$1/v8-oracle"; version=github.com/celestiaorg/cosmos-sdk@v0.52.1 ;;
         v8) dir="$1/v8-oracle"; version=github.com/celestiaorg/cosmos-sdk@v0.52.6 ;;
         v9) dir="$1/v9-oracle"; version=github.com/celestiaorg/cosmos-sdk@v0.52.8 ;;
+        v12) dir="${4:?pass the Celestia v12 checkout}"; version=github.com/celestiaorg/cosmos-sdk@v0.53.11; export GOTOOLCHAIN=go1.26.12 ;;
         *) echo "Unknown SDK project $project" >&2; return 1 ;;
     esac
     mkdir -p "$work"
