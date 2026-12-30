@@ -28,13 +28,15 @@ fn replacement_path_and_tag_select_memo_rules() {
             MemoRules::Fork,
         ),
     ];
-    assert_eq!(PacketForwardVersion::SUPPORTED.len(), cases.len());
+    let legacy = PacketForwardVersion::UpstreamV6_1_2;
+    assert_eq!(MemoRules::for_release(legacy), None);
+    assert_eq!(PacketForwardVersion::SUPPORTED.len(), cases.len() + 1);
     for (owner, major, tag, version, rules) in cases {
         let path =
             format!("github.com/{owner}/ibc-apps/middleware/packet-forward-middleware/{major}");
         assert_eq!(PacketForwardVersion::from_module(&path, tag), Some(version));
         assert_eq!(PacketForwardVersion::from_module(&path, "v8.2.1"), None);
-        assert_eq!(MemoRules::for_release(version), rules);
+        assert_eq!(MemoRules::for_release(version), Some(rules));
     }
     assert_eq!(
         PacketForwardVersion::from_module(UpstreamV8_2_0.module(), CelestiaV8_2_1.tag()),

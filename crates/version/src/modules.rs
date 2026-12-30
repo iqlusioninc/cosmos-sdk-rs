@@ -1,4 +1,4 @@
-//! Module identities for the evidence, IBC and contract keepers.
+//! Module identities for the evidence, IBC, packet-forward and contract keepers.
 
 use crate::{CelestiaSdk, SdkVersion};
 
@@ -15,12 +15,14 @@ pub struct ModuleVersions {
     pub evidence: EvidenceVersion,
     /// wasmd in applications that install its contract keeper.
     pub wasmd: Option<WasmdVersion>,
+    /// Packet-forward middleware, independently replaced by some applications.
+    pub packet_forward: Option<PacketForwardVersion>,
 }
 
 impl ModuleVersions {
     /// Resolve each (module path, tag) pair independently. Use the effective
     /// replacements from Go. For v0.46, supply the SDK pair for evidence as
-    /// well. Only omit wasmd when the keeper is absent.
+    /// well. Only omit wasmd or packet forwarding when that module is absent.
     /// A present but unrecognized module makes the entire result unknown.
     #[must_use]
     pub fn from_modules(
@@ -28,6 +30,7 @@ impl ModuleVersions {
         ibc: (&str, &str),
         evidence: (&str, &str),
         wasmd: Option<(&str, &str)>,
+        packet_forward: Option<(&str, &str)>,
     ) -> Option<Self> {
         let sdk = SdkVersion::from_module(sdk.0, sdk.1)?;
         let evidence = EvidenceVersion::from_module(evidence.0, evidence.1)?;
@@ -41,6 +44,10 @@ impl ModuleVersions {
             sdk,
             evidence,
             ibc: IbcVersion::from_module(ibc.0, ibc.1)?,
+            packet_forward: match packet_forward {
+                Some((path, tag)) => Some(PacketForwardVersion::from_module(path, tag)?),
+                None => None,
+            },
             wasmd: match wasmd {
                 Some((path, tag)) => Some(WasmdVersion::from_module(path, tag)?),
                 None => None,
@@ -122,6 +129,8 @@ impl IbcVersion {
 /// Celestia can change the replacement while keeping the same major.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PacketForwardVersion {
+    /// The separate legacy driver runs v6.1.2 on ibc-go v6.
+    UpstreamV6_1_2,
     /// Upstream v8.2.0.
     UpstreamV8_2_0,
     /// The v8.2.1-celestia fork.
@@ -133,6 +142,7 @@ pub enum PacketForwardVersion {
 impl PacketForwardVersion {
     /// Exact supported path and tag pairs, without implied ordering.
     pub const SUPPORTED: &'static [Self] = &[
+        Self::UpstreamV6_1_2,
         Self::UpstreamV8_2_0,
         Self::CelestiaV8_2_1,
         Self::UpstreamV10_6_0,
@@ -151,6 +161,9 @@ impl PacketForwardVersion {
     #[must_use]
     pub const fn module(self) -> &'static str {
         match self {
+            Self::UpstreamV6_1_2 => {
+                "github.com/cosmos/ibc-apps/middleware/packet-forward-middleware/v6"
+            }
             Self::UpstreamV8_2_0 => {
                 "github.com/cosmos/ibc-apps/middleware/packet-forward-middleware/v8"
             }
@@ -167,6 +180,7 @@ impl PacketForwardVersion {
     #[must_use]
     pub const fn tag(self) -> &'static str {
         match self {
+            Self::UpstreamV6_1_2 => "v6.1.2",
             Self::UpstreamV8_2_0 => "v8.2.0",
             Self::CelestiaV8_2_1 => "v8.2.1-celestia",
             Self::UpstreamV10_6_0 => "v10.6.0",

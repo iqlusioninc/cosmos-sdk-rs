@@ -22,14 +22,20 @@ fn read_exact_replacements_from_the_release_checkouts() -> Result<(), &'static s
         } else {
             Some(pair(wasm)?)
         };
-        let versions =
-            ModuleVersions::from_modules(pair(sdk)?, pair(ibc)?, pair(evidence)?, contract)
-                .ok_or("unrecognized module")?;
+        let versions = ModuleVersions::from_modules(
+            pair(sdk)?,
+            pair(ibc)?,
+            pair(evidence)?,
+            contract,
+            Some(pair(pfm)?),
+        )
+        .ok_or("unrecognized module")?;
         assert_eq!((versions.sdk.module(), versions.sdk.tag()), pair(sdk)?);
         assert_eq!((versions.ibc.module(), versions.ibc.tag()), pair(ibc)?);
         assert_eq!(versions.wasmd.map(|v| (v.module(), v.tag())), contract);
         let (path, tag) = pair(pfm)?;
-        let middleware = PacketForwardVersion::from_module(path, tag);
+        let middleware = versions.packet_forward;
+        assert_eq!(middleware.map(|v| (v.module(), v.tag())), Some((path, tag)));
         let expected = match *label {
             "celestia-v1" => {
                 // The separate v6 execution driver owns this legacy middleware.
@@ -38,7 +44,7 @@ fn read_exact_replacements_from_the_release_checkouts() -> Result<(), &'static s
                     "github.com/cosmos/ibc-apps/middleware/packet-forward-middleware/v6"
                 );
                 assert_eq!(tag, "v6.1.2");
-                None
+                Some(PacketForwardVersion::UpstreamV6_1_2)
             }
             "celestia-v12" => Some(PacketForwardVersion::CelestiaV8_2_1),
             "gaia-v29" => Some(PacketForwardVersion::UpstreamV10_6_0),
@@ -93,18 +99,21 @@ fn unknown_forks_and_local_replacements_do_not_select_a_default() {
     let unknown = ("../fork", "");
     let mismatched = ("github.com/cosmos/ibc-go/v8", "v8.7.2");
     assert_eq!(
-        ModuleVersions::from_modules(unknown, ibc, evidence, None),
+        ModuleVersions::from_modules(unknown, ibc, evidence, None, None),
         None
     );
     assert_eq!(
-        ModuleVersions::from_modules(sdk, mismatched, evidence, None),
+        ModuleVersions::from_modules(sdk, mismatched, evidence, None, None),
         None
     );
     assert_eq!(
-        ModuleVersions::from_modules(sdk, ibc, evidence, Some(unknown)),
+        ModuleVersions::from_modules(sdk, ibc, evidence, Some(unknown), None),
         None
     );
-    assert_eq!(ModuleVersions::from_modules(sdk, ibc, unknown, None), None);
+    assert_eq!(
+        ModuleVersions::from_modules(sdk, ibc, unknown, None, None),
+        None
+    );
     assert_eq!(
         EvidenceVersion::from_module(evidence.0, "v0.1.2-celestia"),
         None
@@ -115,10 +124,19 @@ fn unknown_forks_and_local_replacements_do_not_select_a_default() {
     );
     let embedded = EvidenceVersion::EmbeddedV0_46;
     let legacy = (embedded.module(), embedded.tag());
-    assert_eq!(ModuleVersions::from_modules(sdk, ibc, legacy, None), None);
     assert_eq!(
-        ModuleVersions::from_modules(legacy, ibc, evidence, None),
+        ModuleVersions::from_modules(sdk, ibc, legacy, None, None),
         None
     );
-    assert!(ModuleVersions::from_modules(sdk, ibc, evidence, None).is_some());
+    assert_eq!(
+        ModuleVersions::from_modules(legacy, ibc, evidence, None, None),
+        None
+    );
+    let bare = ModuleVersions::from_modules(sdk, ibc, evidence, None, None);
+    assert!(bare.is_some());
+    assert_eq!(bare.and_then(|v| v.packet_forward), None);
+    assert_eq!(
+        ModuleVersions::from_modules(sdk, ibc, evidence, None, Some(unknown)),
+        None
+    );
 }

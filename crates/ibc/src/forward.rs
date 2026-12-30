@@ -105,12 +105,13 @@ impl MemoRules {
 
     /// Select rules from the middleware release independently of the host.
     #[must_use]
-    pub const fn for_release(version: PacketForwardVersion) -> Self {
+    pub const fn for_release(version: PacketForwardVersion) -> Option<Self> {
         match version {
+            PacketForwardVersion::UpstreamV6_1_2 => None,
             PacketForwardVersion::UpstreamV8_2_0 | PacketForwardVersion::UpstreamV10_6_0 => {
-                Self::Upstream
+                Some(Self::Upstream)
             }
-            PacketForwardVersion::CelestiaV8_2_1 => Self::Fork,
+            PacketForwardVersion::CelestiaV8_2_1 => Some(Self::Fork),
         }
     }
 

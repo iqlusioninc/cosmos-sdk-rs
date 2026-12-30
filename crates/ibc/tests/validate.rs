@@ -162,3 +162,32 @@ fn map_check_precedes_the_fork_length_and_pointer_guards() -> Result<(), String>
     );
     Ok(())
 }
+
+#[test]
+fn forwarding_uses_the_two_modules_from_the_same_binary() {
+    use cosmos_sdk_version::{EvidenceVersion, ModuleVersions, SdkVersion};
+    const GAIA: ModuleVersions = ModuleVersions {
+        sdk: SdkVersion::UpstreamV0_53_9,
+        ibc: UpstreamV10_7_0,
+        evidence: EvidenceVersion::UpstreamV0_2_0,
+        wasmd: None,
+        packet_forward: Some(UpstreamV10_6_0),
+    };
+    const ACTIVE: Option<Middleware> = Middleware::for_modules(GAIA);
+    assert!(ACTIVE.is_some());
+    assert_eq!(ACTIVE, Middleware::for_releases(UpstreamV10_6_0, GAIA.ibc));
+    assert_eq!(
+        Middleware::for_modules(ModuleVersions {
+            packet_forward: None,
+            ..GAIA
+        }),
+        None
+    );
+    assert_eq!(
+        Middleware::for_modules(ModuleVersions {
+            packet_forward: Some(UpstreamV8_2_0),
+            ..GAIA
+        }),
+        None
+    );
+}
