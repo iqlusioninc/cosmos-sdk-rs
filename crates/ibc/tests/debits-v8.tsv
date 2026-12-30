@@ -1,0 +1,16 @@
+uatom	none	ok	enabled,blocked,escrow	6	0	7	18
+uatom	disabled	error	enabled	13	0	0	11
+uatom	blocked	error	enabled,blocked	13	0	0	11
+uatom	both	error	enabled	13	0	0	11
+uatom	send	error	enabled,blocked,escrow	13	0	0	11
+transfer/channel-2/uatom	none	ok	enabled,blocked,module,burn	6	0	0	11
+transfer/channel-2/uatom	disabled	error	enabled	13	0	0	11
+transfer/channel-2/uatom	blocked	error	enabled,blocked	13	0	0	11
+transfer/channel-2/uatom	both	error	enabled	13	0	0	11
+transfer/channel-2/uatom	send	error	enabled,blocked,module	13	0	0	11
+transfer/channel-2/uatom	burn	panic	enabled,blocked,module,burn	6	7	0	11
+transfer/channel-4/uatom	none	ok	enabled,blocked,escrow	6	0	7	18
+transfer/channel-4/uatom	disabled	error	enabled	13	0	0	11
+transfer/channel-4/uatom	blocked	error	enabled,blocked	13	0	0	11
+transfer/channel-4/uatom	both	error	enabled	13	0	0	11
+transfer/channel-4/uatom	send	error	enabled,blocked,escrow	13	0	0	11

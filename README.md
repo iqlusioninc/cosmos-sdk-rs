@@ -1350,6 +1350,14 @@ denomination like `transfer/channel-0/uatom` can therefore produce different
 results on the two releases. Both return the destination escrow address
 when the local chain backs the packet.
 
+`IbcGo::check_send` runs the bank permission and sender checks in keeper
+order. The v8 message server checks the bank first. The v10 transfer
+keeper checks the sender before constructing the bank coin. Once the
+channel, token and amount are resolved, call `SendAction::debit` in the
+message cache. It funds escrow before increasing its total, or pays the
+transfer module before burning the vouchers. Discard the cache on failure.
+A burn error after a successful module payment maps to a Go panic.
+
 For a timeout or failed acknowledgement, pass the packet's source and
 original wire denomination to `IbcGo::refund_denom`. The keeper credits the
 sender using the whole original trace. A burned voucher is minted again.
