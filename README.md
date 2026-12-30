@@ -672,6 +672,16 @@ use the block time as the continuous start. They can store an account
 whose end has already passed. Delayed accounts omit the start from
 storage. The caller handles address checks, account creation and payment.
 
+`PeriodicGrant::for_message` checks the start and every period before
+the keeper touches the recipient. Celestia v0.46 validates each amount
+before the length in `ValidateBasic` and sums the coins after the account
+lookup. Later Celestia SDKs reject periodic creation. Gaia and Osmosis
+check each length first and accumulate the amounts in the message server.
+Run `checks()` in order, then call `end_time()` after allocating the base
+account. Go adds signed 64-bit lengths with wrapping arithmetic. Only the
+modern constructor checks the final end against the start. The comparison
+includes 38 cases per host with bank calls and stored grant totals.
+
 `cosmos_sdk_coins::vesting::Schedule` evaluates continuous, delayed,
 periodic and permanently locked accounts at a Unix second. A continuous
 release uses the SDK's decimal quotient and then rounds each coin to the

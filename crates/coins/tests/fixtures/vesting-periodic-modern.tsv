@@ -1,0 +1,38 @@
+10	2/3,4/5		BES	16/8
+10			BE	vesting start-time cannot be before end-time
+9223372036854775807	1/1		BE	vesting start-time cannot be before end-time
+10	3/2,-1/0			invalid period length of -1 in period 1, length must be greater than 0
+10	2/3,4/5	B	B	recipient is not allowed to receive funds
+10		B	B	recipient is not allowed to receive funds
+9223372036854775807	1/1	B	B	recipient is not allowed to receive funds
+10	3/2,-1/0	B		invalid period length of -1 in period 1, length must be greater than 0
+10	2/3,4/5	X	B	account recipient already exists
+10		X	B	account recipient already exists
+9223372036854775807	1/1	X	B	account recipient already exists
+10	3/2,-1/0	X		invalid period length of -1 in period 1, length must be greater than 0
+10	2/3,4/5	D	BE	disabled
+10		D	BE	disabled
+9223372036854775807	1/1	D	BE	disabled
+10	3/2,-1/0	D		invalid period length of -1 in period 1, length must be greater than 0
+10	2/3,4/5	BX	B	recipient is not allowed to receive funds
+10		BX	B	recipient is not allowed to receive funds
+9223372036854775807	1/1	BX	B	recipient is not allowed to receive funds
+10	3/2,-1/0	BX		invalid period length of -1 in period 1, length must be greater than 0
+10	2/3,4/5	XD	B	account recipient already exists
+10		XD	B	account recipient already exists
+9223372036854775807	1/1	XD	B	account recipient already exists
+10	3/2,-1/0	XD		invalid period length of -1 in period 1, length must be greater than 0
+10	2/3,4/5	BD	B	recipient is not allowed to receive funds
+10		BD	B	recipient is not allowed to receive funds
+9223372036854775807	1/1	BD	B	recipient is not allowed to receive funds
+10	3/2,-1/0	BD		invalid period length of -1 in period 1, length must be greater than 0
+10	2/3,4/5	BXD	B	recipient is not allowed to receive funds
+10		BXD	B	recipient is not allowed to receive funds
+9223372036854775807	1/1	BXD	B	recipient is not allowed to receive funds
+10	3/2,-1/0	BXD		invalid period length of -1 in period 1, length must be greater than 0
+-1	1/1			invalid start time of -1, length must be greater than 0
+0	0/0	B		invalid start time of 0, length must be greater than 0
+10	1/0	X		0utest
+10	0/1	D		invalid period length of 0 in period 0, length must be greater than 0
+10	1/1,-2/2			invalid period length of -2 in period 1, length must be greater than 0
+1	9223372036854775807/3,9223372036854775807/1,4/2		BES	3/6

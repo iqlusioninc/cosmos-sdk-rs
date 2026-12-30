@@ -1,0 +1,38 @@
+10	2/3,4/5			Periodic vesting accounts are not supported
+10				Periodic vesting accounts are not supported
+9223372036854775807	1/1			Periodic vesting accounts are not supported
+10	3/2,-1/0			Periodic vesting accounts are not supported
+10	2/3,4/5	B		Periodic vesting accounts are not supported
+10		B		Periodic vesting accounts are not supported
+9223372036854775807	1/1	B		Periodic vesting accounts are not supported
+10	3/2,-1/0	B		Periodic vesting accounts are not supported
+10	2/3,4/5	X		Periodic vesting accounts are not supported
+10		X		Periodic vesting accounts are not supported
+9223372036854775807	1/1	X		Periodic vesting accounts are not supported
+10	3/2,-1/0	X		Periodic vesting accounts are not supported
+10	2/3,4/5	D		Periodic vesting accounts are not supported
+10		D		Periodic vesting accounts are not supported
+9223372036854775807	1/1	D		Periodic vesting accounts are not supported
+10	3/2,-1/0	D		Periodic vesting accounts are not supported
+10	2/3,4/5	BX		Periodic vesting accounts are not supported
+10		BX		Periodic vesting accounts are not supported
+9223372036854775807	1/1	BX		Periodic vesting accounts are not supported
+10	3/2,-1/0	BX		Periodic vesting accounts are not supported
+10	2/3,4/5	XD		Periodic vesting accounts are not supported
+10		XD		Periodic vesting accounts are not supported
+9223372036854775807	1/1	XD		Periodic vesting accounts are not supported
+10	3/2,-1/0	XD		Periodic vesting accounts are not supported
+10	2/3,4/5	BD		Periodic vesting accounts are not supported
+10		BD		Periodic vesting accounts are not supported
+9223372036854775807	1/1	BD		Periodic vesting accounts are not supported
+10	3/2,-1/0	BD		Periodic vesting accounts are not supported
+10	2/3,4/5	BXD		Periodic vesting accounts are not supported
+10		BXD		Periodic vesting accounts are not supported
+9223372036854775807	1/1	BXD		Periodic vesting accounts are not supported
+10	3/2,-1/0	BXD		Periodic vesting accounts are not supported
+-1	1/1			Periodic vesting accounts are not supported
+0	0/0	B		Periodic vesting accounts are not supported
+10	1/0	X		Periodic vesting accounts are not supported
+10	0/1	D		Periodic vesting accounts are not supported
+10	1/1,-2/2			Periodic vesting accounts are not supported
+1	9223372036854775807/3,9223372036854775807/1,4/2			Periodic vesting accounts are not supported

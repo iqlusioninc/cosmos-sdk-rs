@@ -7,6 +7,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/x/auth/keeper"
 	auth "github.com/cosmos/cosmos-sdk/x/auth/types"
+	v "github.com/cosmos/cosmos-sdk/x/auth/vesting/types"
 	params "github.com/cosmos/cosmos-sdk/x/params/types"
 )
 
@@ -20,3 +21,5 @@ func setup(cdc *codec.ProtoCodec) (keeper.AccountKeeper, sdk.Context) {
 	accounts := keeper.NewAccountKeeper(cdc, key, space, auth.ProtoBaseAccount, nil, "cosmos")
 	return accounts, ctx
 }
+
+func validatePeriodic(msg *v.MsgCreatePeriodicVestingAccount) error { return msg.ValidateBasic() }
