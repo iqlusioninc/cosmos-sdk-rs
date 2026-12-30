@@ -31,6 +31,16 @@ the hex-encoded denomination in the first column. Invalid UTF-8 and
 special characters exercise serialization independently of SDK validation.
 The Rust tests check each list at its exact encoded size and one byte below.
 
+## Submessage gas
+
+The replies generator also checks 52 submessage dispatches in each Go
+keeper. The columns in `submessage-gas.tsv` give the parent limit and
+prior consumption, requested child limit, call behavior, whether the
+keeper installed a separate meter, gas spent by the child, actual
+parent charge, its descriptor and the final outcome. A dash denotes an
+infinite parent or an absent child limit. An early out-of-gas panic
+tests charging the full allowance even if the child spent less.
+
 ## Runtime gas
 
 Run `bash conformance/wasmd/replies/generate.sh ../osmosis ../gaia` from

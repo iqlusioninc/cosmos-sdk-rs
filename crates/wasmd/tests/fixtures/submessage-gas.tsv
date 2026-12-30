@@ -1,0 +1,52 @@
+10	5	-	ok	false	3	3	direct	ok
+10	5	-	error	false	3	3	direct	error
+10	5	-	early	false	3	3	direct	exhausted
+10	5	-	panic	false	3	3	direct	panic
+10	5	0	ok	true	3	0	Sub-Message OutOfGas panic	error
+10	5	0	error	true	3	0	Sub-Message OutOfGas panic	error
+10	5	0	early	true	3	0	Sub-Message OutOfGas panic	error
+10	5	0	panic	true	3	0	Sub-Message OutOfGas panic	error
+10	5	2	ok	true	3	2	Sub-Message OutOfGas panic	error
+10	5	2	error	true	3	2	Sub-Message OutOfGas panic	error
+10	5	2	early	true	3	2	Sub-Message OutOfGas panic	error
+10	5	2	panic	true	3	2	Sub-Message OutOfGas panic	error
+10	5	3	ok	true	3	3	From limited Sub-Message	ok
+10	5	3	error	true	3	3	From limited Sub-Message	error
+10	5	3	early	true	3	3	Sub-Message OutOfGas panic	error
+10	5	3	panic	true	3	3	From limited Sub-Message	panic
+10	5	4	ok	true	3	3	From limited Sub-Message	ok
+10	5	4	error	true	3	3	From limited Sub-Message	error
+10	5	4	early	true	3	4	Sub-Message OutOfGas panic	error
+10	5	4	panic	true	3	3	From limited Sub-Message	panic
+10	5	5	ok	false	3	3	direct	ok
+10	5	5	error	false	3	3	direct	error
+10	5	5	early	false	3	3	direct	exhausted
+10	5	5	panic	false	3	3	direct	panic
+10	5	6	ok	false	3	3	direct	ok
+10	5	6	error	false	3	3	direct	error
+10	5	6	early	false	3	3	direct	exhausted
+10	5	6	panic	false	3	3	direct	panic
+10	8	2	ok	false	3	3	direct	exhausted
+10	8	2	error	false	3	3	direct	exhausted
+10	8	2	early	false	3	3	direct	exhausted
+10	8	2	panic	false	3	3	direct	exhausted
+10	10	0	ok	false	3	3	direct	exhausted
+10	10	0	error	false	3	3	direct	exhausted
+10	10	0	early	false	3	3	direct	exhausted
+10	10	0	panic	false	3	3	direct	exhausted
+-	7	18446744073709551607	ok	true	3	3	From limited Sub-Message	ok
+-	7	18446744073709551607	error	true	3	3	From limited Sub-Message	error
+-	7	18446744073709551607	early	true	3	18446744073709551607	Sub-Message OutOfGas panic	error
+-	7	18446744073709551607	panic	true	3	3	From limited Sub-Message	panic
+-	7	18446744073709551608	ok	false	3	3	direct	ok
+-	7	18446744073709551608	error	false	3	3	direct	error
+-	7	18446744073709551608	early	false	3	3	direct	exhausted
+-	7	18446744073709551608	panic	false	3	3	direct	panic
+-	7	18446744073709551615	ok	false	3	3	direct	ok
+-	7	18446744073709551615	error	false	3	3	direct	error
+-	7	18446744073709551615	early	false	3	3	direct	exhausted
+-	7	18446744073709551615	panic	false	3	3	direct	panic
+18446744073709551615	7	18446744073709551608	ok	false	3	3	direct	ok
+18446744073709551615	7	18446744073709551608	error	false	3	3	direct	error
+18446744073709551615	7	18446744073709551608	early	false	3	3	direct	exhausted
+18446744073709551615	7	18446744073709551608	panic	false	3	3	direct	panic

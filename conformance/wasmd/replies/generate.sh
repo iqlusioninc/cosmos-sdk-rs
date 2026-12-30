@@ -30,9 +30,11 @@ for chain in osmosis gaia; do
         cp "$root/conformance/wasmd/replies/coins_test.go" "$work/coins_test.go"
         cp "$root/conformance/wasmd/replies/runtime_test.go" "$work/runtime_test.go"
         cp "$root/conformance/wasmd/replies/scan_test.go" "$work/scan_test.go"
+        cp "$root/conformance/wasmd/replies/subgas_test.go" "$work/subgas_test.go"
         export COSMOS_WASMD_OUT="$work/replies.tsv"
-        go test -mod=readonly -count=1 -p 2 "${files[@]}" "$work/replies_test.go" "$work/coins_test.go" "$work/runtime_test.go" "$work/scan_test.go"
+        go test -mod=readonly -count=1 -p 2 "${files[@]}" "$work/replies_test.go" "$work/coins_test.go" "$work/runtime_test.go" "$work/scan_test.go" "$work/subgas_test.go"
     )
+    test "$(wc -l < "$work/replies.tsv.gas")" -eq 52
     test "$(wc -l < "$work/replies.tsv.scan")" -eq 32
     test "$(wc -l < "$work/replies.tsv.result")" -eq 14
     test "$(wc -l < "$work/replies.tsv.query")" -eq 13
@@ -54,3 +56,5 @@ cmp target/wasmd-replies/osmosis/replies.tsv.result target/wasmd-replies/gaia/re
 cmp target/wasmd-replies/osmosis/replies.tsv.result crates/wasmd/tests/fixtures/response.tsv
 cmp target/wasmd-replies/osmosis/replies.tsv.scan target/wasmd-replies/gaia/replies.tsv.scan
 cmp target/wasmd-replies/osmosis/replies.tsv.scan crates/wasmd/tests/fixtures/scan.tsv
+cmp target/wasmd-replies/osmosis/replies.tsv.gas target/wasmd-replies/gaia/replies.tsv.gas
+cmp target/wasmd-replies/osmosis/replies.tsv.gas crates/wasmd/tests/fixtures/submessage-gas.tsv
