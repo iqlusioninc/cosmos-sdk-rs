@@ -34,6 +34,48 @@ fn precision_multiplier(prec: i64) -> Result<BigInt> {
     Ok(BigInt::from(10u64.pow(zeros)))
 }
 
+// Go removes the outer minus before splitting at the decimal point.
+// The joined digits may still have a sign for big.Int.SetString.
+fn scaled_digits(value: &str) -> Result<String> {
+    let (whole, fraction) = match value.split_once('.') {
+        None => (value, ""),
+        Some((_, rest)) if rest.contains('.') => return Err(MathError::InvalidDecimalStr),
+        Some(("", _) | (_, "")) => return Err(MathError::InvalidDecimalLength),
+        Some(parts) => parts,
+    };
+    let precision = LEGACY_PRECISION as usize;
+    if fraction.len() > precision {
+        return Err(MathError::ExcessPrecision {
+            value: value.to_owned(),
+            excess_places: fraction.len() - precision,
+        });
+    }
+    let (sign, unsigned) = whole.split_at(usize::from(whole.starts_with(['+', '-'])));
+    let join = |digits: &str| {
+        let mut result = String::with_capacity(sign.len() + digits.len() + precision);
+        result.push_str(sign);
+        result.push_str(digits);
+        result.push_str(fraction);
+        result.extend(std::iter::repeat_n('0', precision - fraction.len()));
+        result
+    };
+    let significant = unsigned.trim_start_matches('0');
+    if !significant
+        .bytes()
+        .chain(fraction.bytes())
+        .all(|b| b.is_ascii_digit())
+    {
+        // This Go error reports the original run, including leading zeroes.
+        return Err(MathError::InvalidDecimalDigits(join(unsigned)));
+    }
+    // The whole part is strictly less than 2^256. The exact comparison
+    // in LegacyDec::checked decides the 78-digit boundary.
+    if significant.len() > 78 {
+        return Err(MathError::InvalidDecimalStr);
+    }
+    Ok(join(significant))
+}
+
 /// 18-decimal fixed-point number backed by an integer scaled by `10^18`,
 /// matching Go `math.LegacyDec`.
 ///
@@ -137,32 +179,9 @@ impl LegacyDec {
         if s.is_empty() {
             return Err(MathError::EmptyDecimalStr);
         }
-        let parts: Vec<&str> = s.split('.').collect();
-        let mut combined = String::from(parts[0]);
-        let mut len_decs = 0usize;
-        match parts.len() {
-            1 => {}
-            2 => {
-                len_decs = parts[1].len();
-                if len_decs == 0 || combined.is_empty() {
-                    return Err(MathError::InvalidDecimalLength);
-                }
-                combined.push_str(parts[1]);
-            }
-            _ => return Err(MathError::InvalidDecimalStr),
-        }
-        let prec = LEGACY_PRECISION as usize;
-        if len_decs > prec {
-            return Err(MathError::ExcessPrecision {
-                value: s.to_owned(),
-                excess_places: len_decs - prec,
-            });
-        }
-        combined.extend(std::iter::repeat_n('0', prec - len_decs));
-        let mut v = amount(combined.as_bytes(), Base::Ten).map_err(|e| match e {
-            MathError::IntOutOfRange => MathError::InvalidDecimalStr,
-            _ => MathError::InvalidDecimalDigits(combined),
-        })?;
+        let combined = scaled_digits(s)?;
+        let mut v =
+            amount(combined.as_bytes(), Base::Ten).map_err(|_| MathError::InvalidDecimalStr)?;
         if neg {
             v = -v;
         }
@@ -609,6 +628,58 @@ mod tests {
                 Err(want.to_owned())
             );
         }
+    }
+
+    #[test]
+    fn scaled_input_keeps_only_the_sign_and_significant_whole_digits() -> crate::Result<()> {
+        use super::scaled_digits;
+        use crate::MathError;
+
+        let padding = "0".repeat(512);
+        for (source, expected) in [
+            (format!("{padding}12.03"), "12030000000000000000"),
+            (format!("+{padding}.1"), "+100000000000000000"),
+            (format!("-{padding}"), "-000000000000000000"),
+        ] {
+            assert_eq!(scaled_digits(&source)?, expected);
+        }
+        let large = "9".repeat(79);
+        assert_eq!(scaled_digits(&large), Err(MathError::InvalidDecimalStr));
+        assert_eq!(
+            scaled_digits(&format!("{large}x.9")),
+            Err(MathError::InvalidDecimalDigits(format!(
+                "{large}x9{}",
+                "0".repeat(17)
+            )))
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn decimal_syntax_preserves_go_error_order_and_signs() -> crate::Result<()> {
+        use crate::MathError;
+
+        let parse = LegacyDec::from_str_go;
+        for text in ["..", ".1.2", "1.1.", "-1.1234567890123456789.0"] {
+            assert_eq!(parse(text), Err(MathError::InvalidDecimalStr));
+        }
+        for text in [".", "1.", "-.2"] {
+            assert_eq!(parse(text), Err(MathError::InvalidDecimalLength));
+        }
+        assert_eq!(
+            parse("00+1"),
+            Err(MathError::InvalidDecimalDigits(format!(
+                "00+1{}",
+                "0".repeat(18)
+            )))
+        );
+        assert_eq!(parse("--.5")?, parse("0.5")?);
+        assert_eq!(parse("+")?, LegacyDec::zero());
+        assert_eq!(parse("-.5"), Err(MathError::InvalidDecimalLength));
+        assert_eq!(parse("-+.5")?, parse("-0.5")?);
+        let max = LegacyDec::max_value();
+        assert_eq!(parse(&max.to_string())?, max);
+        Ok(())
     }
 
     // Ported from Go TestDecString / TestNewDecFromStr / TestArithmetic.
