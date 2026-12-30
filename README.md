@@ -204,8 +204,9 @@ signature verification stay in the application.
 
 ## Go JSON decoding and encoding
 
-The JSON codec, string diagnostics, Unicode casing, hex decoder, integer
-scanner, duration codec and amd64 compiler conversions live in [go-compat-rs](https://github.com/iqlusioninc/go-compat-rs).
+The JSON codec, string diagnostics, Unicode casing, varint and hex
+decoders, integer scanner, duration codec and amd64 compiler conversions
+live in [go-compat-rs](https://github.com/iqlusioninc/go-compat-rs).
 The SDK pins a single revision of the Go compatibility crates. IBC uses the
 signed conversion for numeric forwarding timeouts and the unsigned one for
 connection delay heights. The middleware version still determines whether

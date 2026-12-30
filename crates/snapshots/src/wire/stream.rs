@@ -1,5 +1,6 @@
 //! Framing and compression checks for the SDK store item stream.
 
+use go_compat_binary::{ReadError, read_uvarint};
 use prost::Message as _;
 use std::io::{self, BufRead, BufReader, Read, Write};
 
@@ -37,27 +38,20 @@ pub fn read_item_buffered(
     input: &mut impl Read,
     buf: &mut Vec<u8>,
 ) -> Result<Option<proto::SnapshotItem>> {
-    let mut len = 0u64;
-    let mut shift = 0;
-    loop {
-        let mut b = [0u8; 1];
-        let n = input.read(&mut b)?;
-        if n == 0 {
-            if shift == 0 {
-                return Ok(None);
+    let len = match read_uvarint(|| {
+        let mut byte = [0];
+        input.read(&mut byte).map(|n| (n != 0).then_some(byte[0]))
+    }) {
+        Ok((len, _)) => len,
+        Err(failure) => match failure.error {
+            ReadError::Eof => return Ok(None),
+            ReadError::UnexpectedEof => {
+                return Err(Error::Decode("truncated length prefix".into()));
             }
-            return Err(Error::Decode("truncated length prefix".into()));
-        }
-        // Only one bit fits in the tenth byte of a u64 varint.
-        if shift == 63 && b[0] > 1 {
-            return Err(Error::Decode("length prefix overflow".into()));
-        }
-        len |= u64::from(b[0] & 0x7f) << shift;
-        if b[0] < 0x80 {
-            break;
-        }
-        shift += 7;
-    }
+            ReadError::Overflow => return Err(Error::Decode("length prefix overflow".into())),
+            ReadError::Reader(error) => return Err(error.into()),
+        },
+    };
     let len = usize::try_from(len).map_err(|_| Error::Decode("item too large".into()))?;
     if len > MAX_ITEM_SIZE {
         return Err(Error::Decode(format!("item of {len} bytes exceeds limit")));
