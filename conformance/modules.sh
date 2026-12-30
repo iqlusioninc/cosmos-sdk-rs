@@ -9,11 +9,12 @@ mkdir -p "$work"
 modules() {
     local label=$1 dir=$2 major=$3 wasm=$4
     local format='{{with .Replace}}{{.Path}}@{{.Version}}{{else}}{{.Path}}@{{.Version}}{{end}}'
-    local sdk ibc evidence contract=-
+    local sdk ibc evidence pfm contract=-
     (
         cd "$dir"
         sdk=$(go list -mod=readonly -m -f "$format" github.com/cosmos/cosmos-sdk)
         ibc=$(go list -mod=readonly -m -f "$format" "github.com/cosmos/ibc-go/v$major")
+        pfm=$(go list -mod=readonly -m -f "$format" "github.com/cosmos/ibc-apps/middleware/packet-forward-middleware/v$major")
         if [[ $label == celestia-v1 ]]; then
             # v0.46 ships x/evidence in the SDK module. Read its owning
             # module from Go so a future split cannot go unnoticed.
@@ -30,7 +31,7 @@ modules() {
                 exit 1
             fi
         fi
-        printf '%s\t%s\t%s\t%s\t%s\n' "$label" "$sdk" "$ibc" "$evidence" "$contract"
+        printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$label" "$sdk" "$ibc" "$evidence" "$contract" "$pfm"
     )
 }
 

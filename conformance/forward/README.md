@@ -63,3 +63,10 @@ the earlier ibc-go v8.7.3 fixture or the v8.8.0-celestia update. The
 recorded application links v8.8.0-celestia and Cosmos SDK v0.53.11.
 The metadata cases agree, while identifier errors carry the host tag
 of the build that produced them.
+
+To include the older v4 and v5 binaries, also pass the Celestia
+`conformance` directory as the sixth argument. The script reads
+`v4-oracle` and `v5-oracle` from there. Both use upstream ibc-go v8.7.0
+with middleware v8.2.0. Their route diagnostics agree byte for byte
+and share `validate-v8.7.0.tsv`. Later Celestia releases use a different
+module path in identifier errors.

@@ -50,11 +50,12 @@ impl Middleware {
     #[must_use]
     pub const fn for_releases(middleware: PacketForwardVersion, ibc: IbcVersion) -> Option<Self> {
         use IbcVersion::{
-            CelestiaV8_7_2, CelestiaV8_7_3, CelestiaV8_8_0, UpstreamV8_8_0, UpstreamV10_7_0,
+            CelestiaV8_7_2, CelestiaV8_7_3, CelestiaV8_8_0, UpstreamV8_7_0, UpstreamV8_8_0,
+            UpstreamV10_7_0,
         };
         use PacketForwardVersion::{CelestiaV8_2_1, UpstreamV8_2_0, UpstreamV10_6_0};
         let host = match (middleware, ibc) {
-            (UpstreamV8_2_0, CelestiaV8_7_2 | UpstreamV8_8_0)
+            (UpstreamV8_2_0, UpstreamV8_7_0 | CelestiaV8_7_2 | UpstreamV8_8_0)
             | (CelestiaV8_2_1, CelestiaV8_7_3 | CelestiaV8_8_0) => IbcGo::V8,
             (UpstreamV10_6_0, UpstreamV10_7_0) => IbcGo::V10,
             _ => return None,
