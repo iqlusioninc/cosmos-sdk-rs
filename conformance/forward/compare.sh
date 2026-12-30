@@ -89,6 +89,19 @@ for project in "${projects[@]}"; do
         fi
         go run -p 3 -mod=readonly retry.go >retry.tsv
         cmp retry.tsv "$root/crates/ibc/tests/retry-${profile%-amd64}.tsv"
+        # v10 also removes channel capabilities from the acknowledgement API.
+        if [[ $major == v10 ]]; then
+            sed -e 's@/v8/@/v10/@g' \
+                -e '/"github.com\/cosmos\/cosmos-sdk\/testutil"/a\ "github.com/cosmos/cosmos-sdk/runtime"' \
+                -e 's/NewKeeper(cdc, key,/NewKeeper(cdc, runtime.NewKVStoreService(key),/' \
+                -e '/capability "github.com/d' -e '/func .* LookupModuleByChannel(/,/^}/d' \
+                -e 's/_ \*capability.Capability, //' \
+                "$root/conformance/forward/refund/main.go" >refund.go
+        else
+            cp "$root/conformance/forward/refund/main.go" refund.go
+        fi
+        go run -p 3 -mod=readonly refund.go >refund.tsv
+        cmp refund.tsv "$root/crates/ibc/tests/forward-refund-$major.tsv"
         go run -p 3 -mod=readonly rules.go >rules.tsv
         test "$(wc -l <rules.tsv)" -eq 54
         reference="$root/crates/ibc/tests/memo-$profile.tsv"

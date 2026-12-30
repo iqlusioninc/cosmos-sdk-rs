@@ -1142,6 +1142,12 @@ timed-out packet's memo to `MemoRules::retry_next`. A decode error stops the
 retry immediately. An encoding error is observed at transfer construction.
 The Celestia fork preserves the original bytes.
 
+For a failed, refundable forward, pass the outgoing source, original
+destination and expanded denomination to `Middleware::refund`. It selects
+the bank token and determines whether to move escrow, burn it or mint
+back to the original escrow account. The caller performs the bank effects
+and writes the original acknowledgement after those effects succeed.
+
 The [Go comparison](conformance/ibc) checks 16 client updates, 120 values, 49 transfer paths
 and 44 pairs of JSON encodings against the Celestia, Gaia and Osmosis
 module graphs. Another 66 cases check receiver and memo limits with `transfer::validate_destination`.

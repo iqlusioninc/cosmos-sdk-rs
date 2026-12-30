@@ -87,3 +87,12 @@ To include the older v4 and v5 binaries, also pass the Celestia
 with middleware v8.2.0. Their route diagnostics agree byte for byte
 and share `validate-v8.7.0.tsv`. Later Celestia releases use a different
 module path in identifier errors.
+
+The refund driver runs `WriteAcknowledgementForForwardedPacket` on all
+linked Go versions. For 66 rows per host it checks the module name and
+escrow addresses and records the bank denomination, bank calls, total
+escrow and final acknowledgement. The token amount is 3 and total escrow
+starts at 10. The v8 hosts compare a literal channel prefix. The v10 host
+uses the first parsed hop and also recognizes client identifiers. Some
+rows call the keeper directly with identifiers outside channel validation
+to distinguish these rules.

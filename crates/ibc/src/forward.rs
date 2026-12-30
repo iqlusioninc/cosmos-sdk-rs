@@ -5,10 +5,12 @@ use cosmos_sdk_json::decode::{Kind, Value, check_valid};
 
 mod metadata;
 mod receive;
+mod refund;
 
 pub use cosmos_sdk_version::PacketForwardVersion;
 pub use metadata::ForwardMetadata;
 pub use receive::{Middleware, Receive, ValidationError};
+pub use refund::{Refund, RefundAction};
 
 const MAX_DURATION_FLOAT: f64 = 9_223_372_036_854_775_808.0;
 
