@@ -81,9 +81,16 @@ recorded application links v8.8.0-celestia and Cosmos SDK v0.53.11.
 The metadata cases agree, while identifier errors carry the host tag
 of the build that produced them.
 
-To include the older v4 and v5 binaries, also pass the Celestia
-`conformance` directory as the sixth argument. The script reads
-`v4-oracle` and `v5-oracle` from there. Both use upstream ibc-go v8.7.0
+To include the older binaries, pass the Celestia `conformance`
+directory as the sixth argument. The `legacy` driver uses `v1-oracle`
+to call PFM v6.1.2's `OnRecvPacket` with the ibc-go v6.3.0 replacement
+from celestia-app v3.13.0. These 14 packets fail validation before a
+transfer. Each row in `validate-v6.tsv` pairs the memo in hex with the
+exact acknowledgement JSON, including the host path and escaping.
+App versions 2 and 3 use this receiver. Version 1 bypasses forwarding.
+
+The script also reads `v4-oracle` and `v5-oracle` from that directory.
+Both use upstream ibc-go v8.7.0
 with middleware v8.2.0. Their route diagnostics agree byte for byte
 and share `validate-v8.7.0.tsv`. Later Celestia releases use a different
 module path in identifier errors.

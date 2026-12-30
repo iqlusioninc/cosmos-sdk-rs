@@ -14,8 +14,15 @@ use crate::{
 /// acknowledgements, even when they accept the same identifiers.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Middleware {
+    receive: ReceiveRules,
+}
+
+/// Memo validation and error acknowledgement encoding, independent of
+/// the keeper that handles transfers, retries and refunds.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ReceiveRules {
     rules: MemoRules,
-    pub(super) host: IbcGo,
+    codec: IbcGo,
     release: IbcVersion,
 }
 
@@ -75,16 +82,83 @@ impl Middleware {
             return None;
         };
         Some(Self {
-            rules,
-            host,
-            release: ibc,
+            receive: ReceiveRules {
+                rules,
+                codec: host,
+                release: ibc,
+            },
         })
+    }
+
+    pub(super) const fn host(self) -> IbcGo {
+        self.receive.codec
     }
 
     /// The memo rules of this keeper, also used on timeout.
     #[must_use]
     pub const fn rules(self) -> MemoRules {
-        self.rules
+        self.receive.rules
+    }
+
+    /// Receive rules for this keeper's exact middleware and IBC pair.
+    #[must_use]
+    pub const fn receive_rules(self) -> ReceiveRules {
+        self.receive
+    }
+
+    /// Classify, decode and validate the original memo.
+    #[must_use]
+    pub fn on_recv(self, source: &[u8]) -> Receive {
+        self.receive.on_recv(source)
+    }
+
+    /// Encode this keeper's error acknowledgement for a classic channel.
+    #[must_use]
+    pub fn error_acknowledgement(self, cause: &[u8]) -> Vec<u8> {
+        self.receive.error_acknowledgement(cause)
+    }
+
+    /// Check the receiver, port, channel and optional next memo in order.
+    ///
+    /// # Errors
+    /// Returns the first failure reported by the linked middleware.
+    pub fn validate_route(
+        self,
+        receiver: &[u8],
+        port: &[u8],
+        channel: &[u8],
+        next: Option<&[u8]>,
+    ) -> Result<(), ValidationError> {
+        self.receive.validate_route(receiver, port, channel, next)
+    }
+
+    /// Render a route failure with the linked IBC host's source location.
+    #[must_use]
+    pub fn validation_message(self, error: ValidationError, port: &str, channel: &str) -> String {
+        self.receive.validation_message(error, port, channel)
+    }
+}
+
+impl ReceiveRules {
+    /// Resolve the receiving side only. Celestia's v6 driver has its own
+    /// transfer and refund keepers. The application decides when to run it.
+    #[must_use]
+    pub const fn for_modules(modules: cosmos_sdk_version::ModuleVersions) -> Option<Self> {
+        if let (Some(PacketForwardVersion::UpstreamV6_1_2), IbcVersion::CelestiaV6_3_0) =
+            (modules.packet_forward, modules.ibc)
+        {
+            // v6 and v8 use the same port/channel checks and sorted JSON
+            // encoding. The module location in the error comes from v6.
+            return Some(Self {
+                rules: MemoRules::Upstream,
+                codec: IbcGo::V8,
+                release: modules.ibc,
+            });
+        }
+        match Middleware::for_modules(modules) {
+            Some(keeper) => Some(keeper.receive_rules()),
+            None => None,
+        }
     }
 
     /// Encode the middleware's own rejection for a classic channel.
@@ -92,7 +166,7 @@ impl Middleware {
     #[must_use]
     pub fn error_acknowledgement(self, cause: &[u8]) -> Vec<u8> {
         let message = self.rules.error_message(cause);
-        crate::acknowledgement::Response::Error(&message).acknowledgement(self.host)
+        crate::acknowledgement::Response::Error(&message).acknowledgement(self.codec)
     }
 
     /// Validate the original Go bytes, including any embedded next memo.
@@ -109,10 +183,10 @@ impl Middleware {
         if receiver.is_empty() {
             return Err(ValidationError::EmptyReceiver);
         }
-        self.host
+        self.codec
             .validate_identifier(Identifier::Port, port)
             .map_err(ValidationError::Port)?;
-        self.host
+        self.codec
             .validate_identifier(Identifier::Channel, channel)
             .map_err(ValidationError::Channel)?;
         if self.rules == MemoRules::Fork && next.is_some_and(|memo| check_valid(memo).is_err()) {

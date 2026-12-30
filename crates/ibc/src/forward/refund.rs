@@ -38,10 +38,10 @@ impl Middleware {
         incoming: (&str, &str),
         full_path: &'a str,
     ) -> Refund<'a> {
-        let trace = self.host.parse_denom(full_path);
-        let action = if !self.host.was_escrowed(outgoing, full_path, trace) {
+        let trace = self.host().parse_denom(full_path);
+        let action = if !self.host().was_escrowed(outgoing, full_path, trace) {
             RefundAction::MintToEscrow
-        } else if !self.host.was_escrowed(incoming, full_path, trace) {
+        } else if !self.host().was_escrowed(incoming, full_path, trace) {
             RefundAction::BurnEscrow
         } else {
             RefundAction::MoveEscrow
