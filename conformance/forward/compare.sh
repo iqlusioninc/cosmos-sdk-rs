@@ -57,6 +57,11 @@ for project in "${projects[@]}"; do
         if [[ $project == upgrade ]]; then
             test "$(go list -mod=readonly -m -f "$identity" github.com/cosmos/cosmos-sdk)" = "github.com/celestiaorg/cosmos-sdk@v0.53.11"
         fi
+        # Ask each real keeper which channel states reach the next check.
+        sed "s|/v8/|/$major/|g" "$root/conformance/forward/channel/main.go" >channel.go
+        cp "$root/conformance/forward/channel/$major.go" keeper.go
+        go run -p 3 -mod=readonly channel.go keeper.go >channel.tsv
+        cmp channel.tsv "$root/crates/ibc/tests/inbound-$major.tsv"
         sed "s|middleware/v8/|middleware/$major/|g" "$root/conformance/forward/rules/main.go" >rules.go
         sed "s|middleware/v8/|middleware/$major/|g" "$root/conformance/forward/metadata/main.go" >metadata.go
         go run -p 3 -mod=readonly metadata.go >metadata.tsv

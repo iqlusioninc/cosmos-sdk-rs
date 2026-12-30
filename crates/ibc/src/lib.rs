@@ -48,6 +48,23 @@ impl IbcGo {
             IbcVersion::UpstreamV10_7_0 => Some(Self::V10),
         }
     }
+
+    /// Whether a channel state allows `RecvPacket` or `WriteAcknowledgement`.
+    ///
+    /// `state` is the IBC channel-state protobuf integer. OPEN is 3,
+    /// FLUSHING is 5, and FLUSHCOMPLETE is 6. ibc-go v8 accepts all three.
+    /// ibc-go v10 accepts only OPEN. Unknown and future values are rejected.
+    #[must_use]
+    pub const fn allows_inbound_packet_channel_state(self, state: i32) -> bool {
+        const OPEN: i32 = 3;
+        const FLUSHING: i32 = 5;
+        const FLUSHCOMPLETE: i32 = 6;
+
+        match self {
+            Self::V8 => state == OPEN || state == FLUSHING || state == FLUSHCOMPLETE,
+            Self::V10 => state == OPEN,
+        }
+    }
 }
 
 #[cfg(test)]
