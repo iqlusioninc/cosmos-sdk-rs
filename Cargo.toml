@@ -25,6 +25,9 @@ module_name_repetitions = "allow"
 allow_attributes_without_reason = "deny"
 
 [workspace.dependencies]
+go-compat-gc = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "f609f5c61109a47cd678ce3466c472535f5ee168" }
+go-compat-json = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "f609f5c61109a47cd678ce3466c472535f5ee168" }
+go-compat-strings = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "f609f5c61109a47cd678ce3466c472535f5ee168" }
 cosmos-sdk-types = { path = "crates/types" }
 cosmos-sdk-json = { path = "crates/json" }
 cosmos-sdk-math = { path = "crates/math" }

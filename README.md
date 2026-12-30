@@ -204,6 +204,13 @@ signature verification stay in the application.
 
 ## Go JSON decoding and encoding
 
+The generic JSON implementation, Go string diagnostics and amd64 compiler
+conversions live in [go-compat-rs](https://github.com/iqlusioninc/go-compat-rs).
+The SDK pins one revision and keeps the existing JSON API. IBC uses the
+signed conversion for numeric forwarding timeouts and the unsigned one for
+connection delay heights. The middleware version still determines whether
+to reject an out-of-range duration before conversion.
+
 `cosmos_sdk_json::decode` reads JSON using Go's `encoding/json` v1 rules.
 Use `parse` for `json.Unmarshal` and `parse_first` for a single
 `json.Decoder.Decode` call. When only validity, source range or depth
@@ -247,8 +254,8 @@ For serialized documents, `escape_encoded` preserves whitespace, key
 order, duplicate keys and existing escapes. Use `Escaping::Go` to match
 Go's `json.HTMLEscape` for contract messages and Amino JSON.
 `Escaping::HtmlOnly` preserves the literal line separators used by
-Celestia event attributes. The [reference cases](conformance/json)
-come from the Go standard library.
+Celestia event attributes. The [codec comparisons](conformance/json)
+use the Go standard library.
 
 ## Summing integer coins
 

@@ -18,20 +18,8 @@ pub use transfer::{ForwardTransfer, InFlight};
 
 const MAX_DURATION_FLOAT: f64 = 9_223_372_036_854_775_808.0;
 
-/// Go's amd64 conversion for upstream numeric durations. Values outside
-/// the int64 range, including NaN, convert to the minimum signed integer.
-#[must_use]
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "duration conversion truncates towards zero after the range check"
-)]
-pub fn go_f64_to_i64(value: f64) -> i64 {
-    if (-MAX_DURATION_FLOAT..MAX_DURATION_FLOAT).contains(&value) {
-        value as i64
-    } else {
-        i64::MIN
-    }
-}
+/// Numeric duration conversion used by upstream middleware on amd64.
+pub use go_compat_gc::amd64::f64_to_i64 as go_f64_to_i64;
 
 /// Look up the exact `forward` key as the receive middleware does before
 /// decoding typed metadata. The last exact key must have a non-null value

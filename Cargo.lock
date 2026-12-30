@@ -295,6 +295,7 @@ dependencies = [
  "cosmos-sdk-math",
  "cosmos-sdk-types",
  "cosmos-sdk-version",
+ "go-compat-gc",
  "hex",
  "prost",
  "sha2",
@@ -307,10 +308,10 @@ dependencies = [
  "base64 0.22.1",
  "cosmos-sdk-math",
  "cosmos-sdk-version",
+ "go-compat-json",
+ "go-compat-strings",
  "hex",
  "serde_json",
- "unicode-general-category",
- "zmij",
 ]
 
 [[package]]
@@ -739,6 +740,24 @@ name = "glob"
 version = "0.3.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e4eba85ea1d0a966a983acd07deee566e67395d2d96b6fb39e62b5a833f1eb0b"
+
+[[package]]
+name = "go-compat-gc"
+version = "0.1.0"
+source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=f609f5c61109a47cd678ce3466c472535f5ee168#f609f5c61109a47cd678ce3466c472535f5ee168"
+
+[[package]]
+name = "go-compat-json"
+version = "0.1.0"
+source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=f609f5c61109a47cd678ce3466c472535f5ee168#f609f5c61109a47cd678ce3466c472535f5ee168"
+dependencies = [
+ "zmij",
+]
+
+[[package]]
+name = "go-compat-strings"
+version = "0.1.0"
+source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=f609f5c61109a47cd678ce3466c472535f5ee168#f609f5c61109a47cd678ce3466c472535f5ee168"
 
 [[package]]
 name = "gostr"

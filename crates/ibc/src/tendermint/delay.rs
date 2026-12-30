@@ -44,8 +44,6 @@ impl Delay {
     #[must_use]
     #[expect(
         clippy::cast_precision_loss,
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
         reason = "ibc-go converts both uint64 values to float64 before rounding up"
     )]
     pub fn from_connection(time_nanos: u64, expected_block_nanos: u64) -> Self {
@@ -55,15 +53,12 @@ impl Delay {
             // Floor plus the fractional remainder gives ceil without
             // requiring a platform math library in this no_std crate.
             let ratio = time_nanos as f64 / expected_block_nanos as f64;
-            let whole = ratio as u64;
-            // The largest inputs with a one-nanosecond block can round to
-            // 2^64. No f64 represents u64::MAX, so the saturated cast
-            // identifies exactly this case. Pin the Go amd64 result.
-            if whole == u64::MAX {
-                1 << 63
-            } else {
-                whole + u64::from((whole as f64) < ratio)
-            }
+            let whole = go_compat_gc::amd64::f64_to_u64(ratio);
+            // At 2^52 and above every finite binary64 value is integral.
+            // In particular a ratio rounded up to 2^64 must keep gc's
+            // conversion result without adding another block.
+            let has_fraction = ratio < 4_503_599_627_370_496.0 && (whole as f64) < ratio;
+            whole + u64::from(has_fraction)
         };
         Self { time_nanos, blocks }
     }
