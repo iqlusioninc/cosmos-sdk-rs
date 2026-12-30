@@ -3,8 +3,10 @@
 //! Applications supply Bech32 prefixes, module names and key encodings.
 
 pub mod bech32;
+mod modules;
 mod set;
 
+pub use modules::ModuleAccounts;
 pub use set::{AddressSet, ListError};
 
 use sha2::{Digest as _, Sha256};

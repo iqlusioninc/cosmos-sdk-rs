@@ -1324,6 +1324,21 @@ key bytes. Additional keys use the previous address as the type passed
 to `address::hash`. Several slices of one logical key can be hashed without
 allocating a concatenated buffer. Applications handle address presentation.
 
+`address::ModuleAccounts` pairs each chain's permissions with external
+transfer rules. Build and retain the blocked address set once per active
+module configuration. Gaia retains a retired module in that set.
+Osmosis accepts transfers to `protorev`. The historical Celestia releases
+that derived module addresses twice still need their application adapter.
+
+The [comparison](conformance/address/modules) reads the public address
+maps from the Celestia v11, Osmosis v33.0.0 and Gaia v29.2.1 Go apps.
+Each row records the raw address, registration flag and bank block flag.
+Literal hex keys in Osmosis's map are outside the Bech32 bank lookup.
+
+```sh
+bash conformance/address/modules/compare.sh ../celestia-rs/conformance ../osmosis ../gaia
+```
+
 `address::AddressSet` reads an embedded list through the application's
 address decoder. It rejects an empty list, duplicate decoded addresses
 and invalid lines. It stores 20-byte and 32-byte addresses separately.
