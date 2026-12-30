@@ -3,6 +3,51 @@
 
 use alloc::{format, string::String, vec::Vec};
 
+/// A submessage that must use a separate SDK meter. The dispatcher
+/// borrows the parent meter when the requested gas equals or exceeds
+/// the parent's remaining allowance.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct LimitedGas(u64);
+
+impl LimitedGas {
+    /// Select the child meter before dispatch. Both keepers subtract
+    /// `GasConsumed` from `Limit` using Go `uint64` arithmetic, including on
+    /// an infinite meter whose Limit is the maximum uint64 value.
+    #[must_use]
+    pub const fn select(
+        parent_limit: Option<u64>,
+        consumed: u64,
+        requested: Option<u64>,
+    ) -> Option<Self> {
+        let limit = match parent_limit {
+            Some(limit) => limit,
+            None => u64::MAX,
+        };
+        match requested {
+            Some(units) if units < limit.wrapping_sub(consumed) => Some(Self(units)),
+            _ => None,
+        }
+    }
+
+    /// Initial SDK gas available to this submessage.
+    #[must_use]
+    pub const fn units(self) -> u64 {
+        self.0
+    }
+
+    /// Settle on the restored parent before processing a reply or
+    /// propagating a panic. Only a recovered out-of-gas panic spends the
+    /// entire allowance. An ordinary error pays for work done so far.
+    #[must_use]
+    pub const fn charge(self, consumed: u64, out_of_gas_panic: bool) -> (u64, &'static str) {
+        if out_of_gas_panic {
+            (self.0, "Sub-Message OutOfGas panic")
+        } else {
+            (consumed, "From limited Sub-Message")
+        }
+    }
+}
+
 /// Which outcomes the parent contract requested.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ReplyOn {
