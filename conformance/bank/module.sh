@@ -25,6 +25,11 @@ for project in "${sdk_projects[@]}"; do
         SEND_FIXTURE="$work/send.tsv" go test -p 3 -count=1 -mod=readonly \
             "${files[@]}" "$generator/send_test.go"
         test "$(wc -l <send.tsv)" -eq 28
+        STAKE_FIXTURE="$work/stake.tsv" go test -p 3 -count=1 -mod=readonly \
+            "${files[@]}" "$generator/stake_test.go"
+        suffix=""
+        if [[ $project == osmosis ]]; then suffix="-osmosis"; fi
+        cmp stake.tsv "$root/crates/coins/tests/fixtures/stake$suffix.tsv"
         go run -p 3 -mod=readonly "$generator/add/main.go" >add.tsv
         cmp add.tsv "$root/crates/coins/tests/fixtures/add.tsv"
         go run -p 3 -mod=readonly "$generator/add/main.go" compare >compare.tsv
@@ -51,7 +56,7 @@ for project in "${sdk_projects[@]}"; do
         fi
         go run -p 3 -mod=readonly "$generator/multi/main.go" "$generator/multi/$mode.go" >multi.tsv
         cmp multi.tsv "$root/crates/coins/tests/fixtures/multi$suffix.tsv"
-        echo "$version produced 8 supply changes, 28 send checks, 31 coin checks, 32 constructors with raw payments, 24 additions, 16 subtractions, 256 coin comparisons, 190 integer lookups, 171 decimal lookups and 20 multi-send checks"
+        echo "$version produced 8 supply changes, 28 send checks, 16 stake transfers, 31 coin checks, 32 constructors with raw payments, 24 additions, 16 subtractions, 256 coin comparisons, 190 integer lookups, 171 decimal lookups and 20 multi-send checks"
     )
 done
 for project in "${sdk_projects[@]}"; do

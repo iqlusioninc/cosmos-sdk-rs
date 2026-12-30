@@ -14,19 +14,30 @@ import (
 
 type bankGasMeter = store.GasMeter
 
-type moduleAccounts struct{ bank.AccountKeeper }
+type moduleAccounts struct {
+	bank.AccountKeeper
+	observe func(string, sdk.AccAddress) bool
+}
 
 func (moduleAccounts) GetModuleAccount(sdk.Context, string) auth.ModuleAccountI {
 	return auth.NewEmptyModuleAccount("factory", auth.Minter, auth.Burner)
 }
-func (moduleAccounts) GetAccount(sdk.Context, sdk.AccAddress) auth.AccountI { return nil }
+func (m moduleAccounts) GetAccount(_ sdk.Context, b sdk.AccAddress) auth.AccountI {
+	if m.observe == nil || !m.observe("account", b) {
+		return nil
+	}
+	return auth.NewBaseAccountWithAddress(b)
+}
 func moduleKeeper() (sdk.Context, store.StoreKey, keeper.BaseKeeper) {
+	return observedKeeper("", nil)
+}
+func observedKeeper(scenario string, observe func(string, sdk.AccAddress) bool) (sdk.Context, store.StoreKey, keeper.BaseKeeper) {
 	key := store.NewKVStoreKey(bank.StoreKey)
 	tmp := store.NewTransientStoreKey("transient")
 	ctx := testutil.DefaultContext(key, tmp)
 	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
 	subspace := params.NewSubspace(cdc, codec.NewLegacyAmino(), key, tmp, bank.ModuleName)
-	k := keeper.NewBaseKeeper(cdc, key, moduleAccounts{}, subspace, map[string]bool{})
+	k := keeper.NewBaseKeeper(cdc, key, moduleAccounts{observe: observe}, subspace, map[string]bool{})
 	return ctx, key, k
 }
 func coins(n int) sdk.Coins { return sdk.NewCoins(sdk.NewInt64Coin("utest", int64(n))) }

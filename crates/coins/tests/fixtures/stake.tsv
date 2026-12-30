@@ -1,0 +1,16 @@
+delegate	ok	true	account-module,account-user,coin_spent,coin_received	2	10
+delegate	empty	true	account-module,account-user,coin_spent,coin_received	5	7
+delegate	full	true	account-module,account-user,coin_spent,coin_received	0	12
+delegate	invalid	false	account-module	5	7
+delegate	missing-module	false	account-module	5	7
+delegate	missing-user	false	account-module,account-user	2	7
+delegate	block	true	account-module,account-user,coin_spent,coin_received	2	10
+delegate	over	false	account-module	5	7
+refund	ok	true	account-module,account-module,coin_spent,account-user,coin_received	8	4
+refund	empty	true	account-module,account-module,coin_spent,account-user,coin_received	5	7
+refund	full	true	account-module,account-module,coin_spent,account-user,coin_received	12	0
+refund	invalid	false	account-module	5	7
+refund	missing-module	false	account-module	5	7
+refund	missing-user	false	account-module,account-module,coin_spent,account-user	5	4
+refund	block	true	account-module,account-module,coin_spent,account-user,coin_received	8	4
+refund	over	false	account-module,account-module	5	7

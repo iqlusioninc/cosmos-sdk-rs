@@ -123,3 +123,10 @@ The comparison generator pairs 16 lists in both directions. Each of the
 inputs have valid denominations and include empty lists, missing and
 zero balances, negative amounts, repeated names and unsorted entries.
 The generator passes them directly to the SDK to preserve lookup order.
+
+The module comparison calls `DelegateCoins` and `UndelegateCoins` on the
+bank keeper. Each row in `stake.tsv` or `stake-osmosis.tsv` records
+direction, scenario, success, ordered account reads, hooks and events,
+then the delegator and module balances. Read these balances before
+discarding the cached context. A missing delegator leaves a debit in
+this context. Only the refund has already emitted a spent event.

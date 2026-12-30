@@ -870,6 +870,14 @@ hooks before the debit and applies restrictions afterwards. Celestia
 v0.46 has no restriction step. The keeper credits the final recipient
 before creating a missing account, then emits transfer and message events.
 
+Use `bank::transfer_stake` for delegations and refunds. A delegation
+keeps the source balances from before the debit for vesting accounting.
+A refund debits unlocked module coins and emits the spent event before
+looking up the delegator. The Osmosis keeper also checks for clawback
+accounts on delegation and calls both send hooks in either direction.
+The [bank fixtures](conformance/bank/README.md) compare these operations
+with the Go keepers, including the state left in a failed cache.
+
 Call `bank::check_multi_send_counts` before validating the parties.
 Accumulate each side separately with `CoinTotals` and call
 `bank::check_multi_send_totals` after the last output. This preserves
