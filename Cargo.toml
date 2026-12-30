@@ -25,15 +25,15 @@ module_name_repetitions = "allow"
 allow_attributes_without_reason = "deny"
 
 [workspace.dependencies]
-go-compat-base64 = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "34163a8b5556fcdb0279010d4ee4e9bfdc70c526" }
-go-compat-big = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "34163a8b5556fcdb0279010d4ee4e9bfdc70c526" }
-go-compat-binary = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "34163a8b5556fcdb0279010d4ee4e9bfdc70c526" }
-go-compat-gc = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "34163a8b5556fcdb0279010d4ee4e9bfdc70c526" }
-go-compat-hex = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "34163a8b5556fcdb0279010d4ee4e9bfdc70c526" }
-go-compat-json = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "34163a8b5556fcdb0279010d4ee4e9bfdc70c526" }
-go-compat-strconv = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "34163a8b5556fcdb0279010d4ee4e9bfdc70c526" }
-go-compat-strings = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "34163a8b5556fcdb0279010d4ee4e9bfdc70c526" }
-go-compat-time = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "34163a8b5556fcdb0279010d4ee4e9bfdc70c526" }
+go-compat-base64 = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "31d0759ed0ed23757477954804e1573ead7d0eee" }
+go-compat-big = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "31d0759ed0ed23757477954804e1573ead7d0eee" }
+go-compat-binary = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "31d0759ed0ed23757477954804e1573ead7d0eee" }
+go-compat-gc = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "31d0759ed0ed23757477954804e1573ead7d0eee" }
+go-compat-hex = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "31d0759ed0ed23757477954804e1573ead7d0eee" }
+go-compat-json = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "31d0759ed0ed23757477954804e1573ead7d0eee" }
+go-compat-strconv = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "31d0759ed0ed23757477954804e1573ead7d0eee" }
+go-compat-strings = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "31d0759ed0ed23757477954804e1573ead7d0eee" }
+go-compat-time = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "31d0759ed0ed23757477954804e1573ead7d0eee" }
 cosmos-sdk-types = { path = "crates/types" }
 cosmos-sdk-json = { path = "crates/json" }
 cosmos-sdk-math = { path = "crates/math" }

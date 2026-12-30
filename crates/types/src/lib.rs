@@ -18,7 +18,6 @@ pub mod unicode;
 use core::cmp::Ordering;
 
 use cosmos_sdk_version::SdkVersion;
-use unicode_general_category::{GeneralCategory, get_general_category};
 
 /// Coin denomination rules in the SDK's default configuration.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -104,15 +103,6 @@ fn osmosis(c: char) -> bool {
     if c.is_ascii() {
         return ascii(c as u8);
     }
-    // Go uses unicode.IsLetter and unicode.IsDigit. Alphabetic and
-    // Numeric include extra categories such as marks and fractions.
-    matches!(
-        get_general_category(c),
-        GeneralCategory::UppercaseLetter
-            | GeneralCategory::LowercaseLetter
-            | GeneralCategory::TitlecaseLetter
-            | GeneralCategory::ModifierLetter
-            | GeneralCategory::OtherLetter
-            | GeneralCategory::DecimalNumber
-    )
+    // Osmosis MatchDenom uses Go's Letter and Decimal_Number categories.
+    go_compat_strings::is_letter(c) || go_compat_strings::is_digit(c)
 }

@@ -11,20 +11,29 @@ fn sdk_selection_and_character_classes() {
     let current = DenomRules::for_sdk(SdkVersion::Celestia(CelestiaSdk::V0_52_12));
     assert_eq!(old, hub);
     assert_eq!(current, hub);
-    assert_eq!(unicode_general_category::UNICODE_VERSION, (15, 0, 0));
-    // Byte length, Unicode letters, decimal digits and a Unicode 15 letter.
-    for s in ["ué", "utó", "u東", "u٩", "uǅ", "uʰ", "u\u{11f04}"] {
+    // Go 1.26 includes the letters and decimal digits added in Unicode 15.
+    for s in [
+        "ué",
+        "utó",
+        "u東",
+        "u٩",
+        "uǅ",
+        "uʰ",
+        "u\u{11f04}",
+        "u\u{11f50}",
+    ] {
         assert_eq!(osmo.validate(s), Ok(()));
         assert_eq!(hub.validate(s), Err(DenomError::Syntax));
     }
-    // No normalization. Combining marks, fractions, Roman numerals and a
-    // Unicode 16 addition are outside Go 1.26's L and Nd categories.
+    // No normalization. Combining marks, fractions, Roman numerals and
+    // Unicode 16 additions are outside Go 1.26's L and Nd categories.
     for s in [
         "étia",
         "uO\u{301}",
         "u½",
         "uⅣ",
         "u\u{1c89}",
+        "u\u{10d40}",
         "ab+",
         "osm\n",
         "0ab",
