@@ -1,6 +1,10 @@
 //! Standard vesting accounts in x/auth. The application owns validation,
 //! storage and coin encoding. All times are Unix seconds.
 
+mod grant;
+
+pub use grant::{Grant, GrantError};
+
 use cosmos_sdk_math::{Int, LegacyDec, MathError, Result};
 use cosmos_sdk_version::{CelestiaSdk, SdkVersion};
 use std::collections::BTreeMap;

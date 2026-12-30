@@ -1,4 +1,4 @@
-//! Compare the four standard account types with all ten Go SDKs.
+//! Compare the four standard account types with the pinned Go SDKs.
 
 use cosmos_sdk_coins::vesting::{Delegated, Release, Schedule};
 use cosmos_sdk_math::Int;
@@ -139,5 +139,47 @@ fn only_periodic_schedules_look_at_periods_and_stop_at_the_first_open_period() -
     assert_eq!(schedule.release(105, &mut lengths)?, Release::Full);
     assert_eq!(schedule.release(102, &mut lengths)?, Release::Periods(1));
     assert_eq!(lengths.len(), 1);
+    Ok(())
+}
+
+// A grant has no implicit start in modern Celestia releases. Earlier
+// keepers and both other applications use the block time in some cases.
+#[test]
+fn creation_matches_the_stored_account_or_the_first_error() -> Result {
+    use cosmos_sdk_coins::vesting::Grant;
+    use cosmos_sdk_version::CelestiaSdk;
+
+    for &sdk in SdkVersion::SUPPORTED {
+        let table = match sdk {
+            SdkVersion::Celestia(CelestiaSdk::V0_46) => {
+                include_str!("fixtures/vesting-grant-legacy.tsv")
+            }
+            SdkVersion::Celestia(_) => include_str!("fixtures/vesting-grant-celestia.tsv"),
+            SdkVersion::OsmosisV0_50_14V30 | SdkVersion::UpstreamV0_53_9 => {
+                include_str!("fixtures/vesting-grant-block.tsv")
+            }
+        };
+        assert_eq!(table.lines().count(), 30);
+        for row in table.lines() {
+            let fields: Vec<_> = row.split('\t').collect();
+            let [start, end, now, delayed, expected] = fields.as_slice() else {
+                return Err("grant fields".into());
+            };
+            let result = Grant::for_message(
+                sdk,
+                start.parse()?,
+                end.parse()?,
+                now.parse()?,
+                delayed.parse()?,
+            );
+            let actual = match result.map(Grant::schedule) {
+                Ok(Schedule::Delayed { end }) => format!("delayed {end}"),
+                Ok(Schedule::Continuous { start, end }) => format!("continuous {start} {end}"),
+                Ok(_) => return Err("unexpected grant kind".into()),
+                Err(error) => error.to_string(),
+            };
+            assert_eq!(actual, *expected, "{sdk:?} {row}");
+        }
+    }
     Ok(())
 }

@@ -4,20 +4,37 @@ set -euo pipefail
 root="$PWD"
 source "$root/conformance/sdk-module.sh"
 out="$root/target/vesting-vectors"
+if [[ $# -ge 4 ]]; then
+    sdk_projects+=(v12)
+fi
 for project in "${sdk_projects[@]}"; do
     work="$out/$project"
     sdk_module "$project" "$work" "$@"
-    cp "$root/conformance/vesting/main.go" "$work/"
+    src="$root/conformance/vesting"
+    cp "$src/main.go" "$work/"
+    cp "$src/create/main.go" "$work/create.go"
+    cp "$src/create/$keeper" "$work/create_keeper.go"
     (
         cd "$work"
         go build -p 3 -mod=readonly -o vectors main.go
         ./vectors >accounts.tsv
         ./vectors refunds >refunds.tsv
+        go run -p 3 -mod=readonly create.go create_keeper.go >grants.tsv
+        test "$(wc -l <grants.tsv)" -eq 30
         test "$(wc -l <refunds.tsv)" -eq 5
         test "$(wc -l <accounts.tsv)" -eq 432
     )
-    echo "$version produced 432 vesting traces and 5 ordered refunds"
+    case "$project" in
+        legacy) group=legacy ;;
+        osmosis|gaia) group=block ;;
+        *) group=celestia ;;
+    esac
+    cmp "$work/grants.tsv" "crates/coins/tests/fixtures/vesting-grant-$group.tsv"
+    echo "$version produced 30 creations, 432 vesting traces and 5 ordered refunds"
 done
+if [[ $# -ge 4 ]]; then
+    cmp "$out/v12/accounts.tsv" "$out/celestia/accounts.tsv"
+fi
 for project in v4 v5 v6 v7 v8 v9; do
     cmp "$out/$project/accounts.tsv" "$out/celestia/accounts.tsv"
 done
