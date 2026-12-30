@@ -44,10 +44,5 @@ pub fn period_denoms_covered<'a, 'b>(
     basic: Option<impl Iterator<Item = &'a str>>,
     period: impl IntoIterator<Item = &'b str>,
 ) -> bool {
-    let Some(mut remaining) = basic else {
-        return true;
-    };
-    period
-        .into_iter()
-        .all(|denom| remaining.any(|candidate| candidate == denom))
+    basic.is_none_or(|allowed| crate::integer::sorted_denoms_subset_of(period, allowed))
 }

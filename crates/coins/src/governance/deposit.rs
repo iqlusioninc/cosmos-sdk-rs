@@ -48,11 +48,7 @@ pub fn deposit_denoms_allowed<'a, 'b>(
     if !sdk.restricts_proposal_deposits() {
         return true;
     }
-    let mut accepted = ordinary.into_iter().peekable();
-    paid.into_iter().all(|denom| {
-        while accepted.next_if(|d| *d < denom).is_some() {}
-        accepted.next_if(|d| *d == denom).is_some()
-    })
+    crate::integer::sorted_denoms_subset_of(paid, ordinary)
 }
 
 /// Return the complete list of thresholds for the keeper's error message,
