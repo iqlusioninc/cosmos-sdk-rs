@@ -304,8 +304,11 @@ dependencies = [
 name = "cosmos-sdk-json"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
+ "cosmos-sdk-math",
  "cosmos-sdk-version",
  "hex",
+ "serde_json",
  "zmij",
 ]
 
