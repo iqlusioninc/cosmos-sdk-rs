@@ -143,3 +143,36 @@ fn new_coins_uses_the_selected_denomination_rules() -> Result<(), Box<dyn std::e
     }
     Ok(())
 }
+
+#[test]
+fn comparisons_match_go_including_empty_and_raw_lists() -> Result<(), Box<dyn std::error::Error>> {
+    use cosmos_sdk_coins::integer::{
+        denoms_subset_of, is_all_gt, is_all_gte, is_any_gt, is_any_gte,
+    };
+    fn parts(coin: &(String, Int)) -> (&str, &Int) {
+        (&coin.0, &coin.1)
+    }
+    let input = include_str!("fixtures/compare.tsv");
+    assert_eq!(input.lines().count(), 256);
+    for line in input.lines() {
+        let fields = line.split('\t').collect::<Vec<_>>();
+        let [first, second, expected] = fields.as_slice() else {
+            return Err("bad comparison fixture".into());
+        };
+        let a = coins(first)?;
+        let b = coins(second)?;
+        let actual = [
+            denoms_subset_of(&a, &b, parts),
+            is_all_gt(&a, &b, parts),
+            is_all_gte(&a, &b, parts),
+            is_any_gt(&a, &b, parts),
+            is_any_gte(&a, &b, parts),
+        ];
+        assert_eq!(
+            actual.map(|v| v.to_string()).join(" "),
+            *expected,
+            "{first:?} vs {second:?}"
+        );
+    }
+    Ok(())
+}

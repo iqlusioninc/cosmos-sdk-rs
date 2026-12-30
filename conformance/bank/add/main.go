@@ -67,6 +67,21 @@ func normalized(input sdk.Coins) (answer string) {
 
 func main() {
 	const max = "115792089237316195423570985008687907853269984665640564039457584007913129639935"
+	if len(os.Args) == 2 && os.Args[1] == "compare" {
+		lists := []string{
+			"", "aaa=0", "aaa=1", "aaa=2", "aaa=-1", "aaa=" + max, "bbb=1", "bbb=0",
+			"bbb=-1", "aaa=1 bbb=1", "aaa=2 bbb=0", "aaa=0 ccc=1", "bbb=3 aaa=2",
+			"aaa=1 aaa=2", "aaa=2 aaa=1 aaa=0", "aaa=1 ccc=1 bbb=1",
+		}
+		for _, left := range lists {
+			for _, right := range lists {
+				a, b := coins(left), coins(right)
+				fmt.Printf("%s\t%s\t%t %t %t %t %t\n", left, right,
+					a.DenomsSubsetOf(b), a.IsAllGT(b), a.IsAllGTE(b), a.IsAnyGT(b), a.IsAnyGTE(b))
+			}
+		}
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "new" {
 		for _, row := range []string{
 			"", "aaa=0", "aaa=0 aaa=2", "aaa=2 aaa=0", "aaa=2 aaa=2", "ccc=1 aaa=2 bbb=3",

@@ -4,6 +4,11 @@ use cosmos_sdk_math::{Int, MathError};
 use cosmos_sdk_version::SdkVersion;
 use std::fmt;
 
+mod compare;
+pub use compare::{
+    denoms_subset_of, is_all_gt, is_all_gte, is_any_gt, is_any_gte, sorted_denoms_subset_of,
+};
+
 /// Validate an integer coin list as supplied, using the effective SDK.
 /// No amount can be nil after decoding to `Int`.
 ///

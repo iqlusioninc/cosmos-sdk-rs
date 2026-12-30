@@ -116,3 +116,10 @@ recovered panic or success. Cases cover count precedence, repeated
 denominations across outputs, large amounts, unequal sums and v0.46's
 pairwise comparison of sorted denominations. Each party has valid coins
 and an address so the fixtures isolate count and total checks.
+
+The comparison generator pairs 16 lists in both directions. Each of the
+256 rows records the original arguments and five SDK results in order,
+`DenomsSubsetOf`, `IsAllGT`, `IsAllGTE`, `IsAnyGT` and `IsAnyGTE`. The
+inputs have valid denominations and include empty lists, missing and
+zero balances, negative amounts, repeated names and unsorted entries.
+The generator passes them directly to the SDK to preserve lookup order.
