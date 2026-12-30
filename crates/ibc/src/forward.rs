@@ -3,15 +3,17 @@
 use alloc::{format, string::String, vec::Vec};
 use cosmos_sdk_json::decode::{Kind, Value, check_valid};
 
+mod ack;
 mod metadata;
 mod receive;
 mod refund;
 mod transfer;
 
+pub use ack::AcknowledgementDisposition;
 pub use cosmos_sdk_version::PacketForwardVersion;
 pub use metadata::ForwardMetadata;
 pub use receive::{Middleware, Receive, ValidationError};
-pub use refund::{Refund, RefundAction};
+pub use refund::{Refund, RefundAction, RefundOperation};
 pub use transfer::{ForwardTransfer, InFlight};
 
 const MAX_DURATION_FLOAT: f64 = 9_223_372_036_854_775_808.0;

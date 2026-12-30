@@ -105,3 +105,11 @@ no transfer or no stored value. The seven cases cover defaults, overrides,
 nonrefundable forwarding, send failure, retries and exhausted retries.
 The last case stops at the keeper's retry decision, before the middleware
 removes the old record and sends its acknowledgement.
+
+The same refund driver records 24 acknowledgement decisions per host in
+`forward-disposition-*.tsv`. Each row contains the input response kind,
+nonrefundable flag, full denomination, bank calls, acknowledgement bytes in
+hex and keeper status. Empty columns mean no calls or no acknowledgement.
+The driver checks the original packet fields, channel lookup and recipient.
+It distinguishes a nil result from an absent response and compares successful
+acknowledgements with failed forwards and v8 user recovery.

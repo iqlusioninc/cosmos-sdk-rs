@@ -1339,11 +1339,18 @@ timed-out packet's memo to `MemoRules::retry_next`. A decode error stops the
 retry immediately. An encoding error is observed at transfer construction.
 The Celestia fork preserves the original bytes.
 
+After finding the original channel, use `Middleware::acknowledgement_disposition`
+to decide whether to pass through the acknowledgement, refund, or credit
+the recoverable account. Both v8 keepers turn a recovered failure into
+a success using `Middleware::nonrefundable_failure_result`. The v10 keeper
+rejects the nonrefundable flag even on a successful acknowledgement.
+
 For a failed, refundable forward, pass the outgoing source, original
 destination and expanded denomination to `Middleware::refund`. It selects
 the bank token and determines whether to move escrow, burn it or mint
-back to the original escrow account. The caller performs the bank effects
-and writes the original acknowledgement after those effects succeed.
+back to the original escrow account. `RefundAction::apply` orders the bank
+calls and total escrow updates. The caller writes the original acknowledgement
+after those effects succeed.
 
 The [Go comparison](conformance/ibc) checks 16 client updates, 120 values, 49 transfer paths
 and 44 pairs of JSON encodings against the Celestia, Gaia and Osmosis

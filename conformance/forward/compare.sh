@@ -118,6 +118,8 @@ for project in "${projects[@]}"; do
         fi
         go run -p 3 -mod=readonly refund.go >refund.tsv
         cmp refund.tsv "$root/crates/ibc/tests/forward-refund-$major.tsv"
+        go run -p 3 -mod=readonly refund.go ack >disposition.tsv
+        cmp disposition.tsv "$root/crates/ibc/tests/forward-disposition-$major.tsv"
         go run -p 3 -mod=readonly rules.go >rules.tsv
         test "$(wc -l <rules.tsv)" -eq 54
         reference="$root/crates/ibc/tests/memo-$profile.tsv"
