@@ -56,6 +56,10 @@ for project in celestia osmosis gaia; do
         go test -mod=readonly -p 4 -count=1 event_emitters.go packet_events_test.go
         test "$(wc -l <packet-events.tsv)" -eq 20
         cmp "$root/crates/ibc/tests/packet-events-v$version.tsv" packet-events.tsv
+        sed "s|ibc-go/v8/|ibc-go/v$version/|g" "$root/conformance/ibc/proof_arguments_test.go" >proof_arguments_test.go
+        cp "$root/conformance/ibc/v$version/proof_path_test.go" proof_path_test.go
+        go test -mod=readonly -p 4 -count=1 proof_arguments_test.go proof_path_test.go
+        cmp "$root/crates/ibc/tests/proof-arguments-v$version.tsv" proof-arguments.tsv
         go test -mod=readonly -p 4 -count=1 amounts_test.go replay_test.go recovery_test.go client_status_test.go
         test "$(wc -l <client-status.tsv)" -eq 32
         cmp "$root/crates/ibc/tests/client-status.tsv" client-status.tsv
