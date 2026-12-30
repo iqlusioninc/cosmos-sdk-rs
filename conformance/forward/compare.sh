@@ -78,6 +78,17 @@ for project in "${projects[@]}"; do
         fi
         go run -p 3 -mod=readonly ack.go <validate.tsv >commitments.txt
         cmp commitments.txt "$root/crates/ibc/tests/forward-acks-$acks.txt"
+        # v10 takes a KVStoreService in place of the older StoreKey.
+        if [[ $major == v10 ]]; then
+            sed -e 's@/v8/@/v10/@g' \
+                -e '/"github.com\/cosmos\/cosmos-sdk\/testutil"/a\ "github.com/cosmos/cosmos-sdk/runtime"' \
+                -e 's/NewKeeper(cdc, key,/NewKeeper(cdc, runtime.NewKVStoreService(key),/' \
+                "$root/conformance/forward/retry/main.go" >retry.go
+        else
+            cp "$root/conformance/forward/retry/main.go" retry.go
+        fi
+        go run -p 3 -mod=readonly retry.go >retry.tsv
+        cmp retry.tsv "$root/crates/ibc/tests/retry-${profile%-amd64}.tsv"
         go run -p 3 -mod=readonly rules.go >rules.tsv
         test "$(wc -l <rules.tsv)" -eq 54
         reference="$root/crates/ibc/tests/memo-$profile.tsv"

@@ -1136,6 +1136,11 @@ the refund key and handles the timeout and retry defaults. Its `marshal_next`
 helper preserves the order of object keys, compacts embedded documents and
 matches the Go middleware's treatment of primitive values. The caller keeps
 its own account prefix and stores the source packet until acknowledgement.
+On timeout, use `remaining_after_retry` to check the stored counter before
+refund. Persist the returned counter only if sending succeeds. Pass the
+timed-out packet's memo to `MemoRules::retry_next`. A decode error stops the
+retry immediately. An encoding error is observed at transfer construction.
+The Celestia fork preserves the original bytes.
 
 The [Go comparison](conformance/ibc) checks 16 client updates, 120 values, 49 transfer paths
 and 44 pairs of JSON encodings against the Celestia, Gaia and Osmosis
