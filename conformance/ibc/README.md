@@ -201,3 +201,10 @@ The classic packet fixtures (`basic-v8.tsv` and `basic-v10.tsv`) record
 both channels (all four hex encoded), sequence, timeout revision, timeout
 height, timestamp, data size and the SDK error or `ok`. Combined invalid
 fields check which error comes first. Both v8 keepers must agree.
+
+The substitute cases run client recovery in separate caches. Each row
+records whether consensus state was copied, the processing height, time
+and iteration value, followed by the keeper's code and message. Both
+versions copy consensus state before reading the processing height. A
+missing height wins over a missing time. Version 8 adds context to these
+keeper errors that version 10 omits. A caller discards a failed cache.

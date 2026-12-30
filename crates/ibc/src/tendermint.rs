@@ -3,9 +3,11 @@
 mod delay;
 mod pruning;
 mod recovery;
+mod restore;
 pub use delay::{Delay, DelayError};
 pub use pruning::{ConsensusKeys, is_expired};
 pub use recovery::{ClientStatus, RecoveryState, status};
+pub use restore::{Recovered, RestoreError, SubstituteError};
 
 use crate::Height;
 use alloc::{format, vec::Vec};

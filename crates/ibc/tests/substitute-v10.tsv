@@ -1,0 +1,8 @@
+ok	true	312d313233	0000000000000017	636f6e73656e7375735374617465732f322d31	ok
+frozen	true	312d313233	0000000000000017	636f6e73656e7375735374617465732f322d31	ok
+different	false				client/27	subject client state does not match substitute client state: invalid client state substitute
+missing-height	true				client/23	unable to retrieve processed height for substitute client latest height: unable to update light client
+bad-height	true				client/23	unable to retrieve processed height for substitute client latest height: unable to update light client
+missing-time	true				client/23	unable to retrieve processed time for substitute client latest height: unable to update light client
+both	true				client/23	unable to retrieve processed height for substitute client latest height: unable to update light client
+zero-time	true	312d313233	0000000000000000	636f6e73656e7375735374617465732f322d31	ok

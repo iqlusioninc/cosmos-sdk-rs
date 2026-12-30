@@ -110,3 +110,27 @@ impl IbcGo {
         }
     }
 }
+
+impl RecoveryError {
+    /// SDK client error code assigned to the first failed precondition.
+    #[must_use]
+    pub const fn code(&self) -> u32 {
+        match self {
+            Self::ActiveSubject(_) => 24,
+            Self::NonIncreasingHeight(_) => 26,
+            Self::InactiveSubstitute(_) => 29,
+        }
+    }
+}
+
+impl core::fmt::Display for RecoveryError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::ActiveSubject(msg) => write!(f, "{msg}: invalid recovery client"),
+            Self::NonIncreasingHeight(msg) => write!(f, "{msg}: invalid height"),
+            Self::InactiveSubstitute(msg) => write!(f, "{msg}: client state is not active"),
+        }
+    }
+}
+
+impl core::error::Error for RecoveryError {}
