@@ -1,0 +1,66 @@
+owner	deposit	0	burn	0	-	first:11stake,27usdc;second:13stake,1usdc
+owner	voting	0	burn	0	-	first:11stake,27usdc;second:13stake,1usdc
+owner	at	0	burn	0	-	first:11stake,27usdc;second:13stake,1usdc
+owner	deposit	0.1	burn	0	-	first:10stake,25usdc;second:12stake,1usdc;burn:2stake,2usdc
+owner	voting	0.1	burn	0	-	first:10stake,25usdc;second:12stake,1usdc;burn:2stake,2usdc
+owner	at	0.1	burn	0	-	first:10stake,25usdc;second:12stake,1usdc;burn:2stake,2usdc
+owner	deposit	0.5	burn	0	-	first:6stake,14usdc;second:7stake,1usdc;burn:11stake,13usdc
+owner	voting	0.5	burn	0	-	first:6stake,14usdc;second:7stake,1usdc;burn:11stake,13usdc
+owner	at	0.5	burn	0	-	first:6stake,14usdc;second:7stake,1usdc;burn:11stake,13usdc
+owner	deposit	0.333333333333333333	burn	0	-	first:8stake,19usdc;second:9stake,1usdc;burn:7stake,8usdc
+owner	voting	0.333333333333333333	burn	0	-	first:8stake,19usdc;second:9stake,1usdc;burn:7stake,8usdc
+owner	at	0.333333333333333333	burn	0	-	first:8stake,19usdc;second:9stake,1usdc;burn:7stake,8usdc
+owner	deposit	0.999999999999999999	burn	0	-	first:1stake,1usdc;second:1stake,1usdc;burn:22stake,26usdc
+owner	voting	0.999999999999999999	burn	0	-	first:1stake,1usdc;second:1stake,1usdc;burn:22stake,26usdc
+owner	at	0.999999999999999999	burn	0	-	first:1stake,1usdc;second:1stake,1usdc;burn:22stake,26usdc
+owner	deposit	1	burn	0	-	burn:24stake,28usdc
+owner	voting	1	burn	0	-	burn:24stake,28usdc
+owner	at	1	burn	0	-	burn:24stake,28usdc
+owner	deposit	0	pool	0	-	first:11stake,27usdc;second:13stake,1usdc
+owner	voting	0	pool	0	-	first:11stake,27usdc;second:13stake,1usdc
+owner	at	0	pool	0	-	first:11stake,27usdc;second:13stake,1usdc
+owner	deposit	0.1	pool	0	-	first:10stake,25usdc;second:12stake,1usdc;pool:2stake,2usdc
+owner	voting	0.1	pool	0	-	first:10stake,25usdc;second:12stake,1usdc;pool:2stake,2usdc
+owner	at	0.1	pool	0	-	first:10stake,25usdc;second:12stake,1usdc;pool:2stake,2usdc
+owner	deposit	0.5	pool	0	-	first:6stake,14usdc;second:7stake,1usdc;pool:11stake,13usdc
+owner	voting	0.5	pool	0	-	first:6stake,14usdc;second:7stake,1usdc;pool:11stake,13usdc
+owner	at	0.5	pool	0	-	first:6stake,14usdc;second:7stake,1usdc;pool:11stake,13usdc
+owner	deposit	0.333333333333333333	pool	0	-	first:8stake,19usdc;second:9stake,1usdc;pool:7stake,8usdc
+owner	voting	0.333333333333333333	pool	0	-	first:8stake,19usdc;second:9stake,1usdc;pool:7stake,8usdc
+owner	at	0.333333333333333333	pool	0	-	first:8stake,19usdc;second:9stake,1usdc;pool:7stake,8usdc
+owner	deposit	0.999999999999999999	pool	0	-	first:1stake,1usdc;second:1stake,1usdc;pool:22stake,26usdc
+owner	voting	0.999999999999999999	pool	0	-	first:1stake,1usdc;second:1stake,1usdc;pool:22stake,26usdc
+owner	at	0.999999999999999999	pool	0	-	first:1stake,1usdc;second:1stake,1usdc;pool:22stake,26usdc
+owner	deposit	1	pool	0	-	pool:24stake,28usdc
+owner	voting	1	pool	0	-	pool:24stake,28usdc
+owner	at	1	pool	0	-	pool:24stake,28usdc
+owner	deposit	0	send	0	-	first:11stake,27usdc;second:13stake,1usdc
+owner	voting	0	send	0	-	first:11stake,27usdc;second:13stake,1usdc
+owner	at	0	send	0	-	first:11stake,27usdc;second:13stake,1usdc
+owner	deposit	0.1	send	0	-	first:10stake,25usdc;second:12stake,1usdc;send:2stake,2usdc
+owner	voting	0.1	send	0	-	first:10stake,25usdc;second:12stake,1usdc;send:2stake,2usdc
+owner	at	0.1	send	0	-	first:10stake,25usdc;second:12stake,1usdc;send:2stake,2usdc
+owner	deposit	0.5	send	0	-	first:6stake,14usdc;second:7stake,1usdc;send:11stake,13usdc
+owner	voting	0.5	send	0	-	first:6stake,14usdc;second:7stake,1usdc;send:11stake,13usdc
+owner	at	0.5	send	0	-	first:6stake,14usdc;second:7stake,1usdc;send:11stake,13usdc
+owner	deposit	0.333333333333333333	send	0	-	first:8stake,19usdc;second:9stake,1usdc;send:7stake,8usdc
+owner	voting	0.333333333333333333	send	0	-	first:8stake,19usdc;second:9stake,1usdc;send:7stake,8usdc
+owner	at	0.333333333333333333	send	0	-	first:8stake,19usdc;second:9stake,1usdc;send:7stake,8usdc
+owner	deposit	0.999999999999999999	send	0	-	first:1stake,1usdc;second:1stake,1usdc;send:22stake,26usdc
+owner	voting	0.999999999999999999	send	0	-	first:1stake,1usdc;second:1stake,1usdc;send:22stake,26usdc
+owner	at	0.999999999999999999	send	0	-	first:1stake,1usdc;second:1stake,1usdc;send:22stake,26usdc
+owner	deposit	1	send	0	-	send:24stake,28usdc
+owner	voting	1	send	0	-	send:24stake,28usdc
+owner	at	1	send	0	-	send:24stake,28usdc
+missing	deposit	0.5	burn	21	proposal 72623859790382856 doesn't have proposer cosmos1zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3pahzj0, so cannot be canceled: invalid proposal	-
+other	deposit	0.5	burn	18	invalid proposer cosmos1zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3pahzj0: invalid proposer	-
+missing	voting	0.5	burn	21	proposal 72623859790382856 doesn't have proposer cosmos1zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3pahzj0, so cannot be canceled: invalid proposal	-
+other	voting	0.5	burn	18	invalid proposer cosmos1zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3pahzj0: invalid proposer	-
+missing	at	0.5	burn	21	proposal 72623859790382856 doesn't have proposer cosmos1zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3pahzj0, so cannot be canceled: invalid proposal	-
+other	at	0.5	burn	18	invalid proposer cosmos1zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3pahzj0: invalid proposer	-
+missing	after	0.5	burn	21	proposal 72623859790382856 doesn't have proposer cosmos1zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3pahzj0, so cannot be canceled: invalid proposal	-
+other	after	0.5	burn	18	invalid proposer cosmos1zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3pahzj0: invalid proposer	-
+owner	after	0.5	burn	20	voting period is already ended for this proposal 72623859790382856: voting period already ended	-
+missing	closed	0.5	burn	21	proposal 72623859790382856 doesn't have proposer cosmos1zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3pahzj0, so cannot be canceled: invalid proposal	-
+other	closed	0.5	burn	18	invalid proposer cosmos1zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3pahzj0: invalid proposer	-
+owner	closed	0.5	burn	21	proposal should be in the deposit or voting period: invalid proposal	-

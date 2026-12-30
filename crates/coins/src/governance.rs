@@ -2,6 +2,11 @@
 //! SDK's `ValidateBasic`. The application handles address decoding,
 //! metadata limits, proposal status, events and hooks.
 
+mod cancel;
+pub use cancel::{
+    CancelError, CancellationPayment, ChargeDestination, cancellation_payment, check_cancellation,
+};
+
 mod deadlines;
 pub use deadlines::{DepositDisposition, Settlement, VotingOutcome};
 
