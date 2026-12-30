@@ -42,7 +42,7 @@ func (depositBank) SendCoinsFromAccountToModule(_ sdk.Context, _ sdk.AccAddress,
 	return nil
 }
 
-func runDeposit(c contribution) string {
+func runDeposit(c contribution, visit func([]byte, []byte)) string {
 	key := store.NewKVStoreKey("gov")
 	dc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
 	ctx := testutil.DefaultContext(key, store.NewTransientStoreKey("transient")).WithBlockTime(now)
@@ -67,6 +67,13 @@ func runDeposit(c contribution) string {
 	total := sdk.Coins(prop.TotalDeposit).String()
 	if !ok || sdk.Coins(dep.Amount).String() != total {
 		panic("inconsistent deposit")
+	}
+	if visit != nil {
+		it := ctx.KVStore(key).Iterator(nil, nil)
+		defer it.Close()
+		for ; it.Valid(); it.Next() {
+			visit(it.Key(), it.Value())
+		}
 	}
 	return fmt.Sprintf("%d:%s", prop.Status, total)
 }

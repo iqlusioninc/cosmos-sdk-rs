@@ -30,7 +30,7 @@ func (depositBank) SendCoinsFromAccountToModule(_ context.Context, _ sdk.AccAddr
 	return nil
 }
 
-func runDeposit(c contribution) string {
+func runDeposit(c contribution, visit func([]byte, []byte)) string {
 	m := depositDB{db.NewMemDB()}
 	defer m.Close()
 	dc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
@@ -78,6 +78,16 @@ func runDeposit(c contribution) string {
 	index, err := k.VotingPeriodProposals.Has(ctx, proposal)
 	if err != nil || index != (prop.Status == v1.StatusVotingPeriod) {
 		panic("inconsistent voting index")
+	}
+	if visit != nil {
+		it, err := m.Iterator(nil, nil)
+		if err != nil {
+			panic(err)
+		}
+		defer it.Close()
+		for ; it.Valid(); it.Next() {
+			visit(it.Key(), it.Value())
+		}
 	}
 	return fmt.Sprintf("%d:%s", prop.Status, total)
 }

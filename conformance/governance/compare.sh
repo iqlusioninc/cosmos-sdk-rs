@@ -24,6 +24,7 @@ for project in "${sdk_projects[@]}" v12; do
         ./vectors >votes.tsv
         ./vectors tally >tallies.tsv
         ./vectors deposits >deposits.tsv
+        ./vectors keys >keys.tsv
     )
     test "$(wc -l <"$work/votes.tsv")" -eq 46
     cmp "$work/votes.tsv" "$root/crates/coins/tests/fixtures/governance.tsv"
@@ -35,5 +36,8 @@ for project in "${sdk_projects[@]}" v12; do
     fixture=deposits.tsv
     if [[ $project == legacy ]]; then fixture=deposits-legacy.tsv; fi
     cmp "$work/deposits.tsv" "$root/crates/coins/tests/fixtures/$fixture"
+    fixture=governance.tsv
+    if [[ $project == legacy ]]; then fixture=governance-legacy.tsv; fi
+    cmp "$work/keys.tsv" "$root/crates/store/tests/fixtures/$fixture"
     echo "$project agrees"
 done

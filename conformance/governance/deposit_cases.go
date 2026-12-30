@@ -32,7 +32,7 @@ func failure(stage string, err error) string {
 
 func deposits() {
 	emit := func(c contribution) {
-		fmt.Printf("%s\t%s\t%s\t%s\t%s\t%s\t%t\t%s\n", c.ordinary, c.fast, c.first, c.next, c.initial, c.ratio, c.expedited, runDeposit(c))
+		fmt.Printf("%s\t%s\t%s\t%s\t%s\t%s\t%t\t%s\n", c.ordinary, c.fast, c.first, c.next, c.initial, c.ratio, c.expedited, runDeposit(c, nil))
 	}
 	for _, fast := range []bool{false, true} {
 		if fast && legacy {
@@ -78,6 +78,38 @@ func deposits() {
 			{"1uatom,1uosmo", "-", "0", "0.5"},
 		} {
 			emit(contribution{"1uatom,9uosmo", "2uatom,17uosmo", v[0], v[1], v[2], v[3], fast})
+		}
+	}
+}
+
+// Collect raw SDK keys for a proposal waiting on deposits, one whose
+// second payment activates voting, and one that immediately goes to a vote.
+func depositKeys() {
+	for _, tc := range []struct {
+		name, first, next string
+		fast              bool
+	}{
+		{"pending", "1uatom", "-", false},
+		{"activated", "2uatom,2uosmo", "1uatom,3uosmo", false},
+		{"immediate", "3uatom,5uosmo", "-", false},
+		{"expedited", "11uatom,21uosmo", "-", true},
+	} {
+		if tc.fast && legacy {
+			continue
+		}
+		c := contribution{"3uatom,5uosmo", "11uatom,21uosmo", tc.first, tc.next, "0", "0", tc.fast}
+		count := 0
+		runDeposit(c, func(k, v []byte) {
+			value := fmt.Sprintf("%x", v)
+			// Proposal contents and module parameters are chain-specific.
+			if k[0] == 0 || k[0] == 48 || k[0] == 16 {
+				value = "-"
+			}
+			fmt.Printf("%s\t%x\t%s\n", tc.name, k, value)
+			count++
+		})
+		if count == 0 {
+			panic("expected successful proposal submission")
 		}
 	}
 }

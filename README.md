@@ -834,8 +834,9 @@ remaining balances and gas totals on each of the three SDKs.
 `cosmos_sdk_coins::governance` validates single and weighted governance votes.
 It checks weight and choice together before checking for duplicates, then
 compares the total with one. The keeper keeps each accepted weight's original
-spelling. `cosmos_sdk_store::governance` supplies the vote key and the voting
-period index used by collections. Applications check voter eligibility and
+spelling. `cosmos_sdk_store::governance` supplies the proposal, deposit and vote
+keys, the collections voting index and the two deadline queues. A scan
+through a deadline includes all IDs at that exact nanosecond. Applications check voter eligibility and
 set the metadata limit. The [Go comparison](conformance/governance)
 covers all eleven SDK profiles and compares 46 ballots, including stored
 keys and values for the 14 accepted votes.
