@@ -1437,6 +1437,16 @@ authority reads on Osmosis and one in the standalone module. The standalone
 module checks its metadata capability before bank validation. Osmosis always
 runs bank validation. Both authorize the base denomination from that record.
 
+`cosmos_sdk_types::tokenfactory::force::Message` validates all three
+addresses before the caller checks the coin. The keeper then checks
+authority and reads registered module accounts in name order. Keep one
+`force::Modules` per registration table. Osmosis checks both endpoints
+against that table. The standalone module checks the source, then decodes
+the destination and asks the bank whether it is blocked. Gaia disables
+this capability, so its message server returns before the authority read.
+The comparison covers both capability settings and the Osmosis keeper,
+including address errors, lookup order and event attributes.
+
 The application supplies the bank, permissions, account handling, events and
 rollback. Compare both Go keepers with
 `bash conformance/tokenfactory/check.sh /path/to/gaia-v29.2.1 /path/to/osmosis-v33.0.0`.

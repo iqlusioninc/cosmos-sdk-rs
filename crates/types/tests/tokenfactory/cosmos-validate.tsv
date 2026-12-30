@@ -1,0 +1,9 @@
+provider	case	error
+cosmos-disabled	valid	-
+cosmos-disabled	bad-sender	Invalid sender address (decoding bech32 failed: invalid bech32 string length 7): invalid address
+cosmos-disabled	bad-from	Invalid from address (decoding bech32 failed: invalid bech32 string length 7): invalid address
+cosmos-disabled	bad-to	Invalid to address (decoding bech32 failed: invalid bech32 string length 7): invalid address
+cosmos-enabled	valid	-
+cosmos-enabled	bad-sender	Invalid sender address (decoding bech32 failed: invalid bech32 string length 7): invalid address
+cosmos-enabled	bad-from	Invalid from address (decoding bech32 failed: invalid bech32 string length 7): invalid address
+cosmos-enabled	bad-to	Invalid to address (decoding bech32 failed: invalid bech32 string length 7): invalid address

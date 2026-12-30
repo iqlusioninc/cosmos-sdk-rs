@@ -5,6 +5,7 @@
 //! their own account codec. A creator and the current admin can differ.
 
 pub mod authority;
+pub mod force;
 pub mod register;
 pub mod supply;
 

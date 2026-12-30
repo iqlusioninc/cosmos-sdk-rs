@@ -1,0 +1,5 @@
+provider	case	error
+osmosis-v33	valid	-
+osmosis-v33	bad-sender	Invalid sender address (decoding bech32 failed: invalid bech32 string length 7): invalid address
+osmosis-v33	bad-from	Invalid address (decoding bech32 failed: invalid bech32 string length 7): invalid address
+osmosis-v33	bad-to	Invalid address (decoding bech32 failed: invalid bech32 string length 7): invalid address

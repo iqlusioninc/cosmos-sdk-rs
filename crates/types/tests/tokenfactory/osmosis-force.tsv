@@ -1,0 +1,12 @@
+provider	capability	case	outcome	calls	events
+osmosis-v33	none	success	ok	authority,module-auction,module-fixture,module-tokenfactory,send-sender-to-other	force_transfer,transfer_from_address=cosmos1qyqszqgpqyqszqgpqyqszqgpqyqszqgpjnp7du,transfer_to_address=cosmos1qgpqyqszqgpqyqszqgpqyqszqgpqyqszrh8mx2,amount=7factory/cosmos1qyqszqgpqyqszqgpqyqszqgpqyqszqgpjnp7du/unit
+osmosis-v33	none	unauthorized-before-invalid-source	unauthorized	authority	-
+osmosis-v33	none	missing-record-empty-admin	unauthorized	authority	-
+osmosis-v33	none	bad-denom-before-invalid-source	denom	authority	-
+osmosis-v33	none	bad-source	address	authority	-
+osmosis-v33	none	bad-destination	address	authority	-
+osmosis-v33	none	missing-module	missing-module	authority,module-auction,module-fixture	-
+osmosis-v33	none	module-source-auction	module	authority,module-auction	-
+osmosis-v33	none	module-destination-tokenfactory	module	authority,module-auction,module-fixture,module-tokenfactory	-
+osmosis-v33	none	blocked-recipient	ok	authority,module-auction,module-fixture,module-tokenfactory,send-sender-to-other	force_transfer,transfer_from_address=cosmos1qyqszqgpqyqszqgpqyqszqgpqyqszqgpjnp7du,transfer_to_address=cosmos1qgpqyqszqgpqyqszqgpqyqszqgpqyqszrh8mx2,amount=7factory/cosmos1qyqszqgpqyqszqgpqyqszqgpqyqszqgpjnp7du/unit
+osmosis-v33	none	send-error	bank-error	authority,module-auction,module-fixture,module-tokenfactory,send-sender-to-other	-
