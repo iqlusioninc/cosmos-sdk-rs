@@ -92,17 +92,24 @@ impl Schedule {
 /// # Errors
 /// Returns the SDK error for an invalid original or an excessive payment.
 pub fn unvested(original: &[(String, Int)], vested: Amounts) -> Result<Amounts, BalanceError> {
-    if !sorted(original) {
-        return Err(BalanceError::OriginalOrder);
+    use crate::integer::{self, AddError};
+
+    // SDK SafeSub normalizes the second operand. Scheduled payments are
+    // already ordered, so the normal path only needs a linear merge.
+    let mut payment = vested;
+    if !sorted(&payment) {
+        payment.sort_by(|a, b| a.0.cmp(&b.0));
     }
-    let mut rest = CoinTotals::default();
-    for (denom, amount) in original {
-        rest.add(denom.clone(), amount.clone())?;
+    for (_, amount) in &mut payment {
+        *amount = amount.neg();
     }
-    for (denom, amount) in vested {
-        rest.add(denom, amount.neg())?;
-    }
-    let coins: Amounts = rest.into_iter().collect();
+    let coins = integer::add(original, &payment, |c| (&c.0, &c.1), |d, n| (d, n)).map_err(
+        |err| match err {
+            AddError::ReceiverOrder => BalanceError::OriginalOrder,
+            AddError::ArgumentOrder => BalanceError::PeriodOrder,
+            AddError::Arithmetic(error) => BalanceError::Arithmetic(error),
+        },
+    )?;
     if coins.iter().any(|(_, amount)| amount.is_negative()) {
         return Err(BalanceError::Negative);
     }

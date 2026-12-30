@@ -242,6 +242,11 @@ come from the Go standard library.
 
 ## Summing integer coins
 
+For two sorted lists, `cosmos_sdk_coins::integer::add` merges equal
+denominations in a single pass after checking both input orders. It borrows
+each application's coin type. The vesting keeper uses this operation to
+subtract released payments, including rounded zeroes.
+
 `cosmos_sdk_coins::CoinTotals` accumulates one validated SDK coin at a
 time. Each addition checks the 256-bit boundary before the next input.
 Consuming the accumulator yields nonzero amounts in denomination order.
