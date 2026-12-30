@@ -7,7 +7,7 @@ use cosmos_sdk_ibc::{
     forward::{
         Middleware,
         PacketForwardVersion::{self, CelestiaV8_2_1, UpstreamV8_2_0, UpstreamV10_6_0},
-        Receive,
+        Receive, ReceiveRules,
     },
     transfer::MAX_MEMO_BYTES,
 };
@@ -176,6 +176,10 @@ fn forwarding_uses_the_two_modules_from_the_same_binary() {
     };
     const ACTIVE: Option<Middleware> = Middleware::for_modules(GAIA);
     assert!(ACTIVE.is_some());
+    assert_eq!(
+        ReceiveRules::for_modules(GAIA),
+        ACTIVE.map(Middleware::receive_rules)
+    );
     assert_eq!(ACTIVE, Middleware::for_releases(UpstreamV10_6_0, GAIA.ibc));
     assert_eq!(
         Middleware::for_modules(ModuleVersions {
@@ -191,4 +195,59 @@ fn forwarding_uses_the_two_modules_from_the_same_binary() {
         }),
         None
     );
+}
+
+/// The legacy driver commits the complete JSON returned by PFM v6.1.2.
+#[test]
+fn legacy_receive_matches_the_linked_host() -> Result<(), String> {
+    use cosmos_sdk_version::{CelestiaSdk, EvidenceVersion, ModuleVersions, SdkVersion};
+
+    const LEGACY: ModuleVersions = ModuleVersions {
+        sdk: SdkVersion::Celestia(CelestiaSdk::V0_46),
+        ibc: IbcVersion::CelestiaV6_3_0,
+        evidence: EvidenceVersion::EmbeddedV0_46,
+        wasmd: None,
+        token_factory: None,
+        packet_forward: Some(PacketForwardVersion::UpstreamV6_1_2),
+    };
+    const ACTIVE: Option<ReceiveRules> = ReceiveRules::for_modules(LEGACY);
+    let receiver = ACTIVE.ok_or("legacy receiver")?;
+    assert_eq!(Middleware::for_modules(LEGACY), None);
+    assert_eq!(
+        ReceiveRules::for_modules(ModuleVersions {
+            ibc: CelestiaV8_7_2,
+            ..LEGACY
+        }),
+        None
+    );
+    assert_eq!(
+        ReceiveRules::for_modules(ModuleVersions {
+            packet_forward: Some(UpstreamV8_2_0),
+            ..LEGACY
+        }),
+        None
+    );
+    assert_eq!(
+        ReceiveRules::for_modules(ModuleVersions {
+            packet_forward: None,
+            ..LEGACY
+        }),
+        None
+    );
+    assert_eq!(receiver.on_recv(b"{}"), Receive::NotForward);
+    let memo = br#"{"forward":{"receiver":"dest","port":"transfer","channel":"channel-0"}}"#;
+    assert!(matches!(receiver.on_recv(memo), Receive::Forward(_)));
+
+    let cases = include_str!("validate-v6.tsv");
+    assert_eq!(cases.lines().count(), 14);
+    for row in cases.lines() {
+        let (raw, expected) = row.split_once('\t').ok_or(row)?;
+        let memo = hex::decode(raw).map_err(|error| error.to_string())?;
+        let Receive::Error(cause) = receiver.on_recv(&memo) else {
+            return Err(format!("expected rejection for {raw}"));
+        };
+        let ack = receiver.error_acknowledgement(cause.as_bytes());
+        assert_eq!(String::from_utf8(ack).map_err(|e| e.to_string())?, expected);
+    }
+    Ok(())
 }

@@ -57,7 +57,7 @@ impl Middleware {
     ///
     /// v10 rejects records that request nonrefundable forwarding.
     pub fn check_nonrefundable(self, nonrefundable: bool) -> Result<(), &'static str> {
-        if nonrefundable && self.host == IbcGo::V10 {
+        if nonrefundable && self.host() == IbcGo::V10 {
             return Err("unsupported feature: nonrefundable");
         }
         Ok(())

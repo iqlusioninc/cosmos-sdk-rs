@@ -1,4 +1,4 @@
-//! Packet-forward middleware v8.2.0, v8.2.1-celestia and v10.6.0 on classic channels.
+//! Packet forwarding on classic channels, including the legacy v6 receive path.
 
 use alloc::{format, string::String, vec::Vec};
 use cosmos_sdk_json::decode::{Kind, Value, check_valid};
@@ -12,7 +12,7 @@ mod transfer;
 pub use ack::AcknowledgementDisposition;
 pub use cosmos_sdk_version::PacketForwardVersion;
 pub use metadata::ForwardMetadata;
-pub use receive::{Middleware, Receive, ValidationError};
+pub use receive::{Middleware, Receive, ReceiveRules, ValidationError};
 pub use refund::{Refund, RefundAction, RefundOperation};
 pub use transfer::{ForwardTransfer, InFlight};
 

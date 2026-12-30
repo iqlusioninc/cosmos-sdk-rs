@@ -13,12 +13,13 @@ portable() {
 
 projects=(celestia osmosis gaia celestia12)
 if (( $# >= 5 )); then projects+=(upgrade); fi
-if (( $# >= 6 )); then projects+=(celestia4 celestia5); fi
+if (( $# >= 6 )); then projects+=(legacy celestia4 celestia5); fi
 for project in "${projects[@]}"; do
     export GOTOOLCHAIN=go1.26.10
     version=v8.2.0; major=v8; effective="$module"
     profile=upstream-amd64
     case "$project" in
+        legacy) dir="$6/v1-oracle"; host=celestiaorg/ibc-go/v6@v6.3.0; version=v6.1.2; major=v6 ;;
         celestia4|celestia5) dir="$6/v${project#celestia}-oracle"; host=cosmos/ibc-go/v8@v8.7.0 ;;
         celestia) dir="$1"; host=celestiaorg/ibc-go/v8@v8.7.2 ;;
         osmosis) dir="$2"; host=cosmos/ibc-go/v8@v8.8.0 ;;
@@ -53,6 +54,13 @@ for project in "${projects[@]}"; do
             fixture=upgrade
         else
             test "$linked" = "github.com/$host"
+        fi
+        if [[ $project == legacy ]]; then
+            test "$(go list -mod=readonly -m -f "$identity" github.com/celestiaorg/celestia-app/v3)" = "github.com/celestiaorg/celestia-app/v3@v3.13.0"
+            # Only the receive decision is shared with this keeper.
+            go run -p 3 -mod=readonly "$root/conformance/forward/legacy/main.go" >validate.tsv
+            cmp validate.tsv "$root/crates/ibc/tests/validate-v6.tsv"
+            exit 0
         fi
         if [[ $project == upgrade ]]; then
             test "$(go list -mod=readonly -m -f "$identity" github.com/cosmos/cosmos-sdk)" = "github.com/celestiaorg/cosmos-sdk@v0.53.11"

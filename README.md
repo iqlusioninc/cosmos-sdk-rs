@@ -1347,14 +1347,21 @@ For a rejected route, pass the original error bytes to
 text and the host encodes it for the channel. Outer application wrappers
 can replace this response or emit additional events.
 
+For a receive-only adapter, select `forward::ReceiveRules::for_modules`.
+It also accepts Celestia's ibc-go v6.3.0 with packet-forward v6.1.2.
+The v3.13.0 binary activates that pair at app versions 2 and 3 and
+bypasses forwarding at version 1. The legacy driver keeps its own
+transfer and refund logic. `Middleware::for_modules` still returns
+`None` for this pair.
+
 Applications that need a narrower replay policy can use `forward_field`
 for the exact-key map check. Then call `MemoRules::decode_metadata`
 on the same parsed object and source bytes. This second pass folds
 field names, merges repeated objects and retains errors from marshaling
 the next memo until the keeper actually needs it.
 
-The [packet-forward comparison](conformance/forward) checks all three middleware
-versions. The shared forward module derives the intermediate receiver, builds
+The [packet-forward comparison](conformance/forward) checks all four
+receive paths. The shared forward module derives the intermediate receiver, builds
 the refund key and handles the timeout and retry defaults. Its `marshal_next`
 helper preserves the order of object keys, compacts embedded documents and
 matches the Go middleware's treatment of primitive values. The caller keeps
