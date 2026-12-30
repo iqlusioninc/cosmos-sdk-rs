@@ -56,7 +56,9 @@ twice because it includes the keeper. Newer binaries use the effective
 v0.1.2-celestia. An unknown replacement or mismatched embedded SDK
 returns `None`.
 The [module comparison](conformance/modules.sh) checks the pinned
-applications. Run `bash conformance/modules.sh ../celestia-rs/conformance ../osmosis ../gaia`
+applications. It also records the packet-forward replacement independently.
+Use `PacketForwardVersion::from_module` with the final column. The separate
+Celestia v1 driver uses v6.1.2, which has no v8 or v10 adapter. Run `bash conformance/modules.sh ../celestia-rs/conformance ../osmosis ../gaia`
 from this workspace.
 
 The [Celestia v12 comparison](conformance/upgrade) uses the exact Go

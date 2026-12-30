@@ -1,7 +1,8 @@
 //! Compare the receive decision and error bytes for each pinned IBC build.
 use cosmos_sdk_ibc::{
     IbcVersion::{
-        self, CelestiaV8_7_2, CelestiaV8_7_3, CelestiaV8_8_0, UpstreamV8_8_0, UpstreamV10_7_0,
+        self, CelestiaV8_7_2, CelestiaV8_7_3, CelestiaV8_8_0, UpstreamV8_7_0, UpstreamV8_8_0,
+        UpstreamV10_7_0,
     },
     forward::{
         Middleware,
@@ -14,6 +15,11 @@ use cosmos_sdk_ibc::{
 #[test]
 fn each_validated_middleware_and_host_pair_has_go_diagnostics() -> Result<(), String> {
     let cases = [
+        (
+            UpstreamV8_2_0,
+            UpstreamV8_7_0,
+            include_str!("validate-v8.7.0.tsv"),
+        ),
         (
             UpstreamV8_2_0,
             CelestiaV8_7_2,

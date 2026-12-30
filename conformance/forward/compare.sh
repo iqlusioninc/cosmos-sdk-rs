@@ -13,11 +13,13 @@ portable() {
 
 projects=(celestia osmosis gaia celestia12)
 if (( $# >= 5 )); then projects+=(upgrade); fi
+if (( $# >= 6 )); then projects+=(celestia4 celestia5); fi
 for project in "${projects[@]}"; do
     export GOTOOLCHAIN=go1.26.10
     version=v8.2.0; major=v8; effective="$module"
     profile=upstream-amd64
     case "$project" in
+        celestia4|celestia5) dir="$6/v${project#celestia}-oracle"; host=cosmos/ibc-go/v8@v8.7.0 ;;
         celestia) dir="$1"; host=celestiaorg/ibc-go/v8@v8.7.2 ;;
         osmosis) dir="$2"; host=cosmos/ibc-go/v8@v8.8.0 ;;
         gaia) dir="$3"; host=cosmos/ibc-go/v10@v10.7.0; version=v10.6.0; major=v10; export GOTOOLCHAIN=go1.26.11 ;;
@@ -43,6 +45,9 @@ for project in "${projects[@]}"; do
         test "$(go list -mod=readonly -m -f "$identity" "$module/$major")" = "$effective/$major@$version"
         linked=$(go list -mod=readonly -m -f "$identity" "github.com/cosmos/ibc-go/$major")
         fixture=$project
+        if [[ $project == celestia4 || $project == celestia5 ]]; then
+            fixture=v8.7.0
+        fi
         # The standalone oracle can also follow the upgraded host.
         if [[ $project == celestia12 && $linked == github.com/celestiaorg/ibc-go/v8@v8.8.0-celestia ]]; then
             fixture=upgrade

@@ -1,6 +1,7 @@
 //! Compare effective module versions from the pinned Go application checkouts.
 use cosmos_sdk_version::{
-    CelestiaSdk, EvidenceVersion, IbcVersion, ModuleVersions, SdkVersion, WasmdVersion,
+    CelestiaSdk, EvidenceVersion, IbcVersion, ModuleVersions, PacketForwardVersion, SdkVersion,
+    WasmdVersion,
 };
 
 fn pair(s: &str) -> Result<(&str, &str), &'static str> {
@@ -13,7 +14,7 @@ fn read_exact_replacements_from_the_release_checkouts() -> Result<(), &'static s
     assert_eq!(rows.lines().count(), 11);
     for row in rows.lines() {
         let fields = row.split('\t').collect::<Vec<_>>();
-        let [label, sdk, ibc, evidence, wasm] = fields.as_slice() else {
+        let [label, sdk, ibc, evidence, wasm, pfm] = fields.as_slice() else {
             return Err("bad release row");
         };
         let contract = if *wasm == "-" {
@@ -27,6 +28,23 @@ fn read_exact_replacements_from_the_release_checkouts() -> Result<(), &'static s
         assert_eq!((versions.sdk.module(), versions.sdk.tag()), pair(sdk)?);
         assert_eq!((versions.ibc.module(), versions.ibc.tag()), pair(ibc)?);
         assert_eq!(versions.wasmd.map(|v| (v.module(), v.tag())), contract);
+        let (path, tag) = pair(pfm)?;
+        let middleware = PacketForwardVersion::from_module(path, tag);
+        let expected = match *label {
+            "celestia-v1" => {
+                // The separate v6 execution driver owns this legacy middleware.
+                assert_eq!(
+                    path,
+                    "github.com/cosmos/ibc-apps/middleware/packet-forward-middleware/v6"
+                );
+                assert_eq!(tag, "v6.1.2");
+                None
+            }
+            "celestia-v12" => Some(PacketForwardVersion::CelestiaV8_2_1),
+            "gaia-v29" => Some(PacketForwardVersion::UpstreamV10_6_0),
+            _ => Some(PacketForwardVersion::UpstreamV8_2_0),
+        };
+        assert_eq!(middleware, expected, "{label}");
         match *label {
             "celestia-v1" => {
                 assert_eq!(versions.sdk, SdkVersion::Celestia(CelestiaSdk::V0_46));

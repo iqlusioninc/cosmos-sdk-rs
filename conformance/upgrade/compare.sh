@@ -14,11 +14,12 @@ module() {
 sdk=$(module github.com/cosmos/cosmos-sdk)
 ibc=$(module github.com/cosmos/ibc-go/v8)
 evidence=$(module cosmossdk.io/x/evidence)
+pfm=$(module github.com/cosmos/ibc-apps/middleware/packet-forward-middleware/v8)
 if grep -q 'github.com/CosmWasm/wasmd ' go.mod; then
     echo "Unexpected wasmd dependency" >&2
     exit 1
 fi
-printf 'celestia-v12\t%s\t%s\t%s\t-\n' "$sdk" "$ibc" "$evidence" >upgrade.tsv
+printf 'celestia-v12\t%s\t%s\t%s\t-\t%s\n' "$sdk" "$ibc" "$evidence" "$pfm" >upgrade.tsv
 cmp upgrade.tsv "$root/crates/version/tests/upgrade.tsv"
 
 go run -p 3 -mod=readonly "$root/conformance/ante/"{main,keeper}.go >ante.tsv
