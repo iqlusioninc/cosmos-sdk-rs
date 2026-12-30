@@ -313,3 +313,27 @@ fn transaction_roots_match_cometbft_in_gaia_and_osmosis() -> Result<()> {
     assert_eq!(cases, 7);
     Ok(())
 }
+
+#[test]
+fn go_base64_decoding_of_transaction_results() -> Result<()> {
+    use cosmos_sdk_comet::source::tx_results;
+    let results = |data: Value| {
+        tx_results(
+            &|_: &str| Ok(json!({"height":"1", "txs_results":[{"data":data}]})),
+            1,
+        )
+    };
+    assert_eq!(results(json!("Z\rh=\n="))?[0].data, b"f");
+    assert_eq!(results(Value::Null)?[0].data, b"");
+    assert!(results(json!(42)).is_err());
+    for (value, offset) in [("Zg", 0), ("-_8=", 0), ("Zg==\r\n!", 6), ("Zg=\n!", 3)] {
+        let error = results(json!(value))
+            .err()
+            .context("accepted invalid data")?;
+        assert_eq!(
+            error.to_string(),
+            format!("illegal base64 data at input byte {offset}")
+        );
+    }
+    Ok(())
+}

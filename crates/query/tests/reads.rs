@@ -159,3 +159,25 @@ fn one_store_proof_cannot_establish_the_whole_inventory() -> Result<()> {
     assert!(store_roots(&source, &["bank", "bank"], 34_498_702, &hash).is_err());
     Ok(())
 }
+
+#[test]
+fn go_base64_decoding_preserves_the_checked_proof() -> Result<()> {
+    for read in reads()? {
+        let mut reply = read.reply()?;
+        let expected = read.check(&reply)?;
+        let key = &mut reply["response"]["key"];
+        *key = format!("\r\n{}\r", key.as_str().context("missing key")?).into();
+        let data = &mut reply["response"]["proofOps"]["ops"][0]["data"];
+        let mut lines = data.as_str().context("missing proof")?.to_owned();
+        lines.insert(1, '\n');
+        *data = lines.into();
+        assert_eq!(read.check(&reply)?, expected);
+
+        reply["response"]["proofOps"]["ops"][0]["data"] = "Zg=\n!".into();
+        let error = read.check(&reply).err().context("bad padding accepted")?;
+        assert_eq!(error.to_string(), "illegal base64 data at input byte 3");
+        reply["response"]["proofOps"]["ops"][0]["data"] = Value::Null;
+        assert!(read.check(&reply).is_err());
+    }
+    Ok(())
+}

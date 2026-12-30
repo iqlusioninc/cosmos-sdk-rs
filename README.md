@@ -204,7 +204,7 @@ signature verification stay in the application.
 
 ## Go JSON decoding and encoding
 
-The JSON codec, string diagnostics, Unicode casing, varint and hex
+The JSON codec, string diagnostics, Unicode casing, varint, hex and base64
 decoders, integer parsers, UTC and duration codecs and amd64 compiler conversions
 live in [go-compat-rs](https://github.com/iqlusioninc/go-compat-rs).
 The SDK pins a single revision of the Go compatibility crates. IBC uses the
@@ -214,6 +214,11 @@ connection delay heights. IBC heights and identifiers use base-10
 parsing share the channel identifier rule, including its twenty-digit
 limit. The middleware version still determines whether
 to reject an out-of-range duration before conversion.
+
+The query and Comet adapters decode proof fields and transaction result
+data with Go's padded standard base64 alphabet. They ignore CR and LF
+when decoding and count them in byte offsets. Verification operates on
+the resulting bytes. An empty value still requires a proof of absence.
 
 `cosmos_sdk_json::decode` reads JSON using Go's `encoding/json` v1 rules.
 Use `parse` for `json.Unmarshal` and `parse_first` for a single
