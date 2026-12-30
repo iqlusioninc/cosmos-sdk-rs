@@ -242,6 +242,13 @@ come from the Go standard library.
 
 ## Summing integer coins
 
+For decoded coins, `cosmos_sdk_coins::integer::new_coins` removes zero
+amounts, sorts by denomination and validates the result against the
+selected SDK. Call `integer::validate` directly to check the supplied
+order. Osmosis accepts additional Unicode letters and digits.
+`integer::safe_sub` normalizes only the payment before subtracting it
+from a balance and reporting any negative entries.
+
 For two sorted lists, `cosmos_sdk_coins::integer::add` merges equal
 denominations in a single pass after checking both input orders. It borrows
 each application's coin type. `cosmos_sdk_coins::integer::subtract` takes

@@ -1,4 +1,4 @@
-//! Match x/bank integer coin addition, including the SDK's order of checks.
+//! Match x/bank integer coin construction and arithmetic, including the SDK's order of checks.
 
 use cosmos_sdk_coins::integer::add;
 use cosmos_sdk_math::Int;
@@ -92,4 +92,54 @@ fn safe_sub_matches_go_on_normalized_payments() -> Result<(), Box<dyn std::error
 
 fn view((denom, amount): &(String, Int)) -> (&str, &Int) {
     (denom, amount)
+}
+
+#[test]
+fn new_coins_uses_the_selected_denomination_rules() -> Result<(), Box<dyn std::error::Error>> {
+    use cosmos_sdk_coins::integer::{new_coins, safe_sub};
+    use cosmos_sdk_version::SdkVersion;
+    for &sdk in SdkVersion::SUPPORTED {
+        let input = match sdk {
+            SdkVersion::OsmosisV0_50_14V30 => include_str!("fixtures/new-osmosis.tsv"),
+            _ => include_str!("fixtures/new.tsv"),
+        };
+        assert_eq!(input.lines().count(), 32);
+        for line in input.lines() {
+            let mut fields = line.split('\t');
+            let raw = fields.next().ok_or("payment")?;
+            let expected = fields.next().ok_or("new coins")?;
+            let expected_diff = fields.next().ok_or("difference")?;
+            let result = new_coins(sdk, coins(raw)?, view);
+            let actual = match result {
+                Ok(entries) if entries.is_empty() => "-".to_owned(),
+                Ok(entries) => entries
+                    .into_iter()
+                    .map(|(d, n)| format!("{d}={n}"))
+                    .collect::<Vec<_>>()
+                    .join(" "),
+                Err(error) => format!("panic {error}"),
+            };
+            assert_eq!(format!("{actual:?}"), expected, "{sdk:?} {raw}");
+            let balance = coins("aaa=1 aaa=3 bbb=3 ccc=1")?;
+            let payment = coins(raw)?;
+            let diff = safe_sub(sdk, &balance, &payment, view, |d, n| (d, n));
+            let actual = match diff {
+                Ok((entries, negative)) => {
+                    let text = entries
+                        .into_iter()
+                        .map(|(d, n)| format!("{d}={n}"))
+                        .collect::<Vec<_>>()
+                        .join(" ");
+                    format!("{negative} {}", if text.is_empty() { "-" } else { &text })
+                }
+                Err(error) => format!("panic {error}"),
+            };
+            assert_eq!(
+                format!("{actual:?}"),
+                expected_diff,
+                "{sdk:?} balance - {raw}"
+            );
+        }
+    }
+    Ok(())
 }

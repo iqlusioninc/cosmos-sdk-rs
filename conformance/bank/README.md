@@ -90,6 +90,13 @@ panic. The v0.46 SDK recognizes duplicates anywhere in the sorted prefix.
 Osmosis accepts Unicode letters and decimal digits after the first byte.
 Other releases share the standard fixture.
 
+The 32 `NewCoins` comparisons cover removal of zero amounts before
+validation, sorting, duplicate and negative entries, and the exact
+diagnostic for the resulting coin set. Each row also passes the original
+payment to `SafeSub` and compares the result and negative flag or panic.
+Osmosis has a separate fixture for
+its Unicode denominations. The other SDKs use the same expected results.
+
 The 24 `Coins.Add` comparisons exercise ordered pairs, duplicate entries,
 zero and negative balances, descending denominations and overflow before
 cancellation. The 16 `SafeSub` comparisons use normalized payments,
