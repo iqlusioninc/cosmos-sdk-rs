@@ -85,3 +85,13 @@ The `limits` command configures the keeper with zero (the SDK default),
 five or 10,200 bytes. The 30 rows record the configured maximum, metadata,
 title and summary byte counts, and the result of submission. This checks
 the order of simultaneous failures and the v0.46 metadata-only behavior.
+
+## Deadlines
+
+The `deadlines` command runs the SDK end-block handler one nanosecond
+before each deadline and again at the deadline. It records expedited
+mode, burn policy, vote, stored status and movement of a 17stake deposit.
+A missing proposal has status zero. A dash means no one voted. The Go
+keeper also checks the new deadline, voting index and escrow when an
+expedited proposal converts to regular voting. The legacy keeper has no
+expedited flag and runs ten of the twenty cases.

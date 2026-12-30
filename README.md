@@ -869,6 +869,12 @@ must exceed its threshold. The Go comparison runs 24 tallies per profile
 for outcomes, deposit handling and keeper calls, plus a multi-validator
 case for overrides and self-delegation.
 
+After the tally, `Decision::settle` separates execution, rejection and
+conversion to regular voting. An unsuccessful expedited vote keeps its
+deposit. The new deadline uses the original voting start. For proposals
+that never reached voting, `DepositDisposition::inactive` applies the
+configured burn policy or the v0.46 refund.
+
 `DepositRule::Initial` checks all rounded minima on submission.
 `DepositRule::Each` checks for one payment that reaches its truncated
 minimum, including on the initial deposit. Both use the expedited minimum

@@ -83,6 +83,10 @@ func main() {
 		deposits()
 		return
 	}
+	if len(os.Args) == 2 && os.Args[1] == "deadlines" {
+		deadlines()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "tally" {
 		tallies()
 		return
