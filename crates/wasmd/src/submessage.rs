@@ -2,6 +2,19 @@
 //! The caller owns the child cache and maps its native Wasm types.
 
 use alloc::{format, string::String, vec::Vec};
+use cosmos_sdk_gas::ChargeError;
+
+/// How the call to the child dispatcher finished, before the parent
+/// is charged. A child that handled its own panic returned normally.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ChildExit {
+    /// A success or an ordinary keeper error.
+    Returned,
+    /// Wasmd caught an SDK out-of-gas panic from the child.
+    OutOfGas,
+    /// A different child panic must be propagated after charging.
+    Panicked,
+}
 
 /// A submessage that must use a separate SDK meter. The dispatcher
 /// borrows the parent meter when the requested gas equals or exceeds
@@ -45,6 +58,37 @@ impl LimitedGas {
         } else {
             (consumed, "From limited Sub-Message")
         }
+    }
+
+    /// Bill the parent as in wasmd's `dispatchMsgWithGasLimit`. Pass the
+    /// parent's `TransactionGas::consume_deferred` or its tracing adapter.
+    ///
+    /// An ordinary return bills raw child usage, which may exceed the cap
+    /// if the child recovered an error itself. The parent charge is still
+    /// inside wasmd's recovery handler. If it panics, that handler charges
+    /// the cap for a gas panic or charges raw usage again for another panic.
+    /// A charge made inside the handler cannot be caught a second time.
+    ///
+    /// # Errors
+    ///
+    /// Returns the final parent charge error. The caller still owns the
+    /// child's result and discards its cache on any unrecovered failure.
+    pub fn settle(
+        self,
+        consumed: u64,
+        exit: ChildExit,
+        mut charge: impl FnMut(u64, &'static str) -> Result<(), ChargeError>,
+    ) -> Result<(), ChargeError> {
+        let (units, label) = self.charge(consumed, exit == ChildExit::OutOfGas);
+        let result = charge(units, label);
+        if exit == ChildExit::Returned
+            && let Err(error) = result
+        {
+            let exhausted = matches!(error, ChargeError::OutOfGas { .. });
+            let (units, label) = self.charge(consumed, exhausted);
+            charge(units, label)?;
+        }
+        result
     }
 }
 

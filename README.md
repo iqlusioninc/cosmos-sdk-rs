@@ -1655,6 +1655,14 @@ child's state and events only when `Action::commits()` returns true.
 The parent handles a failed child on its original state. The application
 still accounts for the work already spent.
 
+Use `LimitedGas::select` before starting the child. If it selects a
+separate meter, pass the raw child usage and `ChildExit` to
+`LimitedGas::settle` with the parent's `TransactionGas::consume_deferred`.
+A child that catches its own out-of-gas panic returns normally. Its raw
+usage can exceed its allowance. If that charge exhausts the parent,
+wasmd charges again during recovery and reports the final descriptor
+and total.
+
 `ReplyError` keeps the text of a top-level deterministic error. A wrapped
 error exposes just its codespace and code. Keep host failures that stop
 local replay outside this interface.

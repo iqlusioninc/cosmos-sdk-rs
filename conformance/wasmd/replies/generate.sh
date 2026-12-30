@@ -35,6 +35,7 @@ for chain in osmosis gaia; do
         go test -mod=readonly -count=1 -p 2 "${files[@]}" "$work/replies_test.go" "$work/coins_test.go" "$work/runtime_test.go" "$work/scan_test.go" "$work/subgas_test.go"
     )
     test "$(wc -l < "$work/replies.tsv.gas")" -eq 52
+    test "$(wc -l < "$work/replies.tsv.recover")" -eq 9
     test "$(wc -l < "$work/replies.tsv.scan")" -eq 32
     test "$(wc -l < "$work/replies.tsv.result")" -eq 14
     test "$(wc -l < "$work/replies.tsv.query")" -eq 13
@@ -58,3 +59,5 @@ cmp target/wasmd-replies/osmosis/replies.tsv.scan target/wasmd-replies/gaia/repl
 cmp target/wasmd-replies/osmosis/replies.tsv.scan crates/wasmd/tests/fixtures/scan.tsv
 cmp target/wasmd-replies/osmosis/replies.tsv.gas target/wasmd-replies/gaia/replies.tsv.gas
 cmp target/wasmd-replies/osmosis/replies.tsv.gas crates/wasmd/tests/fixtures/submessage-gas.tsv
+cmp target/wasmd-replies/osmosis/replies.tsv.recover target/wasmd-replies/gaia/replies.tsv.recover
+cmp target/wasmd-replies/osmosis/replies.tsv.recover crates/wasmd/tests/fixtures/submessage-recovered.tsv

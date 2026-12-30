@@ -16,6 +16,7 @@ workspace = true
 tokenfactory = ["cosmos-sdk-json/structs", "dep:cosmos-sdk-math"]
 
 [dependencies]
+cosmos-sdk-gas = { path = "../gas" }
 cosmos-sdk-math = { workspace = true, optional = true }
 cosmos-sdk-json.workspace = true
 cosmos-sdk-types.workspace = true
@@ -29,7 +30,6 @@ required-features = ["tokenfactory"]
 
 [dev-dependencies]
 cosmos-sdk-store.workspace = true
-cosmos-sdk-gas = { path = "../gas" }
 cosmos-sdk-coins = { path = "../coins" }
 cosmos-sdk-math.workspace = true
 hex = "0.4"

@@ -1,0 +1,9 @@
+case	parent_limit	prior	cap	isolated	child_used	parent_raw	parent_to_limit	parent_increment_raw	parent_increment_charged	descriptor	status
+cap-zero-parent-room	10	5	0	true	3	8	8	3	3	From limited Sub-Message	error
+cap-zero-parent-near-limit	10	8	0	true	3	11	10	3	2	Sub-Message OutOfGas panic	exhausted
+cap-one-two-step-charge	10	8	1	true	3	12	10	4	2	Sub-Message OutOfGas panic	exhausted
+cap-two-borrowed-exact	10	8	2	false	3	11	10	3	2	direct	error
+cap-three-borrowed-exact	10	7	3	false	3	10	10	3	3	direct	error
+cap-four-isolated	10	5	4	true	3	8	8	3	3	From limited Sub-Message	error
+unlimited-uncapped	-	7	-	false	3	10	10	3	3	direct	error
+cap-above-parent-remaining	10	8	3	false	3	11	10	3	2	direct	error
