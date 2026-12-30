@@ -296,6 +296,7 @@ dependencies = [
  "cosmos-sdk-types",
  "cosmos-sdk-version",
  "hex",
+ "prost",
  "sha2",
 ]
 
