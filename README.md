@@ -1301,9 +1301,16 @@ string before parsing. The v10 keeper edits an already parsed trace.
 
 ## Coin denominations
 
-`cosmos-sdk-types` checks each denomination and its position in a sorted
-coin list before the caller checks the amount. Celestia and Gaia use the
-ASCII pattern from the SDK. The [Osmosis fork](https://github.com/osmosis-labs/cosmos-sdk/blob/v0.50.14-v30-osmo/types/coin.go)
+`cosmos_sdk_types::coins::validate` checks a borrowed slice in wire order.
+Supply the denomination accessor and the application's sign check. The
+sign check runs only after the denomination and its position pass.
+The empty list succeeds. Callers decide whether a message requires coins.
+`CoinError::into_message` only needs the first coin's full text if its
+amount fails the positivity check. The v0.46 SDK recognizes a repeated
+denomination anywhere in the sorted prefix. A binary search on the first
+descending entry preserves that result without a separate set.
+
+Celestia and Gaia use the ASCII pattern from the SDK. The [Osmosis fork](https://github.com/osmosis-labs/cosmos-sdk/blob/v0.50.14-v30-osmo/types/coin.go)
 also admits Unicode letters and decimal digits after the first ASCII
 letter. Its reference Go 1.26 toolchain uses Unicode 15.0. Both policies
 count 3 to 128 bytes and compare unmodified UTF-8 bytes.
