@@ -205,7 +205,7 @@ signature verification stay in the application.
 ## Go JSON decoding and encoding
 
 The JSON codec, string diagnostics, Unicode casing, varint and hex
-decoders, integer parsers, duration codec and amd64 compiler conversions
+decoders, integer parsers, UTC and duration codecs and amd64 compiler conversions
 live in [go-compat-rs](https://github.com/iqlusioninc/go-compat-rs).
 The SDK pins a single revision of the Go compatibility crates. IBC uses the
 signed conversion for numeric forwarding timeouts and the unsigned one for
@@ -830,11 +830,12 @@ until the queue completes, even if its final delegation is gone.
 
 `cosmos_sdk_types::time` accepts seconds and nanoseconds from a header
 or protobuf timestamp. Staking, authz and feegrant queue keys use
-`sortable` for UTC with exactly nine fractional digits. Like Go, `parse_time_bytes`
-also accepts a single hour digit or a comma before the fraction. Validator
-queue maturity compares parsed instants and checks height independently.
-For events,
-`format_rfc3339_nano` omits trailing fractional zeros. `unix_nanos`
+`sortable` for UTC with exactly nine fractional digits. The shared Go
+layout parser accepts a one-digit hour and a comma before the fraction.
+It parses exactly nine bytes after the separator, so `.+00000006` and
+`.000000006` both mean six nanoseconds. Negative zero parses as zero.
+Validator queue maturity compares parsed instants and checks height
+independently. For events, `format_rfc3339_nano` omits trailing fractional zeros. `unix_nanos`
 compares instants in the full signed seconds range, including times
 before 1970. Use `split_unix_nanos` after applying a duration. Its signed
 seconds remain wide until the caller converts to a storage type. The

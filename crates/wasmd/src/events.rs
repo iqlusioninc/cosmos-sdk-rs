@@ -4,6 +4,7 @@
 
 use alloc::{format, string::String, vec::Vec};
 use core::fmt;
+use go_compat_strings::trim_space;
 
 /// The keeper's reason for rejecting a contract event, before SDK error wrapping.
 #[derive(Debug, PartialEq, Eq)]
@@ -35,7 +36,7 @@ impl core::error::Error for InvalidEvent<'_> {}
 /// # Errors
 /// Rejects names of at most two bytes after trimming.
 pub fn custom_type(name: &str) -> Result<String, InvalidEvent<'_>> {
-    let name = name.trim();
+    let name = trim_space(name);
     if name.len() <= 2 {
         return Err(InvalidEvent::ShortType(name));
     }
@@ -96,14 +97,14 @@ pub fn contract_attributes<'a>(
     let mut attrs = Vec::new();
     attrs.push(("_contract_address", contract));
     for (key, value) in fields {
-        let key = key.trim();
+        let key = trim_space(key);
         if key.is_empty() {
             return Err(InvalidEvent::EmptyKey(value));
         }
         if key.starts_with('_') {
             return Err(InvalidEvent::Reserved(key));
         }
-        attrs.push((key, value.trim()));
+        attrs.push((key, trim_space(value)));
     }
     Ok(attrs.into_iter())
 }

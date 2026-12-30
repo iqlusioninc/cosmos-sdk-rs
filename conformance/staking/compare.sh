@@ -85,7 +85,7 @@ for project in "${sdk_projects[@]}"; do
         ./vectors queue-bounds >queue-bounds.tsv
         test "$(wc -l <queue-bounds.tsv)" -eq 18
         ./vectors queue-times >queue-times.tsv
-        test "$(wc -l <queue-times.tsv)" -eq 48
+        test "$(wc -l <queue-times.tsv)" -eq 54
         ./vectors authorization >authorization.tsv
         test "$(wc -l <authorization.tsv)" -eq 50
         ./vectors validator-queue >validator-queue.tsv
