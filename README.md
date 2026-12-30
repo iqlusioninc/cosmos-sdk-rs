@@ -1234,6 +1234,13 @@ The proof itself still needs verification after the delay has elapsed.
 Block delay conversion uses the [Go amd64 reference](crates/ibc/tests/blocks-amd64.tsv)
 on all targets, including the out-of-range conversion at 2^64.
 
+When an incoming transfer mints vouchers, `transfer::voucher::Voucher`
+uses the selected IBC release for its trace key and value. It checks bank
+metadata separately, preserves existing records and writes the Go bank
+encoding when needed. Its symbol uses Go's one-character uppercase mapping.
+Refunds and unescrow operations skip registration. The receiving application
+owns the message cache and the subsequent mint and send.
+
 For ICS-20, `IbcGo::V8.parse_denom` splits off
 port and channel pairs, preserving slashes in the base denomination.
 `IbcGo::V10` also recognizes client IDs such as `08-wasm-1369`.

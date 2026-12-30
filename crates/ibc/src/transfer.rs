@@ -10,6 +10,7 @@ pub use packet::TransferError;
 mod receive;
 mod send;
 mod validation;
+pub mod voucher;
 pub use data::PacketData;
 pub use decode::{DecodedPacketData, PacketJsonError, decode_module_json};
 pub use hash::{TraceHashError, VoucherError, parse_hex_hash, voucher_hash};
@@ -119,12 +120,16 @@ pub fn full_denom_path(path: &str, base: &str) -> String {
 /// SHA-256 of the full trace path, including any slashes in the base denomination.
 #[must_use]
 pub fn denom_trace_hash(path: &str, base: &str) -> [u8; 32] {
+    trace_hash(path, base.as_bytes())
+}
+
+fn trace_hash(path: &str, base: &[u8]) -> [u8; 32] {
     let mut h = Sha256::new();
     if !path.is_empty() {
         h.update(path.as_bytes());
         h.update(b"/");
     }
-    h.update(base.as_bytes());
+    h.update(base);
     h.finalize().into()
 }
 
@@ -134,7 +139,11 @@ pub fn ibc_denom(path: &str, base: &str) -> String {
     if path.is_empty() {
         return base.into();
     }
-    let hex = hex::encode_upper(denom_trace_hash(path, base));
+    voucher_name(&denom_trace_hash(path, base))
+}
+
+fn voucher_name(hash: &[u8; 32]) -> String {
+    let hex = hex::encode_upper(hash);
     format!("{DENOM_PREFIX}/{hex}")
 }
 

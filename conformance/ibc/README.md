@@ -216,3 +216,20 @@ root presence, membership flag, error code and full error. Every row
 stops at argument validation. The v8 graphs must match byte for byte.
 Version 10 changes the empty proof message and the order of the nil
 specification and path length checks.
+
+## Voucher registration
+
+Run this command from the workspace root with local Go checkouts.
+
+```sh
+bash conformance/ibc/vouchers/compare.sh /path/to/celestia-rs/conformance \
+  /path/to/osmosis-v33.0.0 /path/to/gaia-v29.2.1 /path/to/celestia-app-v12
+```
+
+The recorder runs `OnRecvPacket` on isolated stores with a recording
+bank keeper. Each row contains the incoming path, base bytes, initial
+trace and metadata presence, local denomination, trace key, final trace
+bytes, bank calls and the new metadata bytes. Byte columns use hex and
+`-` denotes no metadata write. The v8 and v10 keepers use different
+trace prefixes and protobuf messages. The script also regenerates the
+simple uppercase table from Go's Unicode 15.0.0 mappings.
