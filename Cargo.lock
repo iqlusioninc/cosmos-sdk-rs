@@ -319,6 +319,7 @@ name = "cosmos-sdk-math"
 version = "0.1.0"
 dependencies = [
  "flate2",
+ "go-compat-big",
  "num-bigint",
  "num-integer",
  "num-traits",
@@ -422,6 +423,7 @@ version = "0.1.0"
 dependencies = [
  "bech32",
  "cosmos-sdk-version",
+ "go-compat-time",
  "hex",
  "sha2",
  "unicode-general-category",
@@ -742,14 +744,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e4eba85ea1d0a966a983acd07deee566e67395d2d96b6fb39e62b5a833f1eb0b"
 
 [[package]]
+name = "go-compat-big"
+version = "0.1.0"
+source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=ae15a3d348b4ae231b8231629f8e26a32b770d1b#ae15a3d348b4ae231b8231629f8e26a32b770d1b"
+dependencies = [
+ "num-bigint",
+]
+
+[[package]]
 name = "go-compat-gc"
 version = "0.1.0"
-source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=f609f5c61109a47cd678ce3466c472535f5ee168#f609f5c61109a47cd678ce3466c472535f5ee168"
+source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=ae15a3d348b4ae231b8231629f8e26a32b770d1b#ae15a3d348b4ae231b8231629f8e26a32b770d1b"
 
 [[package]]
 name = "go-compat-json"
 version = "0.1.0"
-source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=f609f5c61109a47cd678ce3466c472535f5ee168#f609f5c61109a47cd678ce3466c472535f5ee168"
+source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=ae15a3d348b4ae231b8231629f8e26a32b770d1b#ae15a3d348b4ae231b8231629f8e26a32b770d1b"
 dependencies = [
  "zmij",
 ]
@@ -757,7 +767,12 @@ dependencies = [
 [[package]]
 name = "go-compat-strings"
 version = "0.1.0"
-source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=f609f5c61109a47cd678ce3466c472535f5ee168#f609f5c61109a47cd678ce3466c472535f5ee168"
+source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=ae15a3d348b4ae231b8231629f8e26a32b770d1b#ae15a3d348b4ae231b8231629f8e26a32b770d1b"
+
+[[package]]
+name = "go-compat-time"
+version = "0.1.0"
+source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=ae15a3d348b4ae231b8231629f8e26a32b770d1b#ae15a3d348b4ae231b8231629f8e26a32b770d1b"
 
 [[package]]
 name = "gostr"

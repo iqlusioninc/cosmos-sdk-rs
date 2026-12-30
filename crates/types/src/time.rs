@@ -8,9 +8,8 @@
 use alloc::{format, string::String};
 use core::fmt::Write as _;
 
-mod duration;
 mod protobuf;
-pub use duration::{go_duration_string, parse_duration};
+pub use go_compat_time::{go_duration_string, parse_duration, parse_duration_bytes};
 pub use protobuf::{
     DurationError, TimestampError, duration_from_proto, duration_to_proto, validate_timestamp,
 };
