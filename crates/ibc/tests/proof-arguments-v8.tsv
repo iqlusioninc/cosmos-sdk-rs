@@ -1,0 +1,23 @@
+0	0	-1	0	false	true	4	proof cannot be empty: invalid merkle proof
+0	0	-1	0	false	false	4	proof cannot be empty: invalid merkle proof
+0	2	0	1	true	true	4	proof cannot be empty: invalid merkle proof
+0	2	0	1	true	false	4	proof cannot be empty: invalid merkle proof
+1	1	-1	1	false	true	4	root cannot be empty: invalid merkle proof
+1	1	-1	1	false	false	4	root cannot be empty: invalid merkle proof
+2	1	0	1	false	true	4	root cannot be empty: invalid merkle proof
+2	1	0	1	false	false	4	root cannot be empty: invalid merkle proof
+1	0	-1	2	true	true	4	length of specs: 0 not equal to length of proof: 1: invalid merkle proof
+1	0	-1	2	true	false	4	length of specs: 0 not equal to length of proof: 1: invalid merkle proof
+1	2	0	1	true	true	4	length of specs: 2 not equal to length of proof: 1: invalid merkle proof
+1	2	0	1	true	false	4	length of specs: 2 not equal to length of proof: 1: invalid merkle proof
+2	1	-1	1	true	true	4	length of specs: 1 not equal to length of proof: 2: invalid merkle proof
+2	1	-1	1	true	false	4	length of specs: 1 not equal to length of proof: 2: invalid merkle proof
+2	2	1	2	true	true	2	spec at position 1 is nil: invalid proof
+2	2	1	2	true	false	2	spec at position 1 is nil: invalid proof
+2	2	0	1	true	true	2	spec at position 0 is nil: invalid proof
+2	2	0	1	true	false	2	spec at position 0 is nil: invalid proof
+2	2	-1	1	true	true	2	path length 1 not same as proof 2: invalid proof
+2	2	-1	1	true	false	2	path length 1 not same as proof 2: invalid proof
+1	1	-1	2	true	true	2	path length 2 not same as proof 1: invalid proof
+1	1	-1	2	true	false	2	path length 2 not same as proof 1: invalid proof
+1	1	-1	1	true	true	2	empty value in membership proof: invalid proof

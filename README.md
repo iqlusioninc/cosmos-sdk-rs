@@ -1096,6 +1096,14 @@ time with adjacent consensus states, classify updates after pruning and
 produce ordered metadata writes. The application verifies the header,
 loads the neighbors and handles conflicts at occupied heights.
 
+Before checking a classic Merkle proof, pass the host to
+`commitment::ProofArguments::validate`. Use `None` for non-membership and
+`Some(value)` for membership, even when the supplied value is empty.
+Version 8 checks for missing specifications before path length. Version
+10 checks path length first. The helper returns the commitment code and
+message context. The application still verifies the proof against the
+trusted root.
+
 For a pruning update, load the oldest consensus state. If its trusting
 period has elapsed, including at the deadline, remove its records in
 `ConsensusKeys::deletion_order`. Test for a duplicate after removing

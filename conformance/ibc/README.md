@@ -208,3 +208,11 @@ and iteration value, followed by the keeper's code and message. Both
 versions copy consensus state before reading the processing height. A
 missing height wins over a missing time. Version 8 adds context to these
 keeper errors that version 10 omits. A caller discards a failed cache.
+
+The proof argument rows call the public membership and non-membership
+methods with a concrete Merkle path. They record the proof and spec
+counts, first nil slot (-1 when all slots are present), path length,
+root presence, membership flag, error code and full error. Every row
+stops at argument validation. The v8 graphs must match byte for byte.
+Version 10 changes the empty proof message and the order of the nil
+specification and path length checks.
