@@ -1,5 +1,5 @@
 //! Multidenomination delegation tracking across all supported SDKs.
-use cosmos_sdk_coins::vesting::{Delegated, DelegatedCoins, TrackingError};
+use cosmos_sdk_coins::vesting::{DelegatedCoins, TrackingError};
 use cosmos_sdk_math::Int;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
@@ -34,13 +34,12 @@ fn ordered_refunds_match_go() -> Result {
             return Err("invalid refund vector".into());
         };
         let requested = coins(refund)?;
-        let next = DelegatedCoins::track(
+        let next = DelegatedCoins::undelegate(
             coins(vesting)?,
             coins(free)?,
             requested
                 .iter()
                 .map(|(denom, amount)| (denom.as_str(), amount)),
-            Delegated::undelegate,
         )?;
         let (vested, available) = next.into_coins(|denom, value| format!("{value}{denom}"));
         assert_eq!(
