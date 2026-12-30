@@ -833,7 +833,11 @@ settings before execution. It reads the default once for a nonempty
 request and stops at the first disabled denomination. An explicit false
 override is an empty protobuf value. A missing override inherits the
 default. Store or proof errors propagate to the caller. Celestia v0.46
-keeps its list in the legacy parameter subspace.
+keeps its list in the legacy parameter subspace. Use
+`first_disabled_for` with the executing SDK when serving more than one
+release. The legacy path requests the full parameter record per coin,
+including duplicates. `SendParam::resolve` uses the first matching entry.
+The modern path ignores that list and reads the per-denomination keys.
 
 `cosmos_sdk_coins::bank::send_coins` sequences a single transfer. Gaia's
 SDK validates the amount and applies restrictions before debiting. Modern

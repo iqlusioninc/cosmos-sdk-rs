@@ -77,3 +77,9 @@ case starts with a fresh module account. The tests call the real
 They cover absent keys, ordinary changes, deletion, arithmetic overflow
 and the release-specific panic text for a negative coin. A separate
 offset key checks that these paths leave the Osmosis offset intact.
+
+The module comparison also runs 28 send-policy checks per release. It
+records each metered Get (`G`) and Has (`H`) and the first disabled
+denomination (`-` if permitted). Repeated denominations test the keeper
+in isolation. Supply and send fixtures can include the Celestia v12
+dependency graph by passing its module directory as a fourth argument.

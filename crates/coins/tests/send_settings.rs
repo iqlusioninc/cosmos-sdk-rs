@@ -69,3 +69,80 @@ fn an_unavailable_read_never_substitutes_a_default() {
     );
     assert_eq!(allowed, Ok(None));
 }
+
+// Compare both the refused denomination and the exact order of charged
+// Has and Get calls. Duplicated requests are separate keeper reads.
+#[test]
+fn send_settings_match_metered_go_reads() -> Result<(), Box<dyn std::error::Error>> {
+    use cosmos_sdk_coins::bank::{SendParam, first_disabled_for};
+    use cosmos_sdk_version::{CelestiaSdk, SdkVersion};
+
+    for &sdk in SdkVersion::SUPPORTED {
+        let trace = if sdk == SdkVersion::Celestia(CelestiaSdk::V0_46) {
+            include_str!("fixtures/send-legacy.tsv")
+        } else {
+            include_str!("fixtures/send.tsv")
+        };
+        assert_eq!(trace.lines().count(), 28);
+        for row in trace.lines() {
+            let [default, first, denoms, calls, expected] = row
+                .split('\t')
+                .collect::<Vec<_>>()
+                .try_into()
+                .map_err(|_| "bad send row")?;
+            let fallback = default.parse::<bool>()?;
+            let first = first.parse::<bool>()?;
+            let entries = [("uaa", first), ("ucc", !first)];
+            let mut log = String::new();
+            let denied = first_disabled_for(
+                sdk,
+                &mut log,
+                denoms.split_terminator(','),
+                |log, param| {
+                    match param {
+                        SendParam::Default => log.push('G'),
+                        SendParam::LegacyDenom(_) => log.push_str("GG"),
+                    }
+                    Ok::<_, std::convert::Infallible>(param.resolve(fallback, entries))
+                },
+                |log, denom| {
+                    log.push('H');
+                    let value = entries.iter().find(|e| e.0 == denom).map(|e| e.1);
+                    if value.is_some() {
+                        log.push('G');
+                    }
+                    Ok(value)
+                },
+            )?;
+            assert_eq!(log, calls, "{sdk:?} {row}");
+            assert_eq!(denied.unwrap_or("-"), expected, "{sdk:?} {row}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn legacy_lookup_keeps_the_first_override_and_stops_on_a_read_error() {
+    use cosmos_sdk_coins::bank::{SendParam, first_disabled_for};
+    use cosmos_sdk_version::{CelestiaSdk, SdkVersion};
+    let sdk = SdkVersion::Celestia(CelestiaSdk::V0_46);
+    let mut reads = Vec::new();
+    let result = first_disabled_for(
+        sdk,
+        &mut reads,
+        ["uaa", "ubb", "ucc"],
+        |log, param| {
+            log.push(param);
+            if param == SendParam::LegacyDenom("ubb") {
+                return Err("params");
+            }
+            Ok(param.resolve(false, [("uaa", true), ("uaa", false)]))
+        },
+        |_, _| Err("unexpected override lookup"),
+    );
+    assert_eq!(result, Err("params"));
+    assert_eq!(
+        reads,
+        [SendParam::LegacyDenom("uaa"), SendParam::LegacyDenom("ubb")]
+    );
+}

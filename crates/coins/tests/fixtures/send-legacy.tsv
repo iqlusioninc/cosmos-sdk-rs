@@ -1,0 +1,28 @@
+true	true			-
+true	true	uaa	GG	-
+true	true	ubb	GG	-
+true	true	ucc	GG	ucc
+true	true	uaa,ubb,ucc	GGGGGG	ucc
+true	true	ucc,uaa	GG	ucc
+true	true	uaa,uaa	GGGG	-
+true	false			-
+true	false	uaa	GG	uaa
+true	false	ubb	GG	-
+true	false	ucc	GG	-
+true	false	uaa,ubb,ucc	GG	uaa
+true	false	ucc,uaa	GGGG	uaa
+true	false	uaa,uaa	GG	uaa
+false	true			-
+false	true	uaa	GG	-
+false	true	ubb	GG	ubb
+false	true	ucc	GG	ucc
+false	true	uaa,ubb,ucc	GGGG	ubb
+false	true	ucc,uaa	GG	ucc
+false	true	uaa,uaa	GGGG	-
+false	false			-
+false	false	uaa	GG	uaa
+false	false	ubb	GG	ubb
+false	false	ucc	GG	-
+false	false	uaa,ubb,ucc	GG	uaa
+false	false	ucc,uaa	GGGG	uaa
+false	false	uaa,uaa	GG	uaa

@@ -14,6 +14,8 @@ import (
 	bank "github.com/cosmos/cosmos-sdk/x/bank/types"
 )
 
+type bankGasMeter = store.GasMeter
+
 type moduleAccounts struct{ *accounts }
 
 func (moduleAccounts) GetModuleAccount(context.Context, string) sdk.ModuleAccountI {
