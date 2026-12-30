@@ -31,6 +31,10 @@ func (depositBank) SendCoinsFromAccountToModule(_ context.Context, _ sdk.AccAddr
 }
 
 func runDeposit(c contribution, visit func([]byte, []byte)) string {
+	return runSubmission(c, visit, "example")
+}
+
+func runSubmission(c contribution, visit func([]byte, []byte), raw string) string {
 	m := depositDB{db.NewMemDB()}
 	defer m.Close()
 	dc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
@@ -50,7 +54,7 @@ func runDeposit(c contribution, visit func([]byte, []byte)) string {
 	}
 	server := keeper.NewMsgServerImpl(k)
 	msg := &v1.MsgSubmitProposal{
-		InitialDeposit: amount(c.first), Proposer: voter.String(), Metadata: "example",
+		InitialDeposit: amount(c.first), Proposer: voter.String(), Metadata: raw,
 		Title: "title", Summary: "summary", Expedited: c.expedited,
 	}
 	_, err := server.SubmitProposal(ctx, msg)

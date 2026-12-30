@@ -7,6 +7,7 @@ extern crate alloc;
 
 pub mod decode;
 mod float;
+pub mod governance;
 mod normalize;
 pub use float::float64;
 pub use normalize::{marshal_ordered, marshal_sorted, normalize};

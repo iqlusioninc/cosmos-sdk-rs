@@ -43,13 +43,21 @@ func (depositBank) SendCoinsFromAccountToModule(_ sdk.Context, _ sdk.AccAddress,
 }
 
 func runDeposit(c contribution, visit func([]byte, []byte)) string {
+	return runSubmission(c, visit, "example")
+}
+
+func runSubmission(c contribution, visit func([]byte, []byte), raw string) string {
 	key := store.NewKVStoreKey("gov")
 	dc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
 	ctx := testutil.DefaultContext(key, store.NewTransientStoreKey("transient")).WithBlockTime(now)
 	k := keeper.NewKeeper(dc, key, depositParams{c: c}, accounts{}, depositBank{}, nil, v1beta1.NewRouter(), nil, gov.DefaultConfig())
 	k.SetProposalID(ctx, proposal)
 	server := keeper.NewMsgServerImpl(k)
-	_, err := server.SubmitProposal(sdk.WrapSDKContext(ctx), &v1.MsgSubmitProposal{InitialDeposit: amount(c.first), Proposer: voter.String(), Metadata: "example"})
+	msg := &v1.MsgSubmitProposal{InitialDeposit: amount(c.first), Proposer: voter.String(), Metadata: raw}
+	if err := msg.ValidateBasic(); err != nil {
+		return failure("first", err)
+	}
+	_, err := server.SubmitProposal(sdk.WrapSDKContext(ctx), msg)
 	if err != nil {
 		return failure("first", err)
 	}

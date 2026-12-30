@@ -12,6 +12,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+cosmos-sdk-version.workspace = true
 zmij = { version = "1", default-features = false }
 
 [dev-dependencies]

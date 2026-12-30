@@ -831,6 +831,13 @@ swap removal and per-entry charge when a grant expires or is spent.
 The [authorization comparison](conformance/authz) covers 108 decisions,
 remaining balances and gas totals on each of the three SDKs.
 
+`cosmos_sdk_json::governance::check_metadata` applies the proposal message
+server's metadata checks before the keeper inspects deposit ratios or byte
+limits. A document that cannot decode as `ProposalMetadata` remains opaque.
+A decoded document must agree with the proposal's title and summary on SDKs
+that have those fields. The v0.46 schema uses a string for `authors` and
+has no separate proposal text to compare.
+
 `cosmos_sdk_coins::governance` validates single and weighted governance votes.
 It checks weight and choice together before checking for duplicates, then
 compares the total with one. The keeper keeps each accepted weight's original
