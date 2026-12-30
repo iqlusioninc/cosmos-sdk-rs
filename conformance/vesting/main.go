@@ -92,7 +92,49 @@ func refunds() {
 	}
 }
 
+// Capture every denomination and retain rounded zero coins in GetVestedCoins.
+func balances() {
+	coin := sdk.NewInt64Coin
+	original := sdk.NewCoins(coin("aaa", 1), coin("bbb", 17), coin("ccc", 10))
+	periods := []v.Period{
+		{Length: 1, Amount: sdk.NewCoins(coin("aaa", 1), coin("ccc", 1))},
+		{Length: 3, Amount: sdk.NewCoins(coin("bbb", 9), coin("ccc", 2))},
+		{Length: 2, Amount: sdk.NewCoins(coin("ccc", 1))},
+		{Length: 4, Amount: sdk.NewCoins(coin("bbb", 8), coin("ccc", 5))},
+		{Length: 2, Amount: sdk.NewCoins(coin("ccc", 1))},
+	}
+	base := &v.BaseVestingAccount{
+		OriginalVesting: original, EndTime: 112,
+		DelegatedVesting: sdk.NewCoins(coin("aaa", 1), coin("bbb", 5), coin("ddd", 3)),
+	}
+	for _, test := range []struct {
+		name string
+		a    account
+	}{
+		{"periodic", &v.PeriodicVestingAccount{BaseVestingAccount: base, StartTime: 100, VestingPeriods: periods}},
+		{"continuous", &v.ContinuousVestingAccount{BaseVestingAccount: base, StartTime: 100}},
+		{"delayed", &v.DelayedVestingAccount{BaseVestingAccount: base}},
+		{"permanent", &v.PermanentLockedAccount{BaseVestingAccount: base}},
+	} {
+		for t := int64(99); t <= 113; t++ {
+			now := time.Unix(t, 999999999)
+			// Use a marker so empty results are visible in every column.
+			show := func(c sdk.Coins) string {
+				if len(c) == 0 {
+					return "-"
+				}
+				return c.String()
+			}
+			fmt.Printf("%s\t%d\t%s\t%s\t%s\n", test.name, t, show(test.a.GetVestedCoins(now)), show(test.a.GetVestingCoins(now)), show(test.a.LockedCoins(now)))
+		}
+	}
+}
+
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "balances" {
+		balances()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "refunds" {
 		refunds()
 		return

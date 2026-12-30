@@ -697,6 +697,14 @@ release uses the SDK's decimal quotient and then rounds each coin to the
 nearest even integer at a tie. A periodic release tells the keeper how many
 periods to sum. The keeper can leave later payments undecoded.
 
+`Schedule::vested` also applies that decision to the whole account.
+It decodes completed payments in order, grouping shared denominations
+in one accumulator. Continuous accounts retain amounts that round to
+zero in the vested list. `vesting::unvested` subtracts that list from the
+original grant and `vesting::locked` deducts the delegated vesting.
+The [Go comparison](conformance/vesting/compare.sh) checks all three
+getters on 60 multi-denomination cases per SDK.
+
 `Delegated` tracks one denomination. Delegation consumes locked coins
 first. A refund consumes delegated free coins first and can exceed the
 tracked total after an exchange-rate change. The caller still owns the
