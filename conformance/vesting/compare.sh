@@ -20,6 +20,9 @@ for project in "${sdk_projects[@]}"; do
         go build -p 3 -mod=readonly -o vectors main.go
         ./vectors >accounts.tsv
         ./vectors refunds >refunds.tsv
+        ./vectors balances >balances.tsv
+        cmp balances.tsv "$root/crates/coins/tests/fixtures/vesting-balances.tsv"
+        test "$(wc -l <balances.tsv)" -eq 60
         go run -p 3 -mod=readonly create.go create_keeper.go >grants.tsv
         go build -p 3 -mod=readonly -o create_checks periodic.go create_keeper.go
         ./create_checks >periodic.tsv
@@ -38,7 +41,7 @@ for project in "${sdk_projects[@]}"; do
     cmp "$work/checks.tsv" "crates/coins/tests/fixtures/vesting-checks-${group/block/modern}.tsv"
     cmp "$work/periodic.tsv" "crates/coins/tests/fixtures/vesting-periodic-${group/block/modern}.tsv"
     cmp "$work/grants.tsv" "crates/coins/tests/fixtures/vesting-grant-$group.tsv"
-    echo "$version produced 30 creations, 38 periodic cases, 24 keeper calls, 432 vesting traces and 5 ordered refunds"
+    echo "$version produced 30 creations, 38 periodic cases, 24 keeper calls, 432 vesting traces, 60 balance sets and 5 ordered refunds"
 done
 if [[ $# -ge 4 ]]; then
     cmp "$out/v12/accounts.tsv" "$out/celestia/accounts.tsv"

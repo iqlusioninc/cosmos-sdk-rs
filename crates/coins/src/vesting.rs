@@ -1,10 +1,12 @@
 //! Standard vesting accounts in x/auth. The application owns validation,
 //! storage and coin encoding. All times are Unix seconds.
 
+mod balances;
 mod creation;
 mod grant;
 mod periodic;
 
+pub use balances::{Amounts, BalanceError, locked, unvested};
 pub use creation::{GrantCheck, GrantKind, UnsupportedGrant};
 pub use grant::{Grant, GrantError};
 pub use periodic::{PeriodicError, PeriodicGrant};
