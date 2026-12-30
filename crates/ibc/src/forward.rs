@@ -46,6 +46,18 @@ pub enum MemoRules {
 }
 
 impl MemoRules {
+    /// Error returned by the inner middleware. Preserve Go string bytes
+    /// until the host serializes the acknowledgement. The Celestia fork
+    /// emits the original cause in an event and returns a fixed error.
+    #[must_use]
+    pub fn error_message(self, cause: &[u8]) -> Vec<u8> {
+        let detail = match self {
+            Self::Upstream => cause,
+            Self::Fork => b"forward failed",
+        };
+        [b"packet-forward-middleware error: ".as_slice(), detail].concat()
+    }
+
     /// Select rules from the middleware release independently of the host.
     #[must_use]
     pub const fn for_release(version: PacketForwardVersion) -> Self {

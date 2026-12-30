@@ -19,58 +19,104 @@ fn each_validated_middleware_and_host_pair_has_go_diagnostics() -> Result<(), St
             UpstreamV8_2_0,
             UpstreamV8_7_0,
             include_str!("validate-v8.7.0.tsv"),
+            include_str!("forward-acks-v8.7.0.txt"),
         ),
         (
             UpstreamV8_2_0,
             CelestiaV8_7_2,
             include_str!("validate-celestia.tsv"),
+            include_str!("forward-acks-celestia.txt"),
         ),
         (
             CelestiaV8_2_1,
             CelestiaV8_7_3,
             include_str!("validate-celestia12.tsv"),
+            include_str!("forward-acks-fork.txt"),
         ),
         (
             CelestiaV8_2_1,
             CelestiaV8_8_0,
             include_str!("validate-upgrade.tsv"),
+            include_str!("forward-acks-fork.txt"),
         ),
         (
             UpstreamV8_2_0,
             UpstreamV8_8_0,
             include_str!("validate-osmosis.tsv"),
+            include_str!("forward-acks-osmosis.txt"),
         ),
         (
             UpstreamV10_6_0,
             UpstreamV10_7_0,
             include_str!("validate-gaia.tsv"),
+            include_str!("forward-acks-gaia.txt"),
         ),
     ];
     for &version in PacketForwardVersion::SUPPORTED {
         for &host in IbcVersion::SUPPORTED {
             let pair = Middleware::for_releases(version, host);
-            let fixture = cases.iter().find(|&&(v, h, _)| v == version && h == host);
+            let fixture = cases
+                .iter()
+                .find(|&&(v, h, _, _)| v == version && h == host);
             assert_eq!(pair.is_some(), fixture.is_some(), "{version:?} + {host:?}");
         }
     }
-    for (version, host, cases) in cases {
+    for (version, host, cases, acks) in cases {
         let m = Middleware::for_releases(version, host).ok_or("unsupported pair")?;
         assert_eq!(
             IbcVersion::from_module(host.module(), host.tag()),
             Some(host)
         );
         assert_eq!(cases.lines().count(), 26);
-        for row in cases.lines() {
+        assert_eq!(acks.lines().count(), cases.lines().count());
+        for (row, commitment) in cases.lines().zip(acks.lines()) {
             let (raw, want) = row.split_once('\t').ok_or(row)?;
             let memo = hex::decode(raw).map_err(|e| e.to_string())?;
             let got = match m.on_recv(&memo) {
-                Receive::Forward(_) => "ok".into(),
-                Receive::Error(error) => error,
+                Receive::Forward(_) => {
+                    assert_eq!(commitment, "-");
+                    "ok".into()
+                }
+                Receive::Error(error) => {
+                    let ack = m.error_acknowledgement(error.as_bytes());
+                    let hash = cosmos_sdk_ibc::packet::commit_acknowledgement(&ack);
+                    assert_eq!(
+                        hex::encode(hash),
+                        commitment,
+                        "{version:?} {host:?} {error}"
+                    );
+                    error
+                }
                 other => return Err(format!("unexpected routing decision {other:?}")),
             };
             assert_eq!(hex::encode(&got), want, "{version:?} {host:?} {got}");
         }
     }
+    Ok(())
+}
+
+#[test]
+fn host_formats_go_bytes_after_the_middleware_selects_the_message() -> Result<(), String> {
+    let v8 = Middleware::for_releases(UpstreamV8_2_0, UpstreamV8_8_0).ok_or("v8")?;
+    let v10 = Middleware::for_releases(UpstreamV10_6_0, UpstreamV10_7_0).ok_or("v10")?;
+    let fork = Middleware::for_releases(CelestiaV8_2_1, CelestiaV8_8_0).ok_or("fork")?;
+    let reason = b"go\xff<&";
+    assert_eq!(
+        v8.rules().error_message(reason),
+        b"packet-forward-middleware error: go\xff<&"
+    );
+    assert_eq!(
+        v8.error_acknowledgement(reason),
+        r#"{"error":"packet-forward-middleware error: go�\u003c\u0026"}"#.as_bytes()
+    );
+    assert_eq!(
+        v10.error_acknowledgement(reason),
+        br#"{"error":"packet-forward-middleware error: go\ufffd\u003c\u0026"}"#
+    );
+    assert_eq!(
+        fork.error_acknowledgement(reason),
+        br#"{"error":"packet-forward-middleware error: forward failed"}"#
+    );
     Ok(())
 }
 

@@ -56,6 +56,14 @@ Keep separate files for each host build. The error text includes the IBC
 host module, tag and source line, even for identical invalid ports.
 The v8.2.1-celestia replacement also checks the next memo at this step.
 
+The ACK comparison passes each rejected route through the actual middleware
+and calls ibc-go's CommitAcknowledgement on its response bytes. Each
+forward-acks file contains one hex commitment per row of the matching route
+table. A dash marks a valid route that would proceed to the keeper. Both
+Celestia fork builds return a fixed middleware error. Their events can
+differ, and the outer Celestia application can replace the acknowledgement
+before it reaches the channel.
+
 For the Celestia v12 upgrade recording, pass the standalone fork module as
 the fourth argument and the [application checkout](https://github.com/celestiaorg/celestia-app/tree/15040cb9577273cecd6fd8d05fc6b7cad78db932)
 as the fifth. This runs the fork twice. The standalone comparison accepts
