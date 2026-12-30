@@ -58,3 +58,12 @@ Success gives the proposal status (1 for deposits or 2 for voting) and
 total. A rejection names the payment and its ABCI codespace and code.
 The 31 legacy rows cover ordinary proposals. Later SDKs also run the
 same cases with expedited voting, for 62 rows per release.
+
+## Store keys
+
+The `keys` comparison iterates over the raw governance store after an
+initial payment below the minimum, a second payment that activates voting
+and a submission that activates voting immediately. Collections keepers
+also run an expedited proposal. Rows give the case name, hex key and hex
+value for queue entries, the proposal sequence and the voting index.
+A dash omits the protobuf values of proposals, deposits and parameters.

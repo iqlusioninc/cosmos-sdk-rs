@@ -67,6 +67,10 @@ func emit(b ballot) {
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "keys" {
+		depositKeys()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "deposits" {
 		deposits()
 		return
