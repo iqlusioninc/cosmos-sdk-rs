@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"os"
 	"strings"
 
 	store "cosmossdk.io/store/types"
@@ -30,18 +31,32 @@ type refunds struct {
 	sent, refund sdk.AccAddress
 	denom        string
 	steps        []string
+	original     *types.InFlightPacket
+	ack          []byte
+	lookedUp     bool
 }
 
 func (r *refunds) LookupModuleByChannel(sdk.Context, string, string) (string, *capability.Capability, error) {
+	r.lookedUp = true
 	return "transfer", nil, nil
 }
 
 func (r *refunds) GetChannel(sdk.Context, string, string) (channel.Channel, bool) {
+	r.lookedUp = true
 	return channel.Channel{}, true
 }
 
 func (r *refunds) WriteAcknowledgement(_ sdk.Context, _ *capability.Capability, packet exported.PacketI, ack exported.Acknowledgement) error {
-	if packet.GetSequence() != 7 || ack.Success() {
+	if w := r.original; w != nil {
+		if packet.GetSequence() != w.RefundSequence ||
+			packet.GetSourcePort() != w.PacketSrcPortId || packet.GetSourceChannel() != w.PacketSrcChannelId ||
+			packet.GetDestPort() != w.RefundPortId || packet.GetDestChannel() != w.RefundChannelId ||
+			packet.GetTimeoutHeight().String() != w.PacketTimeoutHeight ||
+			packet.GetTimeoutTimestamp() != w.PacketTimeoutTimestamp || !bytes.Equal(packet.GetData(), w.PacketData) {
+			panic("incorrect restored packet")
+		}
+		r.ack = ack.Acknowledgement()
+	} else if packet.GetSequence() != 7 || ack.Success() {
 		panic("wrong inbound acknowledgement")
 	}
 	r.steps = append(r.steps, "ack")
@@ -89,12 +104,62 @@ func (r *refunds) SetTotalEscrowForDenom(_ sdk.Context, coin sdk.Coin) {
 	r.steps = append(r.steps, coin.Amount.String())
 }
 
+// dispositions exercises both acknowledgement outcomes and the stored
+// nonrefundable flag through the keeper. Check which account receives funds
+// in addition to recording the ordered bank calls and acknowledgement bytes.
+func dispositions(ctx sdk.Context, k *keeper.Keeper, r *refunds) {
+	packet := channel.Packet{SourceChannel: "channel-19", SourcePort: "transfer", Sequence: 11}
+	account := sdk.AccAddress(bytes.Repeat([]byte{3}, 20))
+	original := &types.InFlightPacket{
+		RefundChannelId: "channel-7", RefundPortId: "transfer", RefundSequence: 7,
+		PacketSrcPortId: "source", PacketSrcChannelId: "channel-27",
+		PacketTimeoutHeight: "1-22", PacketTimeoutTimestamp: 1234,
+		PacketData: transfer.ModuleCdc.MustMarshalJSON(&transfer.FungibleTokenPacketData{Receiver: account.String()}),
+	}
+	for _, input := range []struct {
+		name string
+		ack  channel.Acknowledgement
+	}{
+		{"result", channel.NewResultAcknowledgement([]byte{1, 2})},
+		{"nil", channel.Acknowledgement{Response: &channel.Acknowledgement_Result{}}},
+		{"error", channel.Acknowledgement{Response: &channel.Acknowledgement_Error{Error: "rejected <&>"}}},
+		{"empty", channel.Acknowledgement{}},
+	} {
+		for _, flag := range []bool{false, true} {
+			for _, denom := range []string{"uatom", "transfer/channel-7/uatom", "transfer/channel-19/uatom"} {
+				original.Nonrefundable = flag
+				*r = refunds{
+					sent:     transfer.GetEscrowAddress("transfer", "channel-19"),
+					refund:   transfer.GetEscrowAddress("transfer", "channel-7"),
+					original: original,
+				}
+				if flag {
+					r.refund = account
+				}
+				status := "ok"
+				data := transfer.FungibleTokenPacketData{Denom: denom, Amount: "3"}
+				if err := k.WriteAcknowledgementForForwardedPacket(ctx, packet, data, original, input.ack); err != nil {
+					status = err.Error()
+				}
+				if !r.lookedUp {
+					panic("missing channel lookup")
+				}
+				fmt.Printf("%s\t%t\t%s\t%s\t%x\t%s\n", input.name, flag, denom, strings.Join(r.steps, ","), r.ack, status)
+			}
+		}
+	}
+}
+
 func main() {
 	key := store.NewKVStoreKey(types.StoreKey)
 	ctx := testutil.DefaultContext(key, store.NewTransientStoreKey("transient"))
 	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
 	r := new(refunds)
 	k := keeper.NewKeeper(cdc, key, r, r, r, r, "")
+	if len(os.Args) == 2 && os.Args[1] == "ack" {
+		dispositions(ctx, k, r)
+		return
+	}
 	ack := channel.Acknowledgement{Response: &channel.Acknowledgement_Error{Error: "rejected"}}
 	for _, pair := range [][2]string{
 		{"channel-19", "channel-7"}, {"channel-19", "channel-19"},

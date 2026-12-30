@@ -9,7 +9,7 @@ use super::{
     ForwardMetadata, Middleware, refund_packet_key, remaining_after_retry, timeout_timestamp,
 };
 use crate::{
-    Height, IbcGo,
+    Height,
     events::Packet,
     wire::{field, number},
 };
@@ -53,9 +53,7 @@ impl Middleware {
         timeout_ns: i64,
         nonrefundable: bool,
     ) -> Result<ForwardTransfer<'a, T, M>, &'a str> {
-        if nonrefundable && self.host == IbcGo::V10 {
-            return Err("unsupported feature: nonrefundable");
-        }
+        self.check_nonrefundable(nonrefundable)?;
         let memo = metadata
             .next
             .as_ref()
