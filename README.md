@@ -1366,8 +1366,16 @@ The Hub and Osmosis share the `factory/{creator}/{subdenom}` format.
 denomination rules to the complete string. Existing denominations split
 after the creator and retain any further slashes in the subdenomination.
 `cosmos-sdk-store` supplies the creator index and authority keys.
-The application still checks the creator address, current admin,
-permission to mint and any transfer hooks.
+Select `TokenFactoryVersion` by the module that supplies the keeper.
+`cosmos_sdk_types::tokenfactory::supply::execute` runs the message server's
+checks and transfers in that release's order. The standalone module mints
+before checking the recipient. Osmosis checks the recipient first. On a
+burn the standalone keeper checks the capability for every named source.
+Osmosis looks up the source text before decoding the address.
+
+The application supplies the bank, permissions, account handling, events and
+rollback. Compare both Go keepers with
+`bash conformance/tokenfactory/check.sh /path/to/gaia-v29.2.1 /path/to/osmosis-v33.0.0`.
 
 ## Addresses
 
