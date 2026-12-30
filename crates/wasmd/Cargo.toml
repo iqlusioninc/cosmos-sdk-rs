@@ -21,6 +21,7 @@ cosmos-sdk-math = { workspace = true, optional = true }
 cosmos-sdk-json.workspace = true
 cosmos-sdk-types.workspace = true
 cosmos-sdk-version.workspace = true
+go-compat-strings.workspace = true
 hex = { version = "0.4", default-features = false, features = ["alloc"] }
 serde = { version = "1", default-features = false, features = ["alloc", "derive"] }
 

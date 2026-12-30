@@ -49,7 +49,7 @@ fn queue_times_compare_instants_like_go() -> Result<(), Box<dyn std::error::Erro
 
     let cases = include_str!("fixtures/queue-times.tsv");
     let deadline = b"2000-02-29T09:04:05.000000006";
-    assert_eq!(cases.lines().count(), 48);
+    assert_eq!(cases.lines().count(), 54);
     for line in cases.lines() {
         let fields = line.split('\t').collect::<Vec<_>>();
         let [stamp, canonical, ready] = fields.as_slice() else {
