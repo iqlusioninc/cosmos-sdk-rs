@@ -171,6 +171,7 @@ fn forwarding_uses_the_two_modules_from_the_same_binary() {
         ibc: UpstreamV10_7_0,
         evidence: EvidenceVersion::UpstreamV0_2_0,
         wasmd: None,
+        token_factory: Some(cosmos_sdk_version::TokenFactoryVersion::CosmosV0_53_5),
         packet_forward: Some(UpstreamV10_6_0),
     };
     const ACTIVE: Option<Middleware> = Middleware::for_modules(GAIA);

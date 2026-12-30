@@ -17,12 +17,15 @@ pub struct ModuleVersions {
     pub wasmd: Option<WasmdVersion>,
     /// Packet-forward middleware, independently replaced by some applications.
     pub packet_forward: Option<PacketForwardVersion>,
+    /// Token factory, embedded in Osmosis or linked as a standalone module.
+    pub token_factory: Option<TokenFactoryVersion>,
 }
 
 impl ModuleVersions {
     /// Resolve each (module path, tag) pair independently. Use the effective
     /// replacements from Go. For v0.46, supply the SDK pair for evidence as
-    /// well. Only omit wasmd or packet forwarding when that module is absent.
+    /// well. Omit an optional pair only when its keeper is absent.
+    /// Use the application module and release tag for an embedded factory.
     /// A present but unrecognized module makes the entire result unknown.
     #[must_use]
     pub fn from_modules(
@@ -31,6 +34,7 @@ impl ModuleVersions {
         evidence: (&str, &str),
         wasmd: Option<(&str, &str)>,
         packet_forward: Option<(&str, &str)>,
+        token_factory: Option<(&str, &str)>,
     ) -> Option<Self> {
         let sdk = SdkVersion::from_module(sdk.0, sdk.1)?;
         let evidence = EvidenceVersion::from_module(evidence.0, evidence.1)?;
@@ -46,6 +50,10 @@ impl ModuleVersions {
             ibc: IbcVersion::from_module(ibc.0, ibc.1)?,
             packet_forward: match packet_forward {
                 Some((path, tag)) => Some(PacketForwardVersion::from_module(path, tag)?),
+                None => None,
+            },
+            token_factory: match token_factory {
+                Some((path, tag)) => Some(TokenFactoryVersion::from_module(path, tag)?),
                 None => None,
             },
             wasmd: match wasmd {

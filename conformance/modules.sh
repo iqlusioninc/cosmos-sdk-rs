@@ -9,7 +9,7 @@ mkdir -p "$work"
 modules() {
     local label=$1 dir=$2 major=$3 wasm=$4
     local format='{{with .Replace}}{{.Path}}@{{.Version}}{{else}}{{.Path}}@{{.Version}}{{end}}'
-    local sdk ibc evidence pfm contract=-
+    local sdk ibc evidence pfm contract=- factory=-
     (
         cd "$dir"
         sdk=$(go list -mod=readonly -m -f "$format" github.com/cosmos/cosmos-sdk)
@@ -31,7 +31,26 @@ modules() {
                 exit 1
             fi
         fi
-        printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$label" "$sdk" "$ibc" "$evidence" "$contract" "$pfm"
+        case "$label" in
+            osmosis-v33)
+                # The keeper is part of the main module, which has no Go
+                # dependency version. Read its exact checkout tag instead.
+                path=$(go list -mod=readonly -m -f '{{.Path}}')
+                tag=$(git describe --tags --exact-match HEAD)
+                test -d x/tokenfactory/keeper
+                factory="$path@$tag"
+                ;;
+            gaia-v29)
+                factory=$(go list -mod=readonly -m -f "$format" github.com/cosmos/tokenfactory)
+                ;;
+            *)
+                if grep -Eq '^[[:space:]]*(require[[:space:]]+)?github.com/cosmos/tokenfactory[[:space:]]+' go.mod; then
+                    echo "unexpected token factory dependency in $label" >&2
+                    exit 1
+                fi
+                ;;
+        esac
+        printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$label" "$sdk" "$ibc" "$evidence" "$contract" "$pfm" "$factory"
     )
 }
 

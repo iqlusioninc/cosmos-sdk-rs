@@ -19,7 +19,11 @@ if grep -q 'github.com/CosmWasm/wasmd ' go.mod; then
     echo "Unexpected wasmd dependency" >&2
     exit 1
 fi
-printf 'celestia-v12\t%s\t%s\t%s\t-\t%s\n' "$sdk" "$ibc" "$evidence" "$pfm" >upgrade.tsv
+if grep -Eq '^[[:space:]]*(require[[:space:]]+)?github.com/cosmos/tokenfactory[[:space:]]+' go.mod; then
+    echo "Unexpected token factory dependency" >&2
+    exit 1
+fi
+printf 'celestia-v12\t%s\t%s\t%s\t-\t%s\t-\n' "$sdk" "$ibc" "$evidence" "$pfm" >upgrade.tsv
 cmp upgrade.tsv "$root/crates/version/tests/upgrade.tsv"
 
 go run -p 3 -mod=readonly "$root/conformance/ante/"{main,keeper}.go >ante.tsv
