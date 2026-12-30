@@ -38,6 +38,9 @@ func classify(err error, scenario string) string {
 func registrationKeeper(ctx sdk.Context, key *store.KVStoreKey, transient *store.TransientStoreKey, r *registry, p types.Params) keeper.Keeper {
 	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
 	var caps []string
+	if !strings.HasPrefix(r.scenario, "disabled") {
+		caps = append(caps, types.EnableSetMetadata)
+	}
 	if r.scenario != "burn" && r.scenario != "burn-error" {
 		caps = append(caps, types.EnableCommunityPoolFeeFunding)
 	}

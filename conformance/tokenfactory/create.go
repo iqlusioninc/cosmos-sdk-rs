@@ -19,8 +19,8 @@ import (
 
 type registry struct {
 	*trace
-	sub, denom string
-	reads      int
+	sub, denom, expectedAdmin string
+	reads                     int
 }
 
 func (r *registry) HasSupply(_ context.Context, sub string) bool {
@@ -93,8 +93,12 @@ func (s registryStore) Set(key, value []byte) {
 	switch {
 	case bytes.Equal(key, append(types.GetDenomPrefixStore(r.denom), types.DenomAuthorityMetadataKey...)):
 		var admin types.DenomAuthorityMetadata
-		if admin.Unmarshal(value) != nil || admin.Admin != r.sender.String() {
-			panic("wrong initial admin")
+		want := r.expectedAdmin
+		if want == "" {
+			want = r.sender.String()
+		}
+		if admin.Unmarshal(value) != nil || admin.Admin != want {
+			panic("wrong admin")
 		}
 		r.mark("admin")
 	case bytes.Equal(key, append(types.GetCreatorPrefix(r.sender.String()), r.denom...)):
