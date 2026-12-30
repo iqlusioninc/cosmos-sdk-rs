@@ -8,6 +8,7 @@ pub mod bank;
 pub mod distribution;
 pub mod escrow;
 pub mod feegrant;
+pub mod governance;
 pub mod staking;
 pub mod vesting;
 
