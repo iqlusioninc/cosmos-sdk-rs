@@ -1,0 +1,13 @@
+paid	ok	supply,metadata,fund,gas,metadata,install,admin,index
+slashes	ok	supply,metadata,fund,gas,metadata,install,admin,index
+no-fee	ok	supply,metadata,gas,metadata,install,admin,index
+empty	ok	supply,metadata,gas,metadata,install,admin,index
+no-gas	ok	supply,metadata,fund,metadata,install,admin,index
+fund-error	bank	supply,metadata,fund
+native	native	supply
+duplicate	duplicate	supply,metadata
+appeared	ok	supply,metadata,fund,gas,metadata,admin,index
+invalid	invalid	supply
+native-invalid	native	supply
+burn	ok	supply,metadata,fund,gas,metadata,install,admin,index
+burn-error	ok	supply,metadata,fund,gas,metadata,install,admin,index

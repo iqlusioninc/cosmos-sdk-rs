@@ -7,6 +7,9 @@ import (
 	"strings"
 
 	store "cosmossdk.io/store/types"
+	"github.com/cosmos/cosmos-sdk/codec"
+	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/tokenfactory/x/tokenfactory/keeper"
 	"github.com/cosmos/tokenfactory/x/tokenfactory/types"
 )
@@ -30,4 +33,17 @@ func classify(err error, scenario string) string {
 	default:
 		panic(err)
 	}
+}
+
+func registrationKeeper(ctx sdk.Context, key *store.KVStoreKey, transient *store.TransientStoreKey, r *registry, p types.Params) keeper.Keeper {
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	var caps []string
+	if r.scenario != "burn" && r.scenario != "burn-error" {
+		caps = append(caps, types.EnableCommunityPoolFeeFunding)
+	}
+	k := keeper.NewKeeper(cdc, key, nil, r, r, r, caps, "")
+	if err := k.SetParams(ctx, p); err != nil {
+		panic(err)
+	}
+	return k
 }

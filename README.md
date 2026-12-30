@@ -1390,6 +1390,13 @@ before checking the recipient. Osmosis checks the recipient first. On a
 burn the standalone keeper checks the capability for every named source.
 Osmosis looks up the source text before decoding the address.
 
+`cosmos_sdk_types::tokenfactory::register::execute` creates the denomination
+and sequences the creation fee, gas charge, bank metadata, administrator and
+creator index. Osmosis checks native supply before constructing the name,
+always funds the community pool and rechecks metadata after payment. The
+standalone keeper funds the community pool when enabled. Without that
+capability it transfers the fee to the factory and burns it.
+
 The application supplies the bank, permissions, account handling, events and
 rollback. Compare both Go keepers with
 `bash conformance/tokenfactory/check.sh /path/to/gaia-v29.2.1 /path/to/osmosis-v33.0.0`.

@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 
 	store "cosmossdk.io/store/types"
@@ -148,6 +149,10 @@ func run(op, scenario string, enabled bool) {
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "create" {
+		registrations()
+		return
+	}
 	for _, op := range []string{"mint", "burn"} {
 		cases := []string{"default", "named", "same", "module", "unauthorized", "denom", "invalid"}
 		if op == "mint" {

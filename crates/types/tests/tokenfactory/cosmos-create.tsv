@@ -1,0 +1,13 @@
+paid	ok	metadata,fund,gas,install,admin,index
+slashes	ok	metadata,fund,gas,install,admin,index
+no-fee	ok	metadata,gas,install,admin,index
+empty	ok	metadata,gas,install,admin,index
+no-gas	ok	metadata,fund,install,admin,index
+fund-error	bank	metadata,fund
+native	ok	metadata,fund,gas,install,admin,index
+duplicate	duplicate	metadata
+appeared	ok	metadata,fund,gas,install,admin,index
+invalid	invalid	-
+native-invalid	invalid	-
+burn	ok	metadata,debit-sender,burn,gas,install,admin,index
+burn-error	bank	metadata,debit-sender,burn
