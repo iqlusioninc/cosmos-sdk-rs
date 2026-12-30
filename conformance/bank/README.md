@@ -83,3 +83,9 @@ records each metered Get (`G`) and Has (`H`) and the first disabled
 denomination (`-` if permitted). Repeated denominations test the keeper
 in isolation. Supply and send fixtures can include the Celestia v12
 dependency graph by passing its module directory as a fourth argument.
+
+The same command runs `validate/main.go` on 31 unsanitized coin lists
+per SDK. It compares the first validation error or recovered nil-amount
+panic. The v0.46 SDK recognizes duplicates anywhere in the sorted prefix.
+Osmosis accepts Unicode letters and decimal digits after the first byte.
+Other releases share the standard fixture.

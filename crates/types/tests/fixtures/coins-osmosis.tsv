@@ -1,0 +1,31 @@
+	ok
+aaa:1	ok
+aaa:1 bbb:2	ok
+ab:1	invalid denom: ab
+1aa:1	invalid denom: 1aa
+aaa:0	coin 0aaa amount is not positive
+aaa:-3	coin -3aaa amount is not positive
+aaa:1 bbb:0	coin bbb amount is not positive
+aaa:1 bbb:-3	coin bbb amount is not positive
+aaa:1 aaa:0	duplicate denomination aaa
+bbb:1 aaa:0	denomination aaa is not sorted
+bbb:1 aa:0	invalid denom: aa
+aaa:1 bbb:2 aaa:1	denomination aaa is not sorted
+aaa:1 bbb:2 ccc:3 bbb:nil	denomination bbb is not sorted
+aaa:1 ccc:1 bbb:nil	denomination bbb is not sorted
+aaa:nil	panic: runtime error: invalid memory address or nil pointer dereference
+aaa:1 bbb:nil	panic: runtime error: invalid memory address or nil pointer dereference
+aa:nil	invalid denom: aa
+aaa:1 aa:nil	invalid denom: aa
+aaa:1 aaa:nil	duplicate denomination aaa
+aaa:0 bbb:nil	coin 0aaa amount is not positive
+aaa:nil aa:0	panic: runtime error: invalid memory address or nil pointer dereference
+aaa:1 bbb:0 ccc:nil	coin bbb amount is not positive
+aaa:1 aaa:1 bbb:nil	duplicate denomination aaa
+u東:1	ok
+aaa:1 u東:nil	panic: runtime error: invalid memory address or nil pointer dereference
+aaa:1 u٩:2	ok
+foo/bar:3 foo:baz:2	ok
+foo_AB:1 foo_ZZ:1	ok
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1	ok
+zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz:nil	invalid denom: zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz

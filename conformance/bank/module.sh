@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compare the keeper's supply writes and Coin.Sub panic text.
+# Compare supply writes, send policy, Coin.Sub and raw coin validation.
 set -euo pipefail
 root="$PWD"
 source "$root/conformance/sdk-module.sh"
@@ -25,7 +25,13 @@ for project in "${sdk_projects[@]}"; do
         SEND_FIXTURE="$work/send.tsv" go test -p 3 -count=1 -mod=readonly \
             "${files[@]}" "$generator/send_test.go"
         test "$(wc -l <send.tsv)" -eq 28
-        echo "$version produced 8 bank supply changes and 28 send checks"
+        go run -p 3 -mod=readonly "$generator/validate/main.go" >validation.tsv
+        case "$project" in
+            osmosis|legacy) suffix="-$project" ;;
+            *) suffix="" ;;
+        esac
+        cmp validation.tsv "$root/crates/types/tests/fixtures/coins$suffix.tsv"
+        echo "$version produced 8 bank supply changes, 28 send checks and 31 coin checks"
     )
 done
 for project in "${sdk_projects[@]}"; do

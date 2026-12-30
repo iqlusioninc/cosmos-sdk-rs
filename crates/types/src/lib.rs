@@ -7,6 +7,7 @@
 extern crate alloc;
 
 pub mod address;
+pub mod coins;
 pub mod governance;
 pub mod time;
 pub mod tokenfactory;
@@ -34,7 +35,7 @@ pub enum DenomError {
     Length,
     /// The first letter or a subsequent character is invalid.
     Syntax,
-    /// Equal to the preceding denomination.
+    /// Repeats a prior denomination under the selected SDK ordering rules.
     Duplicate,
     /// Precedes its neighbor in byte order.
     Unsorted,
