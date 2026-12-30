@@ -231,8 +231,9 @@ bank keeper. Each row contains the incoming path, base bytes, initial
 trace and metadata presence, local denomination, trace key, final trace
 bytes, bank calls and the new metadata bytes. Byte columns use hex and
 `-` denotes no metadata write. The v8 and v10 keepers use different
-trace prefixes and protobuf messages. The script also regenerates the
-simple uppercase table from Go's Unicode 15.0.0 mappings.
+trace prefixes and protobuf messages. The [Go compatibility workspace](https://github.com/iqlusioninc/go-compat-rs/tree/8429d0550fd56feb0f5a250959628c407837c3f5/conformance/strings)
+checks every uppercase mapping against Go's Unicode 15.0.0 tables.
+The SDK compares the resulting symbols during voucher registration.
 
 ## Transfer bank calls on send, receive and refund
 

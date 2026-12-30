@@ -296,6 +296,7 @@ dependencies = [
  "cosmos-sdk-types",
  "cosmos-sdk-version",
  "go-compat-gc",
+ "go-compat-hex",
  "hex",
  "prost",
  "sha2",
@@ -422,6 +423,7 @@ version = "0.1.0"
 dependencies = [
  "bech32",
  "cosmos-sdk-version",
+ "go-compat-strings",
  "go-compat-time",
  "hex",
  "sha2",
@@ -745,7 +747,7 @@ checksum = "e4eba85ea1d0a966a983acd07deee566e67395d2d96b6fb39e62b5a833f1eb0b"
 [[package]]
 name = "go-compat-big"
 version = "0.1.0"
-source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=833ed4b2dc18e884a12234547dc2987439d85dd7#833ed4b2dc18e884a12234547dc2987439d85dd7"
+source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=8429d0550fd56feb0f5a250959628c407837c3f5#8429d0550fd56feb0f5a250959628c407837c3f5"
 dependencies = [
  "num-bigint",
 ]
@@ -753,12 +755,17 @@ dependencies = [
 [[package]]
 name = "go-compat-gc"
 version = "0.1.0"
-source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=833ed4b2dc18e884a12234547dc2987439d85dd7#833ed4b2dc18e884a12234547dc2987439d85dd7"
+source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=8429d0550fd56feb0f5a250959628c407837c3f5#8429d0550fd56feb0f5a250959628c407837c3f5"
+
+[[package]]
+name = "go-compat-hex"
+version = "0.1.0"
+source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=8429d0550fd56feb0f5a250959628c407837c3f5#8429d0550fd56feb0f5a250959628c407837c3f5"
 
 [[package]]
 name = "go-compat-json"
 version = "0.1.0"
-source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=833ed4b2dc18e884a12234547dc2987439d85dd7#833ed4b2dc18e884a12234547dc2987439d85dd7"
+source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=8429d0550fd56feb0f5a250959628c407837c3f5#8429d0550fd56feb0f5a250959628c407837c3f5"
 dependencies = [
  "base64 0.22.1",
  "go-compat-strings",
@@ -769,12 +776,12 @@ dependencies = [
 [[package]]
 name = "go-compat-strings"
 version = "0.1.0"
-source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=833ed4b2dc18e884a12234547dc2987439d85dd7#833ed4b2dc18e884a12234547dc2987439d85dd7"
+source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=8429d0550fd56feb0f5a250959628c407837c3f5#8429d0550fd56feb0f5a250959628c407837c3f5"
 
 [[package]]
 name = "go-compat-time"
 version = "0.1.0"
-source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=833ed4b2dc18e884a12234547dc2987439d85dd7#833ed4b2dc18e884a12234547dc2987439d85dd7"
+source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=8429d0550fd56feb0f5a250959628c407837c3f5#8429d0550fd56feb0f5a250959628c407837c3f5"
 
 [[package]]
 name = "gostr"
