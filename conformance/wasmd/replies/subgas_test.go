@@ -39,6 +39,25 @@ func (d *observedDispatch) DispatchMsg(ctx sdk.Context, _ sdk.AccAddress, _ stri
 	d.isolated = meter != d.parent
 	before := meter.GasConsumed()
 	defer func() { d.used = meter.GasConsumed() - before }()
+	if d.mode == "recover" {
+		var childErr error
+		func() {
+			defer func() {
+				if recovered := recover(); recovered != nil {
+					if _, ok := recovered.(store.ErrorOutOfGas); ok {
+						childErr = fmt.Errorf("child recovered out of gas")
+						return
+					}
+					panic(recovered)
+				}
+			}()
+			meter.ConsumeGas(3, "direct")
+		}()
+		if childErr == nil {
+			childErr = fmt.Errorf("ordinary child error")
+		}
+		return nil, nil, nil, childErr
+	}
 	meter.ConsumeGas(3, "direct")
 	switch d.mode {
 	case "error":
@@ -105,6 +124,53 @@ func TestSubmessageGas(t *testing.T) {
 		}
 	}
 	if err := os.WriteFile(os.Getenv("COSMOS_WASMD_OUT")+".gas", []byte(out.String()), 0644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestRecoveredSubmessageGas(t *testing.T) {
+	var out strings.Builder
+	n := func(x uint64) *uint64 { return &x }
+	cases := []struct {
+		name  string
+		limit *uint64
+		prior uint64
+		cap   *uint64
+	}{
+		{"cap-zero-parent-room", n(10), 5, n(0)},
+		{"cap-zero-parent-near-limit", n(10), 8, n(0)},
+		{"cap-one-two-step-charge", n(10), 8, n(1)},
+		{"cap-two-borrowed-exact", n(10), 8, n(2)},
+		{"cap-three-borrowed-exact", n(10), 7, n(3)},
+		{"cap-four-isolated", n(10), 5, n(4)},
+		{"unlimited-uncapped", nil, 7, nil},
+		{"cap-above-parent-remaining", n(10), 8, n(3)},
+	}
+	option := func(value *uint64) string {
+		if value == nil {
+			return "-"
+		}
+		return fmt.Sprint(*value)
+	}
+	fmt.Fprintln(&out, "case\tparent_limit\tprior\tcap\tisolated\tchild_used\tparent_raw\tparent_to_limit\tparent_increment_raw\tparent_increment_charged\tdescriptor\tstatus")
+	for _, test := range cases {
+		meter := store.NewInfiniteGasMeter()
+		if test.limit != nil {
+			meter = store.NewGasMeter(*test.limit)
+		}
+		meter.ConsumeGas(test.prior, "prior")
+		parent := &observedGas{GasMeter: meter}
+		ctx := sdk.Context{}.WithMultiStore(&observedCache{}).WithLogger(log.NewNopLogger()).
+			WithEventManager(sdk.NewEventManager()).WithGasMeter(parent)
+		call := &observedDispatch{mode: "recover", parent: parent}
+		status := observeSettlement(ctx, call, test.cap)
+		raw := parent.GasConsumed()
+		toLimit := parent.GasConsumedToLimit()
+		fmt.Fprintf(&out, "%s\t%s\t%d\t%s\t%t\t%d\t%d\t%d\t%d\t%d\t%s\t%s\n",
+			test.name, option(test.limit), test.prior, option(test.cap), call.isolated, call.used,
+			raw, toLimit, raw-test.prior, toLimit-test.prior, parent.descriptor, status)
+	}
+	if err := os.WriteFile(os.Getenv("COSMOS_WASMD_OUT")+".recover", []byte(out.String()), 0644); err != nil {
 		t.Fatal(err)
 	}
 }

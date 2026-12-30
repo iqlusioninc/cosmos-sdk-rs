@@ -139,3 +139,31 @@ fn deferred_charge_requires_a_limit_failure() {
         assert_eq!(meter.first_out_of_gas(), None);
     }
 }
+
+// A replacement panic uses the failing total, even if a caller handled
+// the first error and continued charging before entry to the defer.
+#[test]
+fn a_deferred_charge_rewinds_and_reports_its_own_failure() -> Result<(), ChargeError> {
+    let mut meter = TransactionGas::new(5);
+    meter.consume_deferred(5, "exact")?;
+    assert!(meter.consume(2, "first").is_err());
+    assert!(meter.consume(10, "late").is_err());
+    let charged = meter.consume_deferred(3, "defer");
+    assert_eq!(
+        charged,
+        Err(ChargeError::OutOfGas {
+            limit: 5,
+            consumed: 10,
+            first: false
+        })
+    );
+    assert_eq!(meter.first_out_of_gas(), Some(("defer", 10)));
+    assert_eq!(meter.consumed(), 10);
+    assert_eq!(meter.consumed_to_limit(), 5);
+    assert_eq!(
+        meter.consume_deferred(u64::MAX, "overflow"),
+        Err(ChargeError::Overflow)
+    );
+    assert_eq!(meter.consumed(), u64::MAX);
+    Ok(())
+}

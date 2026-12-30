@@ -105,7 +105,7 @@ impl TransactionGas {
     }
 
     /// Descriptor and uncapped total at the first over-limit charge,
-    /// replaced only by an explicit [`Self::charge_on_unwind`].
+    /// replaced only by [`Self::charge_on_unwind`] or [`Self::consume_deferred`].
     #[must_use]
     pub const fn first_out_of_gas(&self) -> Option<(&'static str, Gas)> {
         self.first_out_of_gas
@@ -134,6 +134,27 @@ impl TransactionGas {
         self.first_out_of_gas = Some((descriptor, consumed));
         self.consumed = self.consumed.max(consumed);
         Some(consumed)
+    }
+
+    /// Charge a Go defer at its recovery point. A second limit failure
+    /// replaces the first one's descriptor and total. This also works
+    /// when the original panic happened on a different meter.
+    ///
+    /// # Errors
+    ///
+    /// Reports arithmetic overflow and exhausted gas as [`Self::consume`]
+    /// does. Only the first failure starts a new unwind.
+    pub fn consume_deferred(
+        &mut self,
+        amount: Gas,
+        descriptor: &'static str,
+    ) -> Result<(), ChargeError> {
+        self.rewind_to_first_out_of_gas();
+        let result = self.consume(amount, descriptor);
+        if let Err(ChargeError::OutOfGas { consumed, .. }) = result {
+            self.first_out_of_gas = Some((descriptor, consumed));
+        }
+        result
     }
 
     /// Apply a charge and retain the first failure for recovery.

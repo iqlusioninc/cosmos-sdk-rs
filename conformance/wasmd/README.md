@@ -41,6 +41,12 @@ parent charge, its descriptor and the final outcome. A dash denotes an
 infinite parent or an absent child limit. An early out-of-gas panic
 tests charging the full allowance even if the child spent less.
 
+The eight `submessage-recovered.tsv` cases use a messenger that catches
+its own out-of-gas panic and returns an error. Compare the raw and
+limit-capped parent totals, their increments, and the final descriptor.
+When billing raw usage exhausts the parent, the deferred handler also
+charges the requested limit. The shared-parent cases have no settlement.
+
 ## Runtime gas
 
 Run `bash conformance/wasmd/replies/generate.sh ../osmosis ../gaia` from
