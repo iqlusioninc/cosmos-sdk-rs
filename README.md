@@ -840,6 +840,13 @@ set the metadata limit. The [Go comparison](conformance/governance)
 covers all eleven SDK profiles and compares 46 ballots, including stored
 keys and values for the 14 accepted votes.
 
+`ValidatorPower` deducts the shares of direct voters before converting
+the validator's remaining shares to tokens. `Tally::decide` uses decimal
+power for the quorum, veto and approval tests. Only the reported counts
+are truncated. Reaching quorum is sufficient, while a veto or a majority
+must exceed its threshold. The comparison also runs 24 tallies per
+profile through Go to check outcomes, deposit handling and keeper calls.
+
 `feegrant::all_message_types_allowed` meters the configured entries and then
 the requested messages through the first denial. A borrowed set keeps
 membership checks independent of list length. `feegrant::period_denoms_covered`

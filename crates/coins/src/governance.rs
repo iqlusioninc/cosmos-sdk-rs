@@ -2,6 +2,9 @@
 //! SDK's `ValidateBasic`. The application handles address decoding,
 //! metadata limits, proposal status, events and hooks.
 
+mod tally;
+pub use tally::{CountError, Decision, Tally, TallyParams, ValidatorPower, defer_vote_removal};
+
 use cosmos_sdk_math::LegacyDec;
 use cosmos_sdk_version::{CelestiaSdk, SdkVersion};
 

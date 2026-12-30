@@ -14,14 +14,21 @@ for project in "${sdk_projects[@]}" v12; do
     else
         sdk_module "$project" "$work" "$@"
     fi
-    cp "$root/conformance/governance/main.go" "$root/conformance/governance/$keeper" "$work/"
+    source_dir="$root/conformance/governance"
+    cp "$source_dir/main.go" "$source_dir/tally.go" "$source_dir/$keeper" "$source_dir/${keeper%keeper.go}power.go" "$work/"
     (
         cd "$work"
         test "$(go list -mod=readonly -m -f '{{with .Replace}}{{.Path}}@{{.Version}}{{else}}{{.Path}}@{{.Version}}{{end}}' github.com/cosmos/cosmos-sdk)" = "$version"
-        go build -p 3 -mod=readonly -o vectors main.go keeper.go
+        go build -p 3 -mod=readonly -o vectors main.go keeper.go tally.go power.go
         ./vectors >votes.tsv
+        ./vectors tally >tallies.tsv
     )
     test "$(wc -l <"$work/votes.tsv")" -eq 46
     cmp "$work/votes.tsv" "$root/crates/coins/tests/fixtures/governance.tsv"
+    case "$project" in
+        legacy|gaia) fixture=tally-$project.tsv ;;
+        *) fixture=tally.tsv ;;
+    esac
+    cmp "$work/tallies.tsv" "$root/crates/coins/tests/fixtures/$fixture"
     echo "$project agrees"
 done
