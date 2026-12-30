@@ -5,7 +5,7 @@
 
 use cosmos_sdk_math::Int;
 
-fn amount<'a, C>(
+pub(crate) fn amount<'a, C>(
     coins: &'a [C],
     denom: &str,
     parts: &impl Fn(&C) -> (&str, &Int),

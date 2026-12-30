@@ -1,0 +1,48 @@
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc			2aaa,6bbb,4zzz 2bbb,1ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc		1aaa	2aaa,6bbb,4zzz 1aaa,2bbb,1ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc		5bbb	2aaa,6bbb,4zzz 7bbb,1ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc		3ccc	2aaa,6bbb,4zzz 2bbb,4ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc		8aaa,4bbb,2ccc	2aaa,6bbb,4zzz 8aaa,6bbb,3ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc		12aaa,20bbb,3ccc	2aaa,6bbb,4zzz 12aaa,22bbb,4ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc		5aaa,4aaa	2aaa,6bbb,4zzz 9aaa,2bbb,1ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc		11bbb,1aaa	2aaa,6bbb,4zzz 1aaa,13bbb,1ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc		0aaa	panic delegation attempt with zero coins or insufficient funds
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc		13aaa	panic delegation attempt with zero coins or insufficient funds
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc		3aaa,21bbb	panic delegation attempt with zero coins or insufficient funds
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc		1ddd	panic delegation attempt with zero coins or insufficient funds
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	1aaa		2aaa,6bbb,4zzz 2bbb,1ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	1aaa	1aaa	2aaa,6bbb,4zzz 1aaa,2bbb,1ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	1aaa	5bbb	2aaa,6bbb,4zzz 7bbb,1ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	1aaa	3ccc	2aaa,6bbb,4zzz 2bbb,4ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	1aaa	8aaa,4bbb,2ccc	2aaa,6bbb,4zzz 8aaa,6bbb,3ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	1aaa	12aaa,20bbb,3ccc	2aaa,6bbb,4zzz 12aaa,22bbb,4ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	1aaa	5aaa,4aaa	2aaa,6bbb,4zzz 9aaa,2bbb,1ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	1aaa	11bbb,1aaa	2aaa,6bbb,4zzz 1aaa,13bbb,1ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	1aaa	0aaa	panic delegation attempt with zero coins or insufficient funds
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	1aaa	13aaa	panic delegation attempt with zero coins or insufficient funds
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	1aaa	3aaa,21bbb	panic delegation attempt with zero coins or insufficient funds
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	1aaa	1ddd	panic delegation attempt with zero coins or insufficient funds
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	6bbb,2ccc		2aaa,6bbb,4zzz 2bbb,1ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	6bbb,2ccc	1aaa	2aaa,6bbb,4zzz 1aaa,2bbb,1ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	6bbb,2ccc	5bbb	2aaa,6bbb,4zzz 7bbb,1ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	6bbb,2ccc	3ccc	2aaa,6bbb,2ccc,4zzz 2bbb,2ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	6bbb,2ccc	8aaa,4bbb,2ccc	2aaa,6bbb,2ccc,4zzz 8aaa,6bbb,1ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	6bbb,2ccc	12aaa,20bbb,3ccc	2aaa,6bbb,2ccc,4zzz 12aaa,22bbb,2ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	6bbb,2ccc	5aaa,4aaa	2aaa,6bbb,4zzz 9aaa,2bbb,1ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	6bbb,2ccc	11bbb,1aaa	2aaa,6bbb,4zzz 1aaa,13bbb,1ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	6bbb,2ccc	0aaa	panic delegation attempt with zero coins or insufficient funds
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	6bbb,2ccc	13aaa	panic delegation attempt with zero coins or insufficient funds
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	6bbb,2ccc	3aaa,21bbb	panic delegation attempt with zero coins or insufficient funds
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	6bbb,2ccc	1ddd	panic delegation attempt with zero coins or insufficient funds
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	10aaa,11bbb,2ccc		2aaa,6bbb,4zzz 2bbb,1ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	10aaa,11bbb,2ccc	1aaa	3aaa,6bbb,4zzz 2bbb,1ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	10aaa,11bbb,2ccc	5bbb	2aaa,11bbb,4zzz 2bbb,1ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	10aaa,11bbb,2ccc	3ccc	2aaa,6bbb,2ccc,4zzz 2bbb,2ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	10aaa,11bbb,2ccc	8aaa,4bbb,2ccc	10aaa,10bbb,2ccc,4zzz 2bbb,1ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	10aaa,11bbb,2ccc	12aaa,20bbb,3ccc	10aaa,11bbb,2ccc,4zzz 4aaa,17bbb,2ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	10aaa,11bbb,2ccc	5aaa,4aaa	10aaa,6bbb,4zzz 1aaa,2bbb,1ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	10aaa,11bbb,2ccc	11bbb,1aaa	3aaa,11bbb,4zzz 8bbb,1ccc,5ddd
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	10aaa,11bbb,2ccc	0aaa	panic delegation attempt with zero coins or insufficient funds
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	10aaa,11bbb,2ccc	13aaa	panic delegation attempt with zero coins or insufficient funds
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	10aaa,11bbb,2ccc	3aaa,21bbb	panic delegation attempt with zero coins or insufficient funds
+2aaa,6bbb,4zzz	2bbb,1ccc,5ddd	12aaa,20bbb,3ccc	10aaa,11bbb,2ccc	1ddd	panic delegation attempt with zero coins or insufficient funds

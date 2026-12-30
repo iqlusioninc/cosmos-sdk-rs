@@ -5,6 +5,7 @@ use cosmos_sdk_version::SdkVersion;
 use std::fmt;
 
 mod compare;
+pub(crate) use compare::amount;
 pub use compare::{
     denoms_subset_of, is_all_gt, is_all_gte, is_any_gt, is_any_gte, sorted_denoms_subset_of,
 };

@@ -129,3 +129,44 @@ fn vesting_amount_errors_precede_later_payments() -> Result<(), cosmos_sdk_math:
     );
     Ok(())
 }
+
+#[test]
+fn track_delegations_matches_the_go_base_account() -> Result<(), Box<dyn std::error::Error>> {
+    use cosmos_sdk_coins::vesting::DelegatedCoins;
+    fn parse(list: &str) -> Result<Coins, Box<dyn std::error::Error>> {
+        list.split_terminator(',')
+            .map(|coin| {
+                let i = coin
+                    .find(|c: char| c.is_ascii_alphabetic())
+                    .ok_or("missing denomination")?;
+                let (value, denom) = coin.split_at(i);
+                Ok((denom.to_owned(), Int::parse(value)?))
+            })
+            .collect()
+    }
+    let fixture = include_str!("fixtures/vesting-delegations.tsv");
+    assert_eq!(fixture.lines().count(), 48);
+    for line in fixture.lines() {
+        let fields = line.split('\t').collect::<Vec<_>>();
+        let [vesting, free, balance, remaining, payment, expected] = fields.as_slice() else {
+            return Err("invalid delegation case".into());
+        };
+        let result = DelegatedCoins::delegate(
+            parse(vesting)?,
+            parse(free)?,
+            &parse(balance)?,
+            &parse(remaining)?,
+            &parse(payment)?,
+            |(d, n)| (d, n),
+        );
+        let result = match result {
+            Ok(tracked) => {
+                let (v, f) = tracked.into_coins(|d, n| (d, n));
+                format!("{} {}", text(&v), text(&f))
+            }
+            Err(err) => format!("panic {err}"),
+        };
+        assert_eq!(result, *expected, "{line}");
+    }
+    Ok(())
+}

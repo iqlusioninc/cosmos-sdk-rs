@@ -231,6 +231,47 @@ impl Delegated {
 pub struct DelegatedCoins(BTreeMap<String, Delegated>);
 
 impl DelegatedCoins {
+    /// Track the bank debit against the balance before delegation and the
+    /// unvested coins at block time. Both lookups use the SDK coin order.
+    /// Each payment sees the delegated balances from earlier payments.
+    ///
+    /// # Errors
+    /// Reject zero payments, insufficient balances and arithmetic overflow
+    /// without returning a partial update.
+    pub fn delegate<C>(
+        vesting: Amounts,
+        free: Amounts,
+        balance: &[C],
+        unvested: &[C],
+        payment: &[C],
+        parts: impl Fn(&C) -> (&str, &Int),
+    ) -> std::result::Result<Self, TrackingError> {
+        let zero = Int::zero();
+        let changes = payment.iter().map(|coin| {
+            let (denom, amount) = parts(coin);
+            (denom, (denom, amount))
+        });
+        Self::track(vesting, free, changes, |current, (denom, amount)| {
+            current.delegate(
+                crate::integer::amount(balance, denom, &parts).unwrap_or(&zero),
+                crate::integer::amount(unvested, denom, &parts).unwrap_or(&zero),
+                amount,
+            )
+        })
+    }
+
+    /// Track a bank refund, consuming delegated free coins first.
+    ///
+    /// # Errors
+    /// Reject a zero refund or arithmetic overflow.
+    pub fn undelegate<'a>(
+        vesting: Amounts,
+        free: Amounts,
+        refund: impl IntoIterator<Item = (&'a str, &'a Int)>,
+    ) -> std::result::Result<Self, TrackingError> {
+        Self::track(vesting, free, refund, Delegated::undelegate)
+    }
+
     /// Apply changes in input order to the decoded SDK balances. Each change
     /// observes earlier updates to its denomination. The caller validates the
     /// original SDK coin lists and supplies the per-denomination accounting.

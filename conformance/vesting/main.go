@@ -130,7 +130,51 @@ func balances() {
 	}
 }
 
+// Run the base account on multi-denomination inputs. The balance
+// passed to TrackDelegation is the balance before the bank debit.
+func track(b *v.BaseVestingAccount, balance, remaining, amount sdk.Coins) (err string) {
+	defer func() {
+		if message := recover(); message != nil {
+			err = fmt.Sprint(message)
+		}
+	}()
+	b.TrackDelegation(balance, remaining, amount)
+	return ""
+}
+
+func delegations() {
+	c := sdk.NewInt64Coin
+	balance := sdk.Coins{c("aaa", 12), c("bbb", 20), c("ccc", 3)}
+	vesting := sdk.Coins{c("aaa", 2), c("bbb", 6), c("zzz", 4)}
+	free := sdk.Coins{c("bbb", 2), c("ccc", 1), c("ddd", 5)}
+	for _, remaining := range []sdk.Coins{
+		{}, {c("aaa", 1)}, {c("bbb", 6), c("ccc", 2)},
+		{c("aaa", 10), c("bbb", 11), c("ccc", 2)},
+	} {
+		for _, amt := range []sdk.Coins{
+			{}, {c("aaa", 1)}, {c("bbb", 5)}, {c("ccc", 3)},
+			{c("aaa", 8), c("bbb", 4), c("ccc", 2)},
+			{c("aaa", 12), c("bbb", 20), c("ccc", 3)},
+			{c("aaa", 5), c("aaa", 4)}, {c("bbb", 11), c("aaa", 1)},
+			{c("aaa", 0)}, {c("aaa", 13)}, {c("aaa", 3), c("bbb", 21)}, {c("ddd", 1)},
+		} {
+			base := v.BaseVestingAccount{DelegatedVesting: vesting, DelegatedFree: free}
+			err := track(&base, balance, remaining, amt)
+			fmt.Printf("%s\t%s\t%s\t%s\t%s\t", vesting, free, balance, remaining, amt)
+			if err != "" {
+				fmt.Printf("panic %s\n", err)
+			} else {
+				fmt.Printf("%s %s\n", base.DelegatedVesting, base.DelegatedFree)
+			}
+		}
+	}
+}
+
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "delegations" {
+		delegations()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "balances" {
 		balances()
 		return

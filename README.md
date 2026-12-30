@@ -730,13 +730,15 @@ original grant. The legacy Celestia, Osmosis and upstream Gaia SDKs leave
 the original amount unchanged. Osmosis clawback accounts have a separate
 schedule and are outside this API.
 
-`DelegatedCoins` applies changes in order across the two delegated
-balances. A refund consumes free coins before delegated vesting coins. Nonzero
+`DelegatedCoins::delegate` uses the balance before the bank debit and the
+unvested coins at block time. It applies each payment to the running
+delegated balances. `DelegatedCoins::undelegate` refunds delegated free
+coins first and then delegated vesting coins. Nonzero
 balances return in SDK denomination order. Applications provide their
 own coin encoding and keep the account unchanged on a failed update.
 
 The [Go comparison](conformance/vesting) runs 30 account creations, 432
-release traces and five refund sequences per SDK. It inspects the
+release traces, 48 delegation cases and five refund sequences per SDK. It inspects the
 persisted account from the message server with a stub bank. Optionally
 pass the Celestia v12 checkout as a fourth argument to include its pinned
 SDK alongside the other ten graphs.
