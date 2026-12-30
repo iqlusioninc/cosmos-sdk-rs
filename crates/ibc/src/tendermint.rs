@@ -2,8 +2,10 @@
 
 mod delay;
 mod pruning;
+mod recovery;
 pub use delay::{Delay, DelayError};
 pub use pruning::{ConsensusKeys, is_expired};
+pub use recovery::{ClientStatus, RecoveryState, status};
 
 use crate::Height;
 use alloc::{format, vec::Vec};
