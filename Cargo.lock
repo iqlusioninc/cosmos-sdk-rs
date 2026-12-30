@@ -431,7 +431,6 @@ dependencies = [
  "go-compat-time",
  "hex",
  "sha2",
- "unicode-general-category",
 ]
 
 [[package]]
@@ -752,12 +751,12 @@ checksum = "e4eba85ea1d0a966a983acd07deee566e67395d2d96b6fb39e62b5a833f1eb0b"
 [[package]]
 name = "go-compat-base64"
 version = "0.1.0"
-source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=34163a8b5556fcdb0279010d4ee4e9bfdc70c526#34163a8b5556fcdb0279010d4ee4e9bfdc70c526"
+source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=31d0759ed0ed23757477954804e1573ead7d0eee#31d0759ed0ed23757477954804e1573ead7d0eee"
 
 [[package]]
 name = "go-compat-big"
 version = "0.1.0"
-source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=34163a8b5556fcdb0279010d4ee4e9bfdc70c526#34163a8b5556fcdb0279010d4ee4e9bfdc70c526"
+source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=31d0759ed0ed23757477954804e1573ead7d0eee#31d0759ed0ed23757477954804e1573ead7d0eee"
 dependencies = [
  "num-bigint",
 ]
@@ -765,22 +764,22 @@ dependencies = [
 [[package]]
 name = "go-compat-binary"
 version = "0.1.0"
-source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=34163a8b5556fcdb0279010d4ee4e9bfdc70c526#34163a8b5556fcdb0279010d4ee4e9bfdc70c526"
+source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=31d0759ed0ed23757477954804e1573ead7d0eee#31d0759ed0ed23757477954804e1573ead7d0eee"
 
 [[package]]
 name = "go-compat-gc"
 version = "0.1.0"
-source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=34163a8b5556fcdb0279010d4ee4e9bfdc70c526#34163a8b5556fcdb0279010d4ee4e9bfdc70c526"
+source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=31d0759ed0ed23757477954804e1573ead7d0eee#31d0759ed0ed23757477954804e1573ead7d0eee"
 
 [[package]]
 name = "go-compat-hex"
 version = "0.1.0"
-source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=34163a8b5556fcdb0279010d4ee4e9bfdc70c526#34163a8b5556fcdb0279010d4ee4e9bfdc70c526"
+source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=31d0759ed0ed23757477954804e1573ead7d0eee#31d0759ed0ed23757477954804e1573ead7d0eee"
 
 [[package]]
 name = "go-compat-json"
 version = "0.1.0"
-source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=34163a8b5556fcdb0279010d4ee4e9bfdc70c526#34163a8b5556fcdb0279010d4ee4e9bfdc70c526"
+source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=31d0759ed0ed23757477954804e1573ead7d0eee#31d0759ed0ed23757477954804e1573ead7d0eee"
 dependencies = [
  "base64 0.22.1",
  "go-compat-base64",
@@ -792,7 +791,7 @@ dependencies = [
 [[package]]
 name = "go-compat-strconv"
 version = "0.1.0"
-source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=34163a8b5556fcdb0279010d4ee4e9bfdc70c526#34163a8b5556fcdb0279010d4ee4e9bfdc70c526"
+source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=31d0759ed0ed23757477954804e1573ead7d0eee#31d0759ed0ed23757477954804e1573ead7d0eee"
 dependencies = [
  "go-compat-strings",
 ]
@@ -800,12 +799,12 @@ dependencies = [
 [[package]]
 name = "go-compat-strings"
 version = "0.1.0"
-source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=34163a8b5556fcdb0279010d4ee4e9bfdc70c526#34163a8b5556fcdb0279010d4ee4e9bfdc70c526"
+source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=31d0759ed0ed23757477954804e1573ead7d0eee#31d0759ed0ed23757477954804e1573ead7d0eee"
 
 [[package]]
 name = "go-compat-time"
 version = "0.1.0"
-source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=34163a8b5556fcdb0279010d4ee4e9bfdc70c526#34163a8b5556fcdb0279010d4ee4e9bfdc70c526"
+source = "git+https://github.com/iqlusioninc/go-compat-rs?rev=31d0759ed0ed23757477954804e1573ead7d0eee#31d0759ed0ed23757477954804e1573ead7d0eee"
 
 [[package]]
 name = "gostr"
@@ -1715,12 +1714,6 @@ name = "unarray"
 version = "0.1.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "eaea85b334db583fe3274d12b4cd1880032beab409c0d774be044d4480ab9a94"
-
-[[package]]
-name = "unicode-general-category"
-version = "0.6.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2281c8c1d221438e373249e065ca4989c4c36952c211ff21a0ee91c44a3869e7"
 
 [[package]]
 name = "unicode-ident"

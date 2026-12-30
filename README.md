@@ -1445,8 +1445,10 @@ descending entry preserves that result without a separate set.
 
 Celestia and Gaia use the ASCII pattern from the SDK. The [Osmosis fork](https://github.com/osmosis-labs/cosmos-sdk/blob/v0.50.14-v30-osmo/types/coin.go)
 also admits Unicode letters and decimal digits after the first ASCII
-letter. Its reference Go 1.26 toolchain uses Unicode 15.0. Both policies
-count 3 to 128 bytes and compare unmodified UTF-8 bytes.
+letter. The [Go string library](https://github.com/iqlusioninc/go-compat-rs/tree/main/crates/strings)
+supplies the Unicode 15.0 letter and decimal digit predicates from Go
+1.26. Combining marks, fractions and Roman numerals remain invalid.
+Both policies count 3 to 128 bytes and compare unmodified UTF-8 bytes.
 
 ## Bank metadata
 
