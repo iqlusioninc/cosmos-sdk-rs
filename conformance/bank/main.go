@@ -31,6 +31,7 @@ type accounts struct {
 	count    int
 	trace    []string
 	scenario string
+	observe  func(string, sdk.AccAddress) bool
 }
 
 func (a *accounts) flush() {
@@ -65,6 +66,10 @@ func (a *accounts) flush() {
 	a.count = len(ev)
 }
 func (a *accounts) mark(sym string, b sdk.AccAddress) {
+	if a.observe != nil {
+		a.observe(sym, b)
+		return
+	}
 	a.flush()
 	a.trace = append(a.trace, fmt.Sprintf("%s%d", sym, b[0]))
 }
