@@ -67,6 +67,10 @@ func emit(b ballot) {
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "metadata" {
+		metadataCases()
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "keys" {
 		depositKeys()
 		return

@@ -67,3 +67,11 @@ and a submission that activates voting immediately. Collections keepers
 also run an expedited proposal. Rows give the case name, hex key and hex
 value for queue entries, the proposal sequence and the voting index.
 A dash omits the protobuf values of proposals, deposits and parameters.
+
+The `metadata` command compares 29 raw byte strings against Go's
+`ProposalMetadata` and the result of a submission with no messages.
+Each row gives the input in hex, decoded title and summary in hex separated
+by a colon (or `-` on a decoding error), and the keeper outcome. The message
+uses `title` and `summary` for the two text fields when the SDK supports
+them. The v0.46 comparison also runs the message's `ValidateBasic` before
+calling the server.

@@ -16,15 +16,16 @@ for project in "${sdk_projects[@]}" v12; do
     fi
     source_dir="$root/conformance/governance"
     cp "$source_dir/main.go" "$source_dir/tally.go" "$source_dir/$keeper" "$source_dir/${keeper%keeper.go}power.go" \
-        "$source_dir/deposit_cases.go" "$source_dir/${keeper%keeper.go}deposit.go" "$work/"
+        "$source_dir/metadata.go" "$source_dir/deposit_cases.go" "$source_dir/${keeper%keeper.go}deposit.go" "$work/"
     (
         cd "$work"
         test "$(go list -mod=readonly -m -f '{{with .Replace}}{{.Path}}@{{.Version}}{{else}}{{.Path}}@{{.Version}}{{end}}' github.com/cosmos/cosmos-sdk)" = "$version"
-        go build -p 3 -mod=readonly -o vectors main.go keeper.go tally.go power.go deposit.go deposit_cases.go
+        go build -p 3 -mod=readonly -o vectors main.go keeper.go tally.go power.go deposit.go deposit_cases.go metadata.go
         ./vectors >votes.tsv
         ./vectors tally >tallies.tsv
         ./vectors deposits >deposits.tsv
         ./vectors keys >keys.tsv
+        ./vectors metadata >metadata.tsv
     )
     test "$(wc -l <"$work/votes.tsv")" -eq 46
     cmp "$work/votes.tsv" "$root/crates/coins/tests/fixtures/governance.tsv"
@@ -39,5 +40,8 @@ for project in "${sdk_projects[@]}" v12; do
     fixture=governance.tsv
     if [[ $project == legacy ]]; then fixture=governance-legacy.tsv; fi
     cmp "$work/keys.tsv" "$root/crates/store/tests/fixtures/$fixture"
+    fixture=metadata.tsv
+    if [[ $project == legacy ]]; then fixture=metadata-legacy.tsv; fi
+    cmp "$work/metadata.tsv" "$root/crates/json/tests/fixtures/$fixture"
     echo "$project agrees"
 done
