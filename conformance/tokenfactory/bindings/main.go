@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"flag"
 	"fmt"
 )
 
@@ -17,9 +18,15 @@ type decoded struct {
 }
 
 func main() {
+	queries := flag.Bool("queries", false, "compare custom queries instead of messages")
+	flag.Parse()
+	cases, decode := corpus, decodeMessage
+	if *queries {
+		cases, decode = queryCases, decodeQuery
+	}
 	fmt.Println("case\trelease\tselection\tpayload_json\tdecode_error\tinput_json")
-	for _, test := range corpus {
-		result := decodeMessage([]byte(test.json))
+	for _, test := range cases {
+		result := decode([]byte(test.json))
 		payload := ""
 		if result.err == nil && result.body != nil {
 			encoded, err := json.Marshal(result.body)
@@ -87,4 +94,53 @@ var corpus = []corpusCase{
 	{name: "mint-unicode-in-amount", json: `{"mint_tokens":{"amount":"a\"\\\u00a0\u200b\u0301é👋\udb80\udc00"}}`},
 	{name: "wrong-mint-object", json: `{"mint_tokens":false}`},
 	{name: "repeated-invalid-before-valid", json: `{"create_denom":{"subdenom":4},"CREATE_DENOM":{"subdenom":"new"}}`},
+}
+
+// Both adapters receive these same inputs. Selection mirrors their actual
+// CustomQuerier switch order, while JSON decoding uses the pinned Go types.
+var queryCases = []corpusCase{
+	{name: "empty-object", json: `{}`},
+	{name: "top-level-array", json: `[]`},
+	{name: "top-level-string", json: `"query"`},
+	{name: "unknown-only", json: `{"unrelated":{"x":1}}`},
+	{name: "full-denom-valid", json: `{"full_denom":{"creator_addr":"osmo1creator","subdenom":"unit"}}`},
+	{name: "full-denom-empty-defaults", json: `{"full_denom":{}}`},
+	{name: "full-denom-case-fold", json: `{"FULL_DENOM":{"CREATOR_ADDR":"osmo1creator","SUBDENOM":"unit"}}`},
+	{name: "full-denom-duplicate-merge", json: `{"full_denom":{"creator_addr":"osmo1creator"},"FULL_DENOM":{"subdenom":"unit"}}`},
+	{name: "full-denom-duplicate-null-reset", json: `{"full_denom":{"subdenom":"unit"},"FULL_DENOM":null}`},
+	{name: "full-denom-bad-string-type", json: `{"full_denom":{"creator_addr":7}}`},
+	{name: "full-denom-precedence-all", json: `{"params":{},"denoms_by_creator":{"creator":"x"},"metadata":{"denom":"x"},"admin":{"denom":"x"},"denom_admin":{"subdenom":"x"},"full_denom":{"creator_addr":"osmo1creator","subdenom":"unit"}}`},
+	{name: "denom-admin-valid", json: `{"denom_admin":{"subdenom":"factory/osmo1creator/unit"}}`},
+	{name: "admin-valid", json: `{"admin":{"denom":"factory/osmo1creator/unit"}}`},
+	{name: "metadata-valid", json: `{"metadata":{"denom":"factory/osmo1creator/unit"}}`},
+	{name: "denoms-by-creator-valid", json: `{"denoms_by_creator":{"creator":"osmo1creator"}}`},
+	{name: "params-valid-empty", json: `{"params":{}}`},
+	{name: "params-null", json: `{"params":null}`},
+	{name: "metadata-duplicate-merge", json: `{"metadata":{"denom":"first"},"METADATA":{"denom":"second"}}`},
+	{name: "metadata-duplicate-null-reset", json: `{"metadata":{"denom":"first"},"METADATA":null}`},
+	{name: "admin-duplicate-merge", json: `{"admin":{"denom":"first"},"ADMIN":{}}`},
+	{name: "admin-duplicate-null-reset", json: `{"admin":{"denom":"first"},"ADMIN":null}`},
+	{name: "full-denom-plus-invalid-admin", json: `{"full_denom":{"creator_addr":"osmo1creator","subdenom":"unit"},"admin":false}`},
+	{name: "full-denom-plus-invalid-params", json: `{"full_denom":{"creator_addr":"osmo1creator","subdenom":"unit"},"params":false}`},
+	{name: "full-denom-plus-invalid-denoms-by-creator", json: `{"full_denom":{"creator_addr":"osmo1creator","subdenom":"unit"},"denoms_by_creator":{"creator":7}}`},
+	{name: "admin-bad-denom-type", json: `{"admin":{"denom":7}}`},
+	{name: "metadata-bad-denom-type", json: `{"metadata":{"denom":7}}`},
+	{name: "denoms-by-creator-bad-creator-type", json: `{"denoms_by_creator":{"creator":7}}`},
+	{name: "wrong-full-denom-object", json: `{"full_denom":false}`},
+	{name: "wrong-params-object", json: `{"params":7}`},
+	{name: "duplicate-admin-merge-and-refill", json: `{"admin":{"denom":"first"},"ADMIN":{"denom":"second"}}`},
+	{name: "duplicate-full-denom-invalid-before-valid", json: `{"full_denom":{"creator_addr":7},"FULL_DENOM":{"creator_addr":"osmo1creator"}}`},
+	{name: "denom-admin-bad-field", json: `{"denom_admin":{"subdenom":7}}`},
+	{name: "denom-admin-wrong-key", json: `{"denom_admin":{"denom":"ignored"}}`},
+	{name: "admin-wrong-key", json: `{"admin":{"subdenom":"ignored"}}`},
+	{name: "denom-admin-duplicate-clear", json: `{"denom_admin":{"subdenom":"first"},"DENOM_ADMIN":null}`},
+	{name: "denom-admin-loses-with-type-error", json: `{"full_denom":{},"denom_admin":false}`},
+	{name: "admin-and-denom-admin", json: `{"denom_admin":{"subdenom":"osmosis"},"admin":{"denom":"standalone"}}`},
+	{name: "admin-before-metadata", json: `{"metadata":{"denom":"x"},"admin":{"denom":"first"}}`},
+	{name: "metadata-before-denoms", json: `{"denoms_by_creator":{"creator":"x"},"metadata":{"denom":"first"}}`},
+	{name: "creator-before-params", json: `{"params":{},"denoms_by_creator":{"creator":"first"}}`},
+	{name: "params-extra-members", json: `{"params":{"ignored":42}}`},
+	{name: "ignored-features", json: `{"params":{},"metadata":null,"admin":null,"denoms_by_creator":null,"denom_admin":null}`},
+	{name: "null-envelope", json: `null`},
+	{name: "truncated", json: `{"full_denom":`},
 }

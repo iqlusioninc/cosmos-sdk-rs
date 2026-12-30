@@ -1,7 +1,7 @@
-//! Token factory custom messages recorded from each Go binding package.
+//! Token factory custom messages and queries recorded from each Go binding package.
 use cosmos_sdk_json::structure::Fail;
 use cosmos_sdk_version::TokenFactoryVersion;
-use cosmos_sdk_wasmd::tokenfactory::{Message, decode};
+use cosmos_sdk_wasmd::tokenfactory::{Message, Query, decode, decode_query};
 use serde_json::Value;
 use std::error::Error;
 
@@ -45,14 +45,57 @@ fn body(case: &str, selection: &str, json: &str) -> Result<Message, Box<dyn Erro
 
 #[test]
 fn either_plugin_decodes_before_selecting_a_branch() -> Result<(), Box<dyn Error>> {
+    compare(COSMOS, OSMOSIS, 46, decode, body)
+}
+
+fn expected_query(_: &str, selection: &str, json: &str) -> Result<Query, Box<dyn Error>> {
+    let value: Value = serde_json::from_str(json)?;
+    let field = |name: &str| {
+        value[name]
+            .as_str()
+            .map(str::to_owned)
+            .ok_or("expected Go string")
+    };
+    Ok(match selection {
+        "full_denom" => Query::FullDenom {
+            creator_addr: field("creator_addr")?,
+            subdenom: field("subdenom")?,
+        },
+        "denom_admin" => Query::Admin(field("subdenom")?),
+        "admin" => Query::Admin(field("denom")?),
+        "metadata" => Query::Metadata(field("denom")?),
+        "denoms_by_creator" => Query::DenomsByCreator(field("creator")?),
+        "params" if value == serde_json::json!({}) => Query::Params,
+        other => return Err(other.into()),
+    })
+}
+
+#[test]
+fn both_plugins_use_their_own_query_schema_and_dispatch_order() -> Result<(), Box<dyn Error>> {
+    compare(
+        include_str!("fixtures/tokenfactory/cosmos-queries.tsv"),
+        include_str!("fixtures/tokenfactory/osmosis-queries.tsv"),
+        44,
+        decode_query,
+        expected_query,
+    )
+}
+
+fn compare<T: std::fmt::Debug + PartialEq>(
+    cosmos: &str,
+    osmosis: &str,
+    count: usize,
+    decode_case: impl Fn(TokenFactoryVersion, &[u8]) -> Result<Option<T>, Fail>,
+    payload_case: impl Fn(&str, &str, &str) -> Result<T, Box<dyn Error>>,
+) -> Result<(), Box<dyn Error>> {
     let mut inputs = Vec::new();
     for (version, release, rows) in [
         (
             TokenFactoryVersion::CosmosV0_53_5,
             "gaia-tokenfactory-v0.53.5",
-            COSMOS,
+            cosmos,
         ),
-        (TokenFactoryVersion::OsmosisV33_0_0, "osmosis-v33", OSMOSIS),
+        (TokenFactoryVersion::OsmosisV33_0_0, "osmosis-v33", osmosis),
     ] {
         let mut cases = Vec::new();
         for row in rows.lines().skip(1) {
@@ -62,16 +105,16 @@ fn either_plugin_decodes_before_selecting_a_branch() -> Result<(), Box<dyn Error
             };
             assert_eq!(*tag, release);
             let json = serde_json::from_str::<String>(raw)?;
-            let got = decode(version, json.as_bytes()).map_err(Fail::into_text);
+            let got = decode_case(version, json.as_bytes()).map_err(Fail::into_text);
             let expected = match *selection {
                 "unrecognized" => Ok(None),
                 "decode_error" => Err((*error).to_owned()),
-                _ => Ok(Some(body(case, selection, payload)?)),
+                _ => Ok(Some(payload_case(case, selection, payload)?)),
             };
             assert_eq!(got, expected, "{release} {case}");
             cases.push((*case, json));
         }
-        assert_eq!(cases.len(), 46);
+        assert_eq!(cases.len(), count);
         inputs.push(cases);
     }
     assert_eq!(inputs[0], inputs[1]);

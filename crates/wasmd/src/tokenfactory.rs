@@ -1,4 +1,4 @@
-//! Contract messages for the standalone and Osmosis token factory plugins.
+//! Contract messages and queries for the standalone and Osmosis token factory plugins.
 //!
 //! Each plugin first unmarshals its whole Go struct. An error in a field
 //! that loses the dispatch precedence check can still reject the message.
@@ -145,8 +145,7 @@ pub fn decode(version: TokenFactoryVersion, raw: &[u8]) -> Result<Option<Message
         TokenFactoryVersion::CosmosV0_53_5 => &COSMOS,
         TokenFactoryVersion::OsmosisV33_0_0 => &OSMOSIS,
     };
-    let value = structure::read(raw, schema)?;
-    let msg = Envelope::deserialize(value).map_err(|e| Fail::Error(e.to_string().into()))?;
+    let msg: Envelope = read(raw, schema)?;
     Ok(msg
         .create_denom
         .map(Message::CreateDenom)
@@ -155,6 +154,11 @@ pub fn decode(version: TokenFactoryVersion, raw: &[u8]) -> Result<Option<Message
         .or_else(|| msg.burn_tokens.map(Message::BurnTokens))
         .or_else(|| msg.set_metadata.map(Message::SetMetadata))
         .or_else(|| msg.force_transfer.map(Message::ForceTransfer)))
+}
+
+fn read<T: serde::de::DeserializeOwned>(raw: &[u8], schema: &Type) -> Result<T> {
+    let value = structure::read(raw, schema)?;
+    T::deserialize(value).map_err(|e| Fail::Error(e.to_string().into()))
 }
 
 const UNIT: Type = Type::Struct(&Struct {
@@ -198,6 +202,9 @@ macro_rules! pointer {
         }))
     };
 }
+
+mod query;
+pub use query::{Query, decode_query};
 
 const COSMOS: Type = Type::Struct(&Struct {
     name: "types.TokenFactoryMsg",
