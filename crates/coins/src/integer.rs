@@ -1,7 +1,83 @@
-//! Addition and subtraction of SDK integer coins stored in denomination order.
+//! Construction, validation and arithmetic for SDK integer coins.
 
 use cosmos_sdk_math::{Int, MathError};
+use cosmos_sdk_version::SdkVersion;
 use std::fmt;
+
+/// Validate an integer coin list as supplied, using the effective SDK.
+/// No amount can be nil after decoding to `Int`.
+///
+/// # Errors
+/// Return the first `Coins.Validate` diagnostic.
+pub fn validate<C>(
+    sdk: SdkVersion,
+    coins: &[C],
+    parts: impl Fn(&C) -> (&str, &Int),
+) -> Result<(), String> {
+    cosmos_sdk_types::coins::validate(
+        sdk,
+        coins,
+        |coin| parts(coin).0,
+        |coin| Ok::<_, std::convert::Infallible>(parts(coin).1.is_positive()),
+    )
+    .map_err(|error| {
+        let Ok(message) = error.into_message(|| {
+            let (denom, amount) = parts(&coins[0]);
+            format!("{amount}{denom}")
+        });
+        message
+    })
+}
+
+/// A rejected `sdk.NewCoins` argument, in the order printed by Go.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InvalidCoins {
+    /// Nonzero entries after sorting by denomination.
+    pub coins: String,
+    /// The first validation error.
+    pub reason: String,
+}
+
+impl fmt::Display for InvalidCoins {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "invalid coin set {}: {}", self.coins, self.reason)
+    }
+}
+
+impl std::error::Error for InvalidCoins {}
+
+/// Apply `sdk.NewCoins` to decoded entries. Drop zero amounts before
+/// sorting and validation. Payment normalization must precede `SafeSub`.
+/// Pass a vector of references to keep the original entries in place.
+///
+/// # Errors
+/// Reject repeated or invalid denominations and negative amounts.
+pub fn new_coins<C>(
+    sdk: SdkVersion,
+    mut coins: Vec<C>,
+    parts: impl Fn(&C) -> (&str, &Int),
+) -> Result<Vec<C>, InvalidCoins> {
+    coins.retain(|c| !parts(c).1.is_zero());
+    if !coins.iter().map(|c| parts(c).0).is_sorted() {
+        coins.sort_by(|a, b| parts(a).0.cmp(parts(b).0));
+    }
+    if let Err(reason) = validate(sdk, &coins, &parts) {
+        let mut text = String::new();
+        for coin in &coins {
+            let (denom, amount) = parts(coin);
+            if !text.is_empty() {
+                text.push(',');
+            }
+            text.push_str(&amount.to_string());
+            text.push_str(denom);
+        }
+        return Err(InvalidCoins {
+            coins: text,
+            reason,
+        });
+    }
+    Ok(coins)
+}
 
 /// Failure adding or subtracting SDK coins.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -46,6 +122,54 @@ pub fn add<C>(
         Int::checked_add,
         |d, n| make(d.to_owned(), n),
     )
+}
+
+/// Failures from `SafeSub`, in Go evaluation order.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SubError {
+    /// The payment is invalid after removing zeroes and sorting.
+    Payment(InvalidCoins),
+    /// The receiver is unsorted or a difference exceeds the SDK range.
+    Difference(AddError),
+}
+
+impl fmt::Display for SubError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Payment(error) => error.fmt(f),
+            Self::Difference(error) => error.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for SubError {}
+
+/// Subtract a raw SDK payment, returning the difference and whether
+/// any denomination went negative. The receiver may repeat denominations.
+/// Only the payment goes through `NewCoins`.
+///
+/// # Errors
+/// Reject an invalid payment before checking receiver order and arithmetic.
+pub fn safe_sub<C>(
+    sdk: SdkVersion,
+    balance: &[C],
+    payment: &[C],
+    parts: impl Fn(&C) -> (&str, &Int),
+    mut make: impl FnMut(String, Int) -> C,
+) -> Result<(Vec<C>, bool), SubError> {
+    let payment =
+        new_coins(sdk, payment.iter().collect(), |c| parts(*c)).map_err(SubError::Payment)?;
+    let mut negative = false;
+    let result = subtract(
+        balance.iter().map(&parts),
+        payment.into_iter().map(&parts),
+        |denom, value| {
+            negative |= value.is_negative();
+            make(denom.to_owned(), value)
+        },
+    )
+    .map_err(SubError::Difference)?;
+    Ok((result, negative))
 }
 
 /// Compute `Coins.SafeSub` on a stored balance and an already normalized
