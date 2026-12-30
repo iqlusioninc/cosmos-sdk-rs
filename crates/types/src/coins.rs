@@ -4,6 +4,31 @@ use crate::{DenomError, DenomRules};
 use alloc::{format, string::String};
 use cosmos_sdk_version::{CelestiaSdk, SdkVersion};
 
+/// Look up a coin using the midpoint choices of `sdk.Coins.Find`.
+/// The SDK expects sorted denominations. Keep the original order and
+/// return on the first equality even when the caller has raw coins.
+///
+/// Denomination validation, when required, belongs to the caller.
+pub fn find<'a, C>(
+    mut coins: &'a [C],
+    target: &str,
+    mut denom: impl FnMut(&'a C) -> &'a str,
+) -> Option<&'a C> {
+    use core::cmp::Ordering;
+
+    // Each comparison discards at least half of the remaining entries.
+    while !coins.is_empty() {
+        let mid = coins.len() / 2;
+        let coin = &coins[mid];
+        match target.cmp(denom(coin)) {
+            Ordering::Less => coins = &coins[..mid],
+            Ordering::Equal => return Some(coin),
+            Ordering::Greater => coins = &coins[mid + 1..],
+        }
+    }
+    None
+}
+
 /// The first error observed by the SDK when validating raw coins.
 #[derive(Debug, PartialEq, Eq)]
 pub enum CoinError<'a, E> {
@@ -67,9 +92,7 @@ pub fn validate<'a, C, E>(
             // can only change the first descending entry's diagnostic.
             let reason = if reason == DenomError::Unsorted
                 && sdk == SdkVersion::Celestia(CelestiaSdk::V0_46)
-                && coins[..index]
-                    .binary_search_by(|other| denom(other).cmp(d))
-                    .is_ok()
+                && find(&coins[..index], d, &denom).is_some()
             {
                 DenomError::Duplicate
             } else {
