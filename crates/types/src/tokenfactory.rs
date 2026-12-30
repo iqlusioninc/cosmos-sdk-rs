@@ -4,6 +4,7 @@
 //! supply the SDK's denomination rules and check creator addresses with
 //! their own account codec. A creator and the current admin can differ.
 
+pub mod register;
 pub mod supply;
 
 use alloc::string::String;

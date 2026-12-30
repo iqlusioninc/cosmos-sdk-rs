@@ -13,16 +13,22 @@ for app in cosmos osmosis; do
         export GOTOOLCHAIN=go1.26.11
         version=$(cd "$dir" && go list -mod=readonly -m -f '{{with .Replace}}{{.Path}}@{{.Version}}{{else}}{{.Path}}@{{.Version}}{{end}}' github.com/cosmos/tokenfactory)
         test "$version" = github.com/cosmos/tokenfactory@v0.53.5
-        cp "$src/main.go" "$work/main.go"
+        cp "$src/main.go" "$src/create.go" "$work/"
     else
         dir=$2
         export GOTOOLCHAIN=go1.26.10
         test "$(git -C "$dir" describe --exact-match --tags HEAD)" = v33.0.0
         test "$(cd "$dir" && go list -mod=readonly -m -f '{{.Path}}')" = github.com/osmosis-labs/osmosis/v33
-        sed 's|github.com/cosmos/tokenfactory/|github.com/osmosis-labs/osmosis/v33/|g' "$src/main.go" >"$work/main.go"
+        for source in main.go create.go; do
+            sed 's|github.com/cosmos/tokenfactory/|github.com/osmosis-labs/osmosis/v33/|g' "$src/$source" >"$work/$source"
+        done
     fi
     cp "$src/$app.go" "$work/release.go"
-    (cd "$dir" && go run -mod=readonly -p 3 "$work/main.go" "$work/release.go") >"$work/$app.tsv"
+    (cd "$dir" && go build -mod=readonly -p 3 -o "$work/$app" "$work/main.go" "$work/create.go" "$work/release.go")
+    "$work/$app" >"$work/$app.tsv"
+    "$work/$app" create >"$work/$app-create.tsv"
     test "$(wc -l <"$work/$app.tsv")" -eq 24
     diff -u "$root/crates/types/tests/tokenfactory/$app.tsv" "$work/$app.tsv"
+    test "$(wc -l <"$work/$app-create.tsv")" -eq 13
+    diff -u "$root/crates/types/tests/tokenfactory/$app-create.tsv" "$work/$app-create.tsv"
 done

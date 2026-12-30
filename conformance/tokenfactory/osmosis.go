@@ -6,6 +6,9 @@ import (
 	"errors"
 
 	store "cosmossdk.io/store/types"
+	"github.com/cosmos/cosmos-sdk/codec"
+	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	params "github.com/cosmos/cosmos-sdk/x/params/types"
 	"github.com/osmosis-labs/osmosis/v33/x/tokenfactory/keeper"
 	"github.com/osmosis-labs/osmosis/v33/x/tokenfactory/types"
@@ -24,4 +27,12 @@ func classify(err error, scenario string) string {
 	default:
 		panic(err)
 	}
+}
+
+func registrationKeeper(ctx sdk.Context, key *store.KVStoreKey, transient *store.TransientStoreKey, r *registry, p types.Params) keeper.Keeper {
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	space := params.NewSubspace(cdc, codec.NewLegacyAmino(), key, transient, "tokenfactory")
+	k := keeper.NewKeeper(key, space, nil, r, r, r)
+	k.SetParams(ctx, p)
+	return k
 }
