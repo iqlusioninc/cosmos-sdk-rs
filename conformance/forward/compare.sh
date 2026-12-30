@@ -89,6 +89,22 @@ for project in "${projects[@]}"; do
         fi
         go run -p 3 -mod=readonly retry.go >retry.tsv
         cmp retry.tsv "$root/crates/ibc/tests/retry-${profile%-amd64}.tsv"
+        # Record the exact in-flight value committed by the keeper after Transfer.
+        src="$root/conformance/forward/transfer/main.go"
+        transfers=v8
+        if [[ $major == v10 ]]; then
+            transfers=v10
+            sed -e 's@/v8/@/v10/@g' \
+                -e '/"github.com\/cosmos\/cosmos-sdk\/testutil"/a\ "github.com/cosmos/cosmos-sdk/runtime"' \
+                -e 's/NewKeeper(cdc, key,/NewKeeper(cdc, runtime.NewKVStoreService(key),/' \
+                "$src" >transfer.go
+        else
+            if [[ $profile == celestia ]]; then transfers=fork; fi
+            cp "$src" transfer.go
+        fi
+        go run -p 3 -mod=readonly transfer.go >transfer.tsv
+        test "$(wc -l <transfer.tsv)" -eq 7
+        cmp transfer.tsv "$root/crates/ibc/tests/forward-transfer-$transfers.tsv"
         # v10 also removes channel capabilities from the acknowledgement API.
         if [[ $major == v10 ]]; then
             sed -e 's@/v8/@/v10/@g' \

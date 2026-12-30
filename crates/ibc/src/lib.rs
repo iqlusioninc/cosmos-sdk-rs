@@ -19,6 +19,7 @@ pub mod replay;
 pub mod revision;
 pub mod tendermint;
 pub mod transfer;
+mod wire;
 
 pub use cosmos_sdk_version::IbcVersion;
 pub use height::{Height, HeightError};

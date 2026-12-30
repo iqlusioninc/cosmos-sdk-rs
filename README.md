@@ -1326,6 +1326,13 @@ the refund key and handles the timeout and retry defaults. Its `marshal_next`
 helper preserves the order of object keys, compacts embedded documents and
 matches the Go middleware's treatment of primitive values. The caller keeps
 its own account prefix and stores the source packet until acknowledgement.
+After crediting the intermediate account, call `Middleware::forward_transfer`
+with the local coin and resolved timeout. This borrows the selected route
+and the next memo. The v10 keeper rejects nonrefundable transfers before
+inspecting that memo. Use `ForwardMetadata::send_then_record` to save the
+in-flight record under the assigned sequence only after a successful send.
+`InFlight::encode_to_vec` writes the original packet into the store value
+directly, preserving the original sender and both ends of the route.
 On timeout, use `remaining_after_retry` to check the stored counter before
 refund. Persist the returned counter only if sending succeeds. Pass the
 timed-out packet's memo to `MemoRules::retry_next`. A decode error stops the

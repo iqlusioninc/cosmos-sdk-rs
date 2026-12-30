@@ -3,7 +3,7 @@
 //! Receipt, refund and return-to-source have different keeper paths.
 //! Only a receipt that mints a voucher performs this registration.
 
-use crate::IbcGo;
+use crate::{IbcGo, wire::field};
 use alloc::{string::String, vec::Vec};
 pub use cosmos_sdk_types::unicode::go_uppercase as symbol;
 use prost::encoding::{WireType, encode_key, encode_varint};
@@ -124,16 +124,6 @@ impl<'a> Voucher<'a> {
             keeper.set(bank, metadata_bytes(self.path, self.base, &self.denom))?;
         }
         Ok(())
-    }
-}
-
-// The transfer keeper encodes Go strings as raw length-delimited bytes.
-// Keep ill-formed input byte-for-byte in all fields except the symbol.
-fn field(number: u32, value: &[u8], out: &mut Vec<u8>) {
-    if !value.is_empty() {
-        encode_key(number, WireType::LengthDelimited, out);
-        encode_varint(value.len() as u64, out);
-        out.extend_from_slice(value);
     }
 }
 
