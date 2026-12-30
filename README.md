@@ -1389,10 +1389,16 @@ count 3 to 128 bytes and compare unmodified UTF-8 bytes.
 message order. It checks the base, display and unit denominations with
 the selected SDK rules. It returns the first Go validation error, including
 the ordering of exponent, duplicate and alias checks. This covers ordinary
-bank metadata. Celestia's v12 genesis import has additional IBC rules.
+bank metadata. `validate_genesis` adds the Celestia v12 exception for the
+exact metadata emitted by ibc-go for a received voucher. The exception is
+selected by `SdkVersion`, checks the trace, SHA-256 base, description, name,
+symbol, unit and URI fields, and applies only during genesis validation.
 
 Compare all 11 Go releases with
 `bash conformance/bank/metadata.sh /path/to/celestia-rs/conformance /path/to/osmosis-v33.0.0 /path/to/gaia-v29.2.1 /path/to/celestia-app-v12`.
+
+Compare the genesis-only IBC metadata exception with all pinned Go releases
+using `bash conformance/bank/genesis.sh` with the same four paths.
 
 ## Token factory
 
