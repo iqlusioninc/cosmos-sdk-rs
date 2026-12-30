@@ -11,8 +11,11 @@ for project in celestia osmosis gaia v12; do
     if [[ "$project" == gaia ]]; then version=v10; fi
     (
         cd "$work"
-        go run -p 3 -mod=readonly "$src/main.go" "$src/$version.go" >credits.tsv
+        go run -p 3 -mod=readonly "$src/main.go" "$src/$version.go" \
+            "$src/debits.go" "$src/debits-$version.go" >credits.tsv
     )
     test "$(wc -l <"$work/credits.tsv")" -eq 19
     diff -u "$root/crates/ibc/tests/credits-$version.tsv" "$work/credits.tsv"
+    test "$(wc -l <"$work/debits.tsv")" -eq 16
+    diff -u "$root/crates/ibc/tests/debits-$version.tsv" "$work/debits.tsv"
 done

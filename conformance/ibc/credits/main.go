@@ -148,6 +148,7 @@ type row struct {
 }
 
 func main() {
+	recordDebits()
 	cases := []caseSpec{
 		{name: "recv-blocked-mint", denom: "uatom", blocked: "receiver"},
 		{name: "recv-module-release", denom: "transfer/channel-2/uatom", recipient: "module", blocked: "module", escrowSeed: 11},

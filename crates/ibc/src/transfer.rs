@@ -8,6 +8,7 @@ mod packet;
 #[cfg(feature = "sdk-math")]
 pub use packet::TransferError;
 pub mod credit;
+pub mod debit;
 mod receive;
 mod send;
 mod validation;

@@ -234,7 +234,7 @@ bytes, bank calls and the new metadata bytes. Byte columns use hex and
 trace prefixes and protobuf messages. The script also regenerates the
 simple uppercase table from Go's Unicode 15.0.0 mappings.
 
-## Bank credits on receive and refund
+## Transfer bank calls on send, receive and refund
 
 ```sh
 bash conformance/ibc/credits/compare.sh /path/to/celestia-rs/conformance \
@@ -249,3 +249,12 @@ in its own send methods, so the table isolates the transfer keeper's
 decisions. Each row records the ordered bank calls, outcome, channel
 escrow balance and aggregate escrow in the transfer store. The refund
 case with a failed send requires the Go keeper's specific panic.
+
+The same command compares 16 outgoing transfers per application. It calls
+the v8 message server with a channel and capability stub, or the v10
+transfer keeper directly. Each row records the packet path, failure,
+outcome, bank call order, sender balance, module balance, channel balance
+and aggregate escrow before the caller discards its cache. The sender
+starts with 13, the transfer amount is 7 and the existing aggregate is 11.
+The simultaneous bank and sender denial checks the first failure. A failed
+burn must panic after the payment to the transfer module.
