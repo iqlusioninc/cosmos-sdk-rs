@@ -27,6 +27,9 @@ for app in cosmos osmosis; do
     (cd "$dir" && go run -mod=readonly -p 3 "$src/bindings/main.go" "$src/bindings/$app.go") >"$work/$app-bindings.tsv"
     test "$(wc -l <"$work/$app-bindings.tsv")" -eq 47
     diff -u "$root/crates/wasmd/tests/fixtures/tokenfactory/$app.tsv" "$work/$app-bindings.tsv"
+    (cd "$dir" && go run -mod=readonly -p 3 "$src/bindings/main.go" "$src/bindings/$app.go" -queries) >"$work/$app-queries.tsv"
+    test "$(wc -l <"$work/$app-queries.tsv")" -eq 45
+    diff -u "$root/crates/wasmd/tests/fixtures/tokenfactory/$app-queries.tsv" "$work/$app-queries.tsv"
     cp "$src/$app.go" "$work/release.go"
     (cd "$dir" && go build -mod=readonly -p 3 -o "$work/$app" "$work/main.go" "$work/create.go" "$work/authority.go" "$work/force.go" "$work/release.go")
     "$work/$app" >"$work/$app.tsv"

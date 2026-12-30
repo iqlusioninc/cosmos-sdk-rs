@@ -1453,6 +1453,12 @@ and forced transfers. Hosts still check the sender and enabled operations,
 run the keeper and build the contract reply. The Go comparison covers
 both message schemas, duplicate fields and error text.
 
+`tokenfactory::decode_query` preserves the original creator spelling for
+`full_denom`. It maps the standalone plugin's `admin.denom` and Osmosis's
+`denom_admin.subdenom` to `Query::Admin`. Only the standalone module
+recognizes `metadata`, `denoms_by_creator` and `params`. Hosts meter the
+store reads and construct their own replies and system errors.
+
 The Hub and Osmosis share the `factory/{creator}/{subdenom}` format.
 `cosmos-sdk-types` applies byte limits at creation and the selected SDK's
 denomination rules to the complete string. Existing denominations split

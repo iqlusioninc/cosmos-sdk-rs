@@ -27,3 +27,18 @@ func decodeMessage(input []byte) decoded {
 		return decoded{selection: "unrecognized"}
 	}
 }
+
+func decodeQuery(input []byte) decoded {
+	var query bindings.OsmosisQuery
+	if err := json.Unmarshal(input, &query); err != nil {
+		return decoded{selection: "decode_error", err: err}
+	}
+	switch {
+	case query.FullDenom != nil:
+		return decoded{selection: "full_denom", body: query.FullDenom}
+	case query.DenomAdmin != nil:
+		return decoded{selection: "denom_admin", body: query.DenomAdmin}
+	default:
+		return decoded{selection: "unrecognized"}
+	}
+}

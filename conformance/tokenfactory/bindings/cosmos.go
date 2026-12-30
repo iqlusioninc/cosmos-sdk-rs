@@ -31,3 +31,24 @@ func decodeMessage(input []byte) decoded {
 		return decoded{selection: "unrecognized"}
 	}
 }
+
+func decodeQuery(input []byte) decoded {
+	var query types.TokenFactoryQuery
+	if err := json.Unmarshal(input, &query); err != nil {
+		return decoded{selection: "decode_error", err: err}
+	}
+	switch {
+	case query.FullDenom != nil:
+		return decoded{selection: "full_denom", body: query.FullDenom}
+	case query.Admin != nil:
+		return decoded{selection: "admin", body: query.Admin}
+	case query.Metadata != nil:
+		return decoded{selection: "metadata", body: query.Metadata}
+	case query.DenomsByCreator != nil:
+		return decoded{selection: "denoms_by_creator", body: query.DenomsByCreator}
+	case query.Params != nil:
+		return decoded{selection: "params", body: query.Params}
+	default:
+		return decoded{selection: "unrecognized"}
+	}
+}
