@@ -1,0 +1,32 @@
+Coin	COIN	uatom	atom	uatom,0 atom,6	ok
+Coin	COIN	uatom	uatom	uatom,0	ok
+Coin	COIN	uatom	uatom	uatom,0,alias atom,6,alias	ok
+Coin	COIN	uatom	uatom	uatom,0,Alias,alias,uatom	ok
+Coin	COIN	aBC	aBC	aBC,0 abc,4294967295	ok
+Coin	COIN	foo	foo	foo,0 bar,1,? baz,2	ok
+Coin	COIN	u東	u東	u東,0	ok
+Coin	COIN	uatom	u٩	uatom,0 u٩,3	ok
+Coin	COIN	uatom	uatom	uatom,0 u東,1	ok
+Coin	COIN	factory/alice/vault/share	share	factory/alice/vault/share,0 share,6	ok
+		x	y		name field cannot be blank
+  	COIN	uatom	atom	uatom,0 atom,6	name field cannot be blank
+Coin	　	x	coin		symbol field cannot be blank
+Coin		x	coin		symbol field cannot be blank
+Coin	COIN	ab	x		invalid metadata base denom: invalid denom: ab
+Coin	COIN	uatom	a		invalid metadata display denom: invalid denom: a
+Coin	COIN	uatom	atom		metadata must contain a denomination unit with display denom 'atom'
+Coin	COIN	uatom	atom	uatom,0	metadata must contain a denomination unit with display denom 'atom'
+Coin	COIN	uatom	atom	atom,5 uatom,0	metadata's first denomination unit must be the one with base denom 'uatom'
+Coin	COIN	uatom	atom	uatom,1 atom,6	the exponent for base denomination unit uatom must be 0
+Coin	COIN	uatom	atom	uatom,0 uatom,0	denom units should be sorted asc by exponent
+Coin	COIN	uatom	atom	uatom,0 atom,6 foo,5	denom units should be sorted asc by exponent
+Coin	COIN	uatom	atom	uatom,0 atom,6 atom,9	duplicate denomination unit atom
+Coin	COIN	uatom	atom	uatom,0 z,1 atom,6	invalid denom unit: invalid denom: z
+Coin	COIN	uatom	atom	uatom,0,one,one atom,6	duplicate denomination unit alias one
+Coin	COIN	uatom	atom	uatom,0, atom,6	alias for denom unit uatom cannot be blank
+Coin	COIN	uatom	atom	uatom,0,one,  atom,6	alias for denom unit uatom cannot be blank
+Coin	COIN	uatom	atom	uatom,0 atom,6,test,test,	duplicate denomination unit alias test
+Coin	COIN	uatom	atom	uatom,0 atom,6,one,,one	alias for denom unit atom cannot be blank
+Coin	COIN	uatom	atom	uatom,0 #bad,0,one,one	denom units should be sorted asc by exponent
+Coin	COIN	uatom	atom	uatom,0 bad!,5,one,one	invalid denom unit: invalid denom: bad!
+Coin	COIN	uatom	atom	uatom,0 atom,6 atom,9,	duplicate denomination unit atom
