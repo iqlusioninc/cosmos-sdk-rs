@@ -25,13 +25,14 @@ module_name_repetitions = "allow"
 allow_attributes_without_reason = "deny"
 
 [workspace.dependencies]
-go-compat-big = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "72ce21a04e5753a4b1ab186992e528eed15e280e" }
-go-compat-binary = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "72ce21a04e5753a4b1ab186992e528eed15e280e" }
-go-compat-gc = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "72ce21a04e5753a4b1ab186992e528eed15e280e" }
-go-compat-hex = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "72ce21a04e5753a4b1ab186992e528eed15e280e" }
-go-compat-json = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "72ce21a04e5753a4b1ab186992e528eed15e280e" }
-go-compat-strings = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "72ce21a04e5753a4b1ab186992e528eed15e280e" }
-go-compat-time = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "72ce21a04e5753a4b1ab186992e528eed15e280e" }
+go-compat-big = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "544ccb09d3184be68dd9910ae3e4a85eeb31ec56" }
+go-compat-binary = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "544ccb09d3184be68dd9910ae3e4a85eeb31ec56" }
+go-compat-gc = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "544ccb09d3184be68dd9910ae3e4a85eeb31ec56" }
+go-compat-hex = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "544ccb09d3184be68dd9910ae3e4a85eeb31ec56" }
+go-compat-json = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "544ccb09d3184be68dd9910ae3e4a85eeb31ec56" }
+go-compat-strconv = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "544ccb09d3184be68dd9910ae3e4a85eeb31ec56" }
+go-compat-strings = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "544ccb09d3184be68dd9910ae3e4a85eeb31ec56" }
+go-compat-time = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "544ccb09d3184be68dd9910ae3e4a85eeb31ec56" }
 cosmos-sdk-types = { path = "crates/types" }
 cosmos-sdk-json = { path = "crates/json" }
 cosmos-sdk-math = { path = "crates/math" }

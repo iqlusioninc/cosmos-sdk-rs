@@ -232,7 +232,7 @@ impl<'a> Record<'a> {
         }
         let mut denom_parts = unit.denom.splitn(3, '/');
         let _ = denom_parts.next();
-        if denom_parts.next().is_some_and(valid_ibc_channel_id) {
+        if denom_parts.next().is_some_and(is_valid_ibc_channel_id) {
             return false;
         }
 
@@ -251,7 +251,7 @@ fn valid_ibc_trace_path(path: &str) -> bool {
         let Some(channel) = segments.next() else {
             return false;
         };
-        if !valid_ibc_port_id(port) || !valid_ibc_channel_id(channel) {
+        if !valid_ibc_port_id(port) || !is_valid_ibc_channel_id(channel) {
             return false;
         }
         pairs += 1;
@@ -267,11 +267,13 @@ fn valid_ibc_port_id(id: &str) -> bool {
         })
 }
 
-fn valid_ibc_channel_id(id: &str) -> bool {
+/// An ICS-20 channel in an IBC voucher path. Both the genesis metadata
+/// exception and the transfer keeper check the original spelling. The
+/// twenty-digit limit includes any leading zeroes.
+#[must_use]
+pub fn is_valid_ibc_channel_id(id: &str) -> bool {
     let Some(number) = id.strip_prefix("channel-") else {
         return false;
     };
-    (1..=20).contains(&number.len())
-        && number.bytes().all(|byte| byte.is_ascii_digit())
-        && number.parse::<u64>().is_ok()
+    number.len() <= 20 && go_compat_strconv::parse_uint(number.as_bytes(), 10, 64).is_ok()
 }

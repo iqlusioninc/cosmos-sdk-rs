@@ -13,6 +13,7 @@ mod receive;
 mod send;
 mod validation;
 pub mod voucher;
+pub use cosmos_sdk_types::metadata::is_valid_ibc_channel_id as is_valid_channel_id;
 pub use data::PacketData;
 pub use decode::{DecodedPacketData, PacketJsonError, decode_module_json};
 pub use hash::{TraceHashError, VoucherError, parse_hex_hash, voucher_hash};
@@ -170,19 +171,6 @@ impl<'a> Trace<'a> {
         let mut parts = self.path.split('/');
         core::iter::from_fn(move || Some((parts.next()?, parts.next()?)))
     }
-}
-
-fn sequence(text: &str) -> bool {
-    (1..=20).contains(&text.len())
-        && text.as_bytes().iter().all(u8::is_ascii_digit)
-        && text.parse::<u64>().is_ok()
-}
-
-/// Whether the channel ID has the canonical prefix and an unsigned sequence.
-/// Leading zeroes are accepted within the 20 digit limit.
-#[must_use]
-pub fn is_valid_channel_id(id: &str) -> bool {
-    id.strip_prefix("channel-").is_some_and(sequence)
 }
 
 /// Recognize the client identifiers used in ibc-go v10 transfer paths,

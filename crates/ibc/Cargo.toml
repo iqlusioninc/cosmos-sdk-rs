@@ -16,6 +16,7 @@ workspace = true
 sdk-math = ["dep:cosmos-sdk-math"]
 
 [dependencies]
+go-compat-strconv.workspace = true
 go-compat-gc.workspace = true
 go-compat-hex.workspace = true
 prost = { version = "0.13", default-features = false }

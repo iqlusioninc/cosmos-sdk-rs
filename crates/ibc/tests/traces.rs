@@ -61,3 +61,22 @@ fn long_paths_borrow_the_original_components() {
         assert_eq!(trace.hops().count(), 10_000);
     }
 }
+
+#[test]
+fn channel_suffixes_preserve_the_ibc_digit_limit() {
+    use cosmos_sdk_ibc::transfer::is_valid_channel_id;
+    for spelling in ["0", "00000000000000000001", "18446744073709551615"] {
+        assert!(is_valid_channel_id(&format!("channel-{spelling}")));
+    }
+    for spelling in [
+        "",
+        "+1",
+        "0xff",
+        "1_0",
+        "１",
+        "000000000000000000001",
+        "18446744073709551616",
+    ] {
+        assert!(!is_valid_channel_id(&format!("channel-{spelling}")));
+    }
+}
