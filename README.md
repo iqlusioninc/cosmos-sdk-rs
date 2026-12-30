@@ -204,8 +204,8 @@ signature verification stay in the application.
 
 ## Go JSON decoding and encoding
 
-The generic JSON implementation, Go string diagnostics and amd64 compiler
-conversions live in [go-compat-rs](https://github.com/iqlusioninc/go-compat-rs).
+The generic JSON implementation, string diagnostics, integer scanner, duration
+codec and amd64 compiler conversions live in [go-compat-rs](https://github.com/iqlusioninc/go-compat-rs).
 The SDK pins one revision and keeps the existing JSON API. IBC uses the
 signed conversion for numeric forwarding timeouts and the unsigned one for
 connection delay heights. The middleware version still determines whether
@@ -1732,8 +1732,10 @@ The [Go fixture generator](https://github.com/celestiaorg/celestia-rs/tree/72a72
 uses `cosmossdk.io/math` v1.5.3. The conformance test reads a gzip copy of
 its vectors. Property tests check rounding against exact integer arithmetic.
 
-`cosmos-sdk-math` scans signed Go integer literals and plain decimal digit
-strings. It separates invalid syntax from excess digits, including when
+`cosmos-sdk-math` uses `go-compat-big` to scan signed Go integer literals
+and plain decimal digit strings. The SDK limits conversions to 320
+significant digits, enough for the binary form of a `LegacyDec`. The
+scanner separates invalid syntax from excess digits, including when
 a valid prefix is followed by an invalid separator. The consuming type
 applies its own bound and maps errors to the chain's wire text.
 

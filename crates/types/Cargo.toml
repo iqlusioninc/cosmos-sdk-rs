@@ -14,6 +14,7 @@ workspace = true
 [dependencies]
 bech32 = { version = "0.9", default-features = false }
 cosmos-sdk-version.workspace = true
+go-compat-time.workspace = true
 sha2 = { version = "0.10", default-features = false }
 # Match the Unicode tables of the Go 1.26 toolchain used by Osmosis v33.
 unicode-general-category = "=0.6.0"
