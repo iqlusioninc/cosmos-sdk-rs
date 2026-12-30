@@ -2,6 +2,9 @@
 //! SDK's `ValidateBasic`. The application handles address decoding,
 //! metadata limits, proposal status, events and hooks.
 
+mod deposit;
+pub use deposit::{DepositRule, deposit_denoms_allowed, deposit_shortfall, is_all_gte};
+
 mod tally;
 pub use tally::{CountError, Decision, Tally, TallyParams, ValidatorPower, defer_vote_removal};
 

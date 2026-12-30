@@ -42,3 +42,19 @@ burns deposits only on a veto. Gaia reads `BP` (`B` with no stake) and
 defers deletions. The remaining profiles read `PB`. The Rust tests
 select the corresponding `tally-legacy.tsv`, `tally-gaia.tsv` or
 `tally.tsv` fixture for each SDK profile.
+
+## Deposits
+
+The Go message server submits a proposal and optionally adds another
+deposit from the same account. A bank stub accepts transfers to the
+governance module. The keeper uses its real proposal, deposit and queue
+stores. The driver checks the depositor balance against the proposal
+total and, on collections releases, the voting index against the status.
+
+Each row lists the ordinary and expedited minima, first and subsequent
+payments, initial and per-deposit ratios, expedited flag and outcome.
+A dash means no coins in the first payment or no second payment.
+Success gives the proposal status (1 for deposits or 2 for voting) and
+total. A rejection names the payment and its ABCI codespace and code.
+The 31 legacy rows cover ordinary proposals. Later SDKs also run the
+same cases with expedited voting, for 62 rows per release.

@@ -847,6 +847,14 @@ are truncated. Reaching quorum is sufficient, while a veto or a majority
 must exceed its threshold. The comparison also runs 24 tallies per
 profile through Go to check outcomes, deposit handling and keeper calls.
 
+`DepositRule::Initial` checks all rounded minima on submission.
+`DepositRule::Each` checks for one payment that reaches its truncated
+minimum, including on the initial deposit. Both use the expedited minimum
+when appropriate. The ordinary minimum defines the accepted denominations.
+The legacy keeper skips those filters. All keepers use `is_all_gte` on the
+accumulated deposit to decide when voting can start. The comparison covers
+31 legacy cases and 62 per later SDK, including repeat payments.
+
 `feegrant::all_message_types_allowed` meters the configured entries and then
 the requested messages through the first denial. A borrowed set keeps
 membership checks independent of list length. `feegrant::period_denoms_covered`

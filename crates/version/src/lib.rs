@@ -160,6 +160,16 @@ impl SdkVersion {
         }
     }
 
+    /// Whether governance limits denominations and enforces both deposit
+    /// ratios. The v0.46 keeper uses only the total to activate voting.
+    #[must_use]
+    pub const fn restricts_proposal_deposits(self) -> bool {
+        match self {
+            Self::Celestia(CelestiaSdk::V0_46) => false,
+            Self::Celestia(_) | Self::OsmosisV0_50_14V30 | Self::UpstreamV0_53_9 => true,
+        }
+    }
+
     /// Whether the registered direct-auxiliary handler signs the tip.
     /// The original x/auth handler includes it. The x/tx handler drops it.
     #[must_use]
