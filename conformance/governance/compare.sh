@@ -15,13 +15,15 @@ for project in "${sdk_projects[@]}" v12; do
         sdk_module "$project" "$work" "$@"
     fi
     source_dir="$root/conformance/governance"
-    cp "$source_dir/main.go" "$source_dir/tally.go" "$source_dir/$keeper" "$source_dir/${keeper%keeper.go}power.go" "$work/"
+    cp "$source_dir/main.go" "$source_dir/tally.go" "$source_dir/$keeper" "$source_dir/${keeper%keeper.go}power.go" \
+        "$source_dir/deposit_cases.go" "$source_dir/${keeper%keeper.go}deposit.go" "$work/"
     (
         cd "$work"
         test "$(go list -mod=readonly -m -f '{{with .Replace}}{{.Path}}@{{.Version}}{{else}}{{.Path}}@{{.Version}}{{end}}' github.com/cosmos/cosmos-sdk)" = "$version"
-        go build -p 3 -mod=readonly -o vectors main.go keeper.go tally.go power.go
+        go build -p 3 -mod=readonly -o vectors main.go keeper.go tally.go power.go deposit.go deposit_cases.go
         ./vectors >votes.tsv
         ./vectors tally >tallies.tsv
+        ./vectors deposits >deposits.tsv
     )
     test "$(wc -l <"$work/votes.tsv")" -eq 46
     cmp "$work/votes.tsv" "$root/crates/coins/tests/fixtures/governance.tsv"
@@ -30,5 +32,8 @@ for project in "${sdk_projects[@]}" v12; do
         *) fixture=tally.tsv ;;
     esac
     cmp "$work/tallies.tsv" "$root/crates/coins/tests/fixtures/$fixture"
+    fixture=deposits.tsv
+    if [[ $project == legacy ]]; then fixture=deposits-legacy.tsv; fi
+    cmp "$work/deposits.tsv" "$root/crates/coins/tests/fixtures/$fixture"
     echo "$project agrees"
 done
