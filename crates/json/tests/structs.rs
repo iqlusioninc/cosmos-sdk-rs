@@ -22,7 +22,7 @@ const MESSAGE: Type = Type::Struct(&Struct {
 #[test]
 fn compare_go_struct_reads_and_error_context() -> Result<(), String> {
     let cases = include_str!("fixtures/structs.tsv");
-    assert_eq!(cases.lines().count(), 36);
+    assert_eq!(cases.lines().count(), 47);
     for line in cases.lines() {
         let mut parts = line.splitn(3, '\t');
         let input = parts.next().ok_or("missing input")?;
@@ -67,4 +67,46 @@ fn deeply_nested_unknown_values_do_not_drive_the_schema_walk() -> Result<(), Fai
     );
     assert_eq!(read(json.as_bytes(), &MESSAGE)?["limit"], 42);
     Ok(())
+}
+
+// Go immediately returns a malformed inner literal error. A later custom
+// unmarshaler must not run. A valid string with the wrong type is saved.
+#[test]
+fn quoted_literal_failure_controls_later_custom_methods() {
+    fn fail(_: &mut serde_json::Value) -> Result<(), Fail> {
+        Err(Fail::Panic("reached the next method"))
+    }
+    const REQUEST: Type = Type::Struct(&Struct {
+        name: "test.Request",
+        fields: &[
+            ("sequence", Type::QuotedUint64),
+            (
+                "after",
+                Type::Checked(
+                    &Struct {
+                        name: "test.After",
+                        fields: &[],
+                    },
+                    fail,
+                ),
+            ),
+        ],
+    });
+    let malformed = br#"{"sequence":"\"","after":{}}"#;
+    let error = read(malformed, &REQUEST).err().map(Fail::into_text);
+    assert!(
+        error
+            .as_deref()
+            .is_some_and(|s| s.starts_with("json: invalid use of ,string"))
+    );
+    let valid = br#"{"sequence":"\"ok\"","after":{}}"#;
+    assert_eq!(
+        read(valid, &REQUEST),
+        Err(Fail::Panic("reached the next method"))
+    );
+}
+
+#[test]
+fn apostrophe_escape_is_only_accepted_in_the_inner_literal() {
+    assert!(cosmos_sdk_json::decode::parse(br#""\'""#).is_err());
 }

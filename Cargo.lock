@@ -309,6 +309,7 @@ dependencies = [
  "cosmos-sdk-version",
  "hex",
  "serde_json",
+ "unicode-general-category",
  "zmij",
 ]
 

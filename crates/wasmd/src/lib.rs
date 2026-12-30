@@ -13,6 +13,8 @@ pub mod events;
 pub mod runtime;
 pub mod staking;
 pub mod submessage;
+#[cfg(feature = "tokenfactory")]
+pub mod tokenfactory;
 pub use cache::ModuleCache;
 
 use alloc::format;
