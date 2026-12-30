@@ -831,6 +831,15 @@ swap removal and per-entry charge when a grant expires or is spent.
 The [authorization comparison](conformance/authz) covers 108 decisions,
 remaining balances and gas totals on each of the three SDKs.
 
+`cosmos_sdk_coins::governance` validates single and weighted governance votes.
+It checks weight and choice together before checking for duplicates, then
+compares the total with one. The keeper keeps each accepted weight's original
+spelling. `cosmos_sdk_store::governance` supplies the vote key and the voting
+period index used by collections. Applications check voter eligibility and
+set the metadata limit. The [Go comparison](conformance/governance)
+covers all eleven SDK profiles and compares 46 ballots, including stored
+keys and values for the 14 accepted votes.
+
 `feegrant::all_message_types_allowed` meters the configured entries and then
 the requested messages through the first denial. A borrowed set keeps
 membership checks independent of list length. `feegrant::period_denoms_covered`
