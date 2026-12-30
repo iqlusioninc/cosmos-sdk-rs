@@ -6,11 +6,13 @@ use cosmos_sdk_json::decode::{Kind, Value, check_valid};
 mod metadata;
 mod receive;
 mod refund;
+mod transfer;
 
 pub use cosmos_sdk_version::PacketForwardVersion;
 pub use metadata::ForwardMetadata;
 pub use receive::{Middleware, Receive, ValidationError};
 pub use refund::{Refund, RefundAction};
+pub use transfer::{ForwardTransfer, InFlight};
 
 const MAX_DURATION_FLOAT: f64 = 9_223_372_036_854_775_808.0;
 
@@ -40,7 +42,7 @@ pub fn forward_field(root: &Value) -> Option<&Value> {
 
 /// The next-hop memo, or a marshal error to surface only when the
 /// transfer is sent. An absent memo is distinct from a present empty one.
-pub type NextMemo = Option<Result<Vec<u8>, String>>;
+pub type NextMemo<M = Vec<u8>> = Option<Result<M, String>>;
 
 /// Check the stored counter before refunding the timed-out transfer.
 /// Write the returned value into the replacement record only after the

@@ -96,3 +96,12 @@ starts at 10. The v8 hosts compare a literal channel prefix. The v10 host
 uses the first parsed hop and also recognizes client identifiers. Some
 rows call the keeper directly with identifiers outside channel validation
 to distinguish these rules.
+
+The transfer recorder calls the selected keeper with a recording transfer
+service. Each `forward-transfer-*.tsv` row contains the case, returned
+error or success, number of calls, outgoing transfer fields (memo in hex),
+and the exact refund key and stored protobuf bytes in hex. A dash indicates
+no transfer or no stored value. The seven cases cover defaults, overrides,
+nonrefundable forwarding, send failure, retries and exhausted retries.
+The last case stops at the keeper's retry decision, before the middleware
+removes the old record and sends its acknowledgement.
