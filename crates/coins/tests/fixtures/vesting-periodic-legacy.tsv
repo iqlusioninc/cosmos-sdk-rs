@@ -1,0 +1,38 @@
+10	2/3,4/5		ES	16/8
+10			ES	10/0
+9223372036854775807	1/1		ES	-9223372036854775808/1
+10	3/2,-1/0			0utest
+10	2/3,4/5	B	ES	16/8
+10		B	ES	10/0
+9223372036854775807	1/1	B	ES	-9223372036854775808/1
+10	3/2,-1/0	B		0utest
+10	2/3,4/5	X		account recipient already exists
+10		X		account recipient already exists
+9223372036854775807	1/1	X		account recipient already exists
+10	3/2,-1/0	X		0utest
+10	2/3,4/5	D	E	disabled
+10		D	E	disabled
+9223372036854775807	1/1	D	E	disabled
+10	3/2,-1/0	D		0utest
+10	2/3,4/5	BX		account recipient already exists
+10		BX		account recipient already exists
+9223372036854775807	1/1	BX		account recipient already exists
+10	3/2,-1/0	BX		0utest
+10	2/3,4/5	XD		account recipient already exists
+10		XD		account recipient already exists
+9223372036854775807	1/1	XD		account recipient already exists
+10	3/2,-1/0	XD		0utest
+10	2/3,4/5	BD	E	disabled
+10		BD	E	disabled
+9223372036854775807	1/1	BD	E	disabled
+10	3/2,-1/0	BD		0utest
+10	2/3,4/5	BXD		account recipient already exists
+10		BXD		account recipient already exists
+9223372036854775807	1/1	BXD		account recipient already exists
+10	3/2,-1/0	BXD		0utest
+-1	1/1			invalid start time of -1, length must be greater than 0
+0	0/0	B		invalid start time of 0, length must be greater than 0
+10	1/0	X		0utest
+10	0/1	D		invalid period length of 0 in period 0, length must be greater than 0
+10	1/1,-2/2			invalid period length of -2 in period 1, length must be greater than 0
+1	9223372036854775807/3,9223372036854775807/1,4/2		ES	3/6

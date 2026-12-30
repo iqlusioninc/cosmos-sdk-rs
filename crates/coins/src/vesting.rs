@@ -2,8 +2,10 @@
 //! storage and coin encoding. All times are Unix seconds.
 
 mod grant;
+mod periodic;
 
 pub use grant::{Grant, GrantError};
+pub use periodic::{GrantCheck, PeriodicError, PeriodicGrant};
 
 use cosmos_sdk_math::{Int, LegacyDec, MathError, Result};
 use cosmos_sdk_version::{CelestiaSdk, SdkVersion};
