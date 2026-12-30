@@ -1018,6 +1018,14 @@ Keep the original ID for store keys, including any leading zeroes.
 error for overflow. `IbcGo::set_revision_number` preserves the signed
 64-bit conversion in v8 and the unsigned conversion in v10.
 
+After validating the signer, call `IbcGo::validate_recovery_ids` with both
+original identifiers. In the keeper, check the subject status with
+`IbcGo::check_recovery_subject` before looking up the substitute.
+`IbcGo::check_recovery_substitute` calls the provided readers in keeper
+order. v8 checks the heights before the substitute status and v10 checks
+the status first. Each version stops at the first failure. The application
+then runs its light client's update and emits the recovery event.
+
 `IbcGo::packet_attributes` emits the five classic packet operations in
 keeper order. v8 includes the raw data and acknowledgement in addition
 to their hex encodings. `events::Value::Raw` keeps those bytes intact.

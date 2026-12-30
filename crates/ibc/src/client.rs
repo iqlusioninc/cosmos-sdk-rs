@@ -1,8 +1,11 @@
 //! ICS-02 client identifiers and authorization in the ibc-go client keeper.
 
+mod recovery;
+
 use crate::IbcGo;
 use alloc::{collections::BTreeSet, format, string::String};
 use core::fmt;
+pub use recovery::{RecoveryError, RecoveryIdError};
 
 /// The keeper recognizes this client without a sequence suffix.
 pub const LOCALHOST_CLIENT_ID: &str = "09-localhost";
