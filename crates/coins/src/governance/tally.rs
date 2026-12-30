@@ -1,10 +1,10 @@
-//! Stake-weighted votes and proposal outcomes. Address matching, vote
-//! enumeration and the application of passed messages belong to the host.
+//! Stake-weighted votes and proposal outcomes. Address conversion,
+//! state iteration and proposal execution belong to the host.
 
 use crate::staking::ExchangeRate;
 use cosmos_sdk_math::{Int, LegacyDec, MathError, Result};
 use cosmos_sdk_version::{CelestiaSdk, SdkVersion};
-use std::fmt;
+use std::{collections::BTreeMap, fmt};
 
 /// The upstream keeper saves vote keys and deletes them after closing
 /// the iterator. The other SDKs delete each key as they walk the votes.
@@ -47,10 +47,14 @@ impl ValidatorPower {
     /// # Errors
     /// Returns a decimal overflow or a zero denominator.
     pub fn delegate(&mut self, shares: &LegacyDec) -> Result<LegacyDec> {
-        let deductions = self.deductions.checked_add(shares)?;
-        let power = self.power(shares)?;
+        let (deductions, power) = self.delegation(shares)?;
         self.deductions = deductions;
         Ok(power)
+    }
+
+    fn delegation(&self, shares: &LegacyDec) -> Result<(LegacyDec, LegacyDec)> {
+        let deductions = self.deductions.checked_add(shares)?;
+        Ok((deductions, self.power(shares)?))
     }
 
     /// Voting power inherited by the validator's own ballot, if any.
@@ -112,6 +116,87 @@ impl std::error::Error for CountError {}
 impl From<MathError> for CountError {
     fn from(error: MathError) -> Self {
         Self::Arithmetic(error)
+    }
+}
+
+struct ValidatorVote<W> {
+    power: ValidatorPower,
+    ballot: Vec<W>,
+}
+
+/// One proposal's bonded validators and running delegation tally.
+/// Each host supplies its own weighted option type and operator addresses.
+/// Only bonded validators' ballots need to be retained until the final pass.
+pub struct VoteCounter<W> {
+    validators: BTreeMap<String, ValidatorVote<W>>,
+    option: fn(&W) -> (i32, &str),
+    tally: Tally,
+}
+
+impl<W> VoteCounter<W> {
+    /// Use the last record for a repeated operator, as the SDK map does.
+    pub fn new(
+        bonded: impl IntoIterator<Item = (String, ValidatorPower)>,
+        option: fn(&W) -> (i32, &str),
+    ) -> Self {
+        let mut validators = BTreeMap::new();
+        for (operator, power) in bonded {
+            validators.insert(
+                operator,
+                ValidatorVote {
+                    power,
+                    ballot: Vec::new(),
+                },
+            );
+        }
+        Self {
+            validators,
+            option,
+            tally: Tally::default(),
+        }
+    }
+
+    /// Retain a voter's choices if the voter is also a bonded validator.
+    /// Its own delegation is still counted by `record_delegation`.
+    pub fn record_validator(&mut self, voter_operator: &str, ballot: Vec<W>) {
+        if let Some(validator) = self.validators.get_mut(voter_operator) {
+            validator.ballot = ballot;
+        }
+    }
+
+    /// Count one delegation from a voter and deduct its shares from the
+    /// corresponding validator. Ignore delegations outside the bonded set.
+    ///
+    /// # Errors
+    /// If the ballot or arithmetic fails, the deductions and tally are unchanged.
+    pub fn record_delegation(
+        &mut self,
+        operator: &str,
+        shares: &LegacyDec,
+        ballot: &[W],
+    ) -> std::result::Result<(), CountError> {
+        let Some(validator) = self.validators.get_mut(operator) else {
+            return Ok(());
+        };
+        let (deductions, power) = validator.power.delegation(shares)?;
+        self.tally.record(&power, ballot.iter().map(self.option))?;
+        validator.power.deductions = deductions;
+        Ok(())
+    }
+
+    /// Count validator ballots once, after all delegator overrides.
+    ///
+    /// # Errors
+    /// Returns the first arithmetic or ballot error in operator order.
+    pub fn finish(mut self) -> std::result::Result<Tally, CountError> {
+        for validator in self.validators.into_values() {
+            if !validator.ballot.is_empty() {
+                let power = validator.power.remaining()?;
+                self.tally
+                    .record(&power, validator.ballot.iter().map(self.option))?;
+            }
+        }
+        Ok(self.tally)
     }
 }
 

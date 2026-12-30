@@ -854,12 +854,20 @@ set the metadata limit. The [Go comparison](conformance/governance)
 covers all eleven SDK profiles and compares 46 ballots, including stored
 keys and values for the 14 accepted votes.
 
+`VoteCounter` accepts the bonded validator set and a reader for the
+keeper's weighted vote type. For each voter, record each delegation with
+the voter's options and retain the ballot under the corresponding
+operator address. A validator's self-delegation follows the same path.
+`finish` counts the remaining power of validators who voted. Failed
+delegations leave the tally and the validator's share deductions intact.
+
 `ValidatorPower` deducts the shares of direct voters before converting
 the validator's remaining shares to tokens. `Tally::decide` uses decimal
 power for the quorum, veto and approval tests. Only the reported counts
 are truncated. Reaching quorum is sufficient, while a veto or a majority
-must exceed its threshold. The comparison also runs 24 tallies per
-profile through Go to check outcomes, deposit handling and keeper calls.
+must exceed its threshold. The Go comparison runs 24 tallies per profile
+for outcomes, deposit handling and keeper calls, plus a multi-validator
+case for overrides and self-delegation.
 
 `DepositRule::Initial` checks all rounded minima on submission.
 `DepositRule::Each` checks for one payment that reaches its truncated

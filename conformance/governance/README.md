@@ -28,6 +28,11 @@ keeper with a single bonded validator. The cases cover delegation
 overrides, abstentions, exact thresholds, expedited voting and deposits.
 A fractional vote can pass even when every displayed count is zero.
 
+The same Go run also checks a vote split across three bonded validators
+and one unbonded operator. One validator votes before its delegator and
+one casts no ballot. The Rust comparison expects the same four counts,
+including the second validator's self-delegation.
+
 The tally rows give the case name, total bonded tokens, validator tokens
 and shares, delegated shares, operator and delegator choices, expedited
 flag, quorum and veto burn flags, expected pass and burn results, reported
