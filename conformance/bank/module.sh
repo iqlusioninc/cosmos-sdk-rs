@@ -25,6 +25,8 @@ for project in "${sdk_projects[@]}"; do
         SEND_FIXTURE="$work/send.tsv" go test -p 3 -count=1 -mod=readonly \
             "${files[@]}" "$generator/send_test.go"
         test "$(wc -l <send.tsv)" -eq 28
+        go run -p 3 -mod=readonly "$generator/add/main.go" >add.tsv
+        cmp add.tsv "$root/crates/coins/tests/fixtures/add.tsv"
         go run -p 3 -mod=readonly "$generator/find/main.go" >find.tsv
         cmp find.tsv "$root/crates/types/tests/fixtures/find.tsv"
         go run -p 3 -mod=readonly "$generator/validate/main.go" >validation.tsv
@@ -41,7 +43,7 @@ for project in "${sdk_projects[@]}"; do
         fi
         go run -p 3 -mod=readonly "$generator/multi/main.go" "$generator/multi/$mode.go" >multi.tsv
         cmp multi.tsv "$root/crates/coins/tests/fixtures/multi$suffix.tsv"
-        echo "$version produced 8 supply changes, 28 send checks, 31 coin checks, 190 integer lookups, 171 decimal lookups and 20 multi-send checks"
+        echo "$version produced 8 supply changes, 28 send checks, 31 coin checks, 24 additions, 190 integer lookups, 171 decimal lookups and 20 multi-send checks"
     )
 done
 for project in "${sdk_projects[@]}"; do

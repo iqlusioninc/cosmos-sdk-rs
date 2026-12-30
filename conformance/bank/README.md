@@ -90,6 +90,10 @@ panic. The v0.46 SDK recognizes duplicates anywhere in the sorted prefix.
 Osmosis accepts Unicode letters and decimal digits after the first byte.
 Other releases share the standard fixture.
 
+The 24 `Coins.Add` comparisons exercise ordered pairs, duplicate entries,
+zero and negative balances, descending denominations and overflow before
+cancellation. Every SDK uses the same expected results.
+
 The same run checks `sdk.Coins.Find` against ten denominations on each
 of 19 slices. Each matching amount gives the original position starting
 at one. Zero means no match. Repeated and out-of-order denominations
