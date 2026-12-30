@@ -1,7 +1,7 @@
 //! Compare effective module versions from the pinned Go application checkouts.
 use cosmos_sdk_version::{
     CelestiaSdk, EvidenceVersion, IbcVersion, ModuleVersions, PacketForwardVersion, SdkVersion,
-    WasmdVersion,
+    TokenFactoryVersion, WasmdVersion,
 };
 
 fn pair(s: &str) -> Result<(&str, &str), &'static str> {
@@ -14,7 +14,7 @@ fn read_exact_replacements_from_the_release_checkouts() -> Result<(), &'static s
     assert_eq!(rows.lines().count(), 11);
     for row in rows.lines() {
         let fields = row.split('\t').collect::<Vec<_>>();
-        let [label, sdk, ibc, evidence, wasm, pfm] = fields.as_slice() else {
+        let [label, sdk, ibc, evidence, wasm, pfm, factory] = fields.as_slice() else {
             return Err("bad release row");
         };
         let contract = if *wasm == "-" {
@@ -22,17 +22,33 @@ fn read_exact_replacements_from_the_release_checkouts() -> Result<(), &'static s
         } else {
             Some(pair(wasm)?)
         };
+        let token_factory = if *factory == "-" {
+            None
+        } else {
+            Some(pair(factory)?)
+        };
         let versions = ModuleVersions::from_modules(
             pair(sdk)?,
             pair(ibc)?,
             pair(evidence)?,
             contract,
             Some(pair(pfm)?),
+            token_factory,
         )
         .ok_or("unrecognized module")?;
         assert_eq!((versions.sdk.module(), versions.sdk.tag()), pair(sdk)?);
         assert_eq!((versions.ibc.module(), versions.ibc.tag()), pair(ibc)?);
         assert_eq!(versions.wasmd.map(|v| (v.module(), v.tag())), contract);
+        assert_eq!(
+            versions.token_factory.map(|v| (v.module(), v.tag())),
+            token_factory
+        );
+        let expected_factory = match *label {
+            "gaia-v29" => Some(TokenFactoryVersion::CosmosV0_53_5),
+            "osmosis-v33" => Some(TokenFactoryVersion::OsmosisV33_0_0),
+            _ => None,
+        };
+        assert_eq!(versions.token_factory, expected_factory, "{label}");
         let (path, tag) = pair(pfm)?;
         let middleware = versions.packet_forward;
         assert_eq!(middleware.map(|v| (v.module(), v.tag())), Some((path, tag)));
@@ -99,19 +115,19 @@ fn unknown_forks_and_local_replacements_do_not_select_a_default() {
     let unknown = ("../fork", "");
     let mismatched = ("github.com/cosmos/ibc-go/v8", "v8.7.2");
     assert_eq!(
-        ModuleVersions::from_modules(unknown, ibc, evidence, None, None),
+        ModuleVersions::from_modules(unknown, ibc, evidence, None, None, None),
         None
     );
     assert_eq!(
-        ModuleVersions::from_modules(sdk, mismatched, evidence, None, None),
+        ModuleVersions::from_modules(sdk, mismatched, evidence, None, None, None),
         None
     );
     assert_eq!(
-        ModuleVersions::from_modules(sdk, ibc, evidence, Some(unknown), None),
+        ModuleVersions::from_modules(sdk, ibc, evidence, Some(unknown), None, None),
         None
     );
     assert_eq!(
-        ModuleVersions::from_modules(sdk, ibc, unknown, None, None),
+        ModuleVersions::from_modules(sdk, ibc, unknown, None, None, None),
         None
     );
     assert_eq!(
@@ -125,18 +141,29 @@ fn unknown_forks_and_local_replacements_do_not_select_a_default() {
     let embedded = EvidenceVersion::EmbeddedV0_46;
     let legacy = (embedded.module(), embedded.tag());
     assert_eq!(
-        ModuleVersions::from_modules(sdk, ibc, legacy, None, None),
+        ModuleVersions::from_modules(sdk, ibc, legacy, None, None, None),
         None
     );
     assert_eq!(
-        ModuleVersions::from_modules(legacy, ibc, evidence, None, None),
+        ModuleVersions::from_modules(legacy, ibc, evidence, None, None, None),
         None
     );
-    let bare = ModuleVersions::from_modules(sdk, ibc, evidence, None, None);
+    let bare = ModuleVersions::from_modules(sdk, ibc, evidence, None, None, None);
     assert!(bare.is_some());
+    assert_eq!(bare.and_then(|v| v.token_factory), None);
+    for replacement in [
+        unknown,
+        ("github.com/cosmos/tokenfactory", "v33.0.0"),
+        ("github.com/osmosis-labs/osmosis/v33", "v0.53.5"),
+    ] {
+        assert_eq!(
+            ModuleVersions::from_modules(sdk, ibc, evidence, None, None, Some(replacement)),
+            None
+        );
+    }
     assert_eq!(bare.and_then(|v| v.packet_forward), None);
     assert_eq!(
-        ModuleVersions::from_modules(sdk, ibc, evidence, None, Some(unknown)),
+        ModuleVersions::from_modules(sdk, ibc, evidence, None, Some(unknown), None),
         None
     );
 }

@@ -1,1 +1,1 @@
-celestia-v12	github.com/celestiaorg/cosmos-sdk@v0.53.11	github.com/celestiaorg/ibc-go/v8@v8.8.0-celestia	github.com/celestiaorg/cosmos-sdk/x/evidence@v0.1.2-celestia	-	github.com/celestiaorg/ibc-apps/middleware/packet-forward-middleware/v8@v8.2.1-celestia
+celestia-v12	github.com/celestiaorg/cosmos-sdk@v0.53.11	github.com/celestiaorg/ibc-go/v8@v8.8.0-celestia	github.com/celestiaorg/cosmos-sdk/x/evidence@v0.1.2-celestia	-	github.com/celestiaorg/ibc-apps/middleware/packet-forward-middleware/v8@v8.2.1-celestia	-
