@@ -5,6 +5,7 @@ package main
 import (
 	"bytes"
 	"fmt"
+	"os"
 	"strings"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -66,6 +67,10 @@ func emit(b ballot) {
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "tally" {
+		tallies()
+		return
+	}
 	for _, n := range []int32{-1, 0, 1, 2, 3, 4, 5, 257, 2147483647} {
 		emit(ballot{true, gov.WeightedVoteOptions{vote(n, "")}})
 		emit(ballot{false, gov.WeightedVoteOptions{vote(n, "1")}})
