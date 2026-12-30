@@ -15,7 +15,7 @@ use crate::{
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Middleware {
     rules: MemoRules,
-    host: IbcGo,
+    pub(super) host: IbcGo,
     release: IbcVersion,
 }
 

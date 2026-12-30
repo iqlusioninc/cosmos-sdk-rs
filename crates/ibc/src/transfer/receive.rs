@@ -2,7 +2,7 @@
 
 use alloc::{format, string::String};
 
-use super::{Trace, ibc_denom, strip_source_prefix};
+use super::{Trace, strip_source_prefix};
 use crate::IbcGo;
 
 /// Bank operation for a receipt or a refund.
@@ -38,11 +38,19 @@ impl ReceivedDenom {
     /// Local bank name. A return can still be a voucher for an earlier hop.
     #[must_use]
     pub fn bank_denom(&self) -> String {
-        ibc_denom(&self.path, &self.base)
+        self.trace().bank_denom()
     }
 }
 
 impl IbcGo {
+    // v8 checks the literal prefix. v10 matches the first recognized hop.
+    pub(crate) fn was_escrowed(self, source: (&str, &str), raw: &str, trace: Trace<'_>) -> bool {
+        match self {
+            Self::V8 => super::sender_chain_is_source(source.0, source.1, raw),
+            Self::V10 => trace.hops().next() != Some(source),
+        }
+    }
+
     /// Restore the sender's local denomination on timeout or error acknowledgement.
     ///
     /// Pass the original packet's source port, source channel and wire denomination.
@@ -51,10 +59,7 @@ impl IbcGo {
     #[must_use]
     pub fn refund_denom(self, source: (&str, &str), raw: &str) -> ReceivedDenom {
         let trace = self.parse_denom(raw);
-        let escrowed = match self {
-            Self::V8 => super::sender_chain_is_source(source.0, source.1, raw),
-            Self::V10 => trace.hops().next() != Some(source),
-        };
+        let escrowed = self.was_escrowed(source, raw, trace);
         ReceivedDenom {
             action: if escrowed {
                 ReceiveAction::Unescrow

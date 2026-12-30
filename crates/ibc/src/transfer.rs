@@ -148,6 +148,12 @@ pub struct Trace<'a> {
 }
 
 impl<'a> Trace<'a> {
+    /// Local bank name of this trace using the path and base as UTF-8.
+    #[must_use]
+    pub fn bank_denom(self) -> String {
+        ibc_denom(self.path, self.base)
+    }
+
     /// The pairs in wire order, without allocating a list.
     pub fn hops(self) -> impl Iterator<Item = (&'a str, &'a str)> {
         let mut parts = self.path.split('/');
