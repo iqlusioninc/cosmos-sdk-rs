@@ -1,12 +1,14 @@
-//! Ordinary bank metadata validation in SDK error order. Applications
-//! handle any additional genesis import rules separately.
+//! Bank metadata validation in SDK error order, including the Celestia v12
+//! IBC voucher exception during genesis import.
 
 use alloc::{collections::BTreeSet, string::String};
 use core::fmt;
+use sha2::{Digest, Sha256};
 
 use crate::DenomRules;
+use cosmos_sdk_version::SdkVersion;
 
-/// The fields checked by the SDK, borrowed from the application's codec.
+/// Fields checked by ordinary bank metadata validation.
 #[derive(Clone, Copy, Debug)]
 pub struct Metadata<'a> {
     /// Human-readable token name.
@@ -17,6 +19,19 @@ pub struct Metadata<'a> {
     pub base: &'a str,
     /// Preferred denomination for display.
     pub display: &'a str,
+}
+
+/// Complete bank metadata needed by genesis validation.
+#[derive(Clone, Copy, Debug)]
+pub struct GenesisMetadata<'a> {
+    /// The fields checked by ordinary bank metadata validation.
+    pub metadata: Metadata<'a>,
+    /// Longer description stored with the bank metadata.
+    pub description: &'a str,
+    /// URI for additional token information.
+    pub uri: &'a str,
+    /// Hash of the URI contents.
+    pub uri_hash: &'a str,
 }
 
 /// One denomination unit in the original message order.
@@ -157,4 +172,102 @@ impl<'a> Metadata<'a> {
         }
         Ok(())
     }
+}
+
+impl<'a> GenesisMetadata<'a> {
+    /// Validate bank metadata during genesis import for the selected SDK.
+    /// Celestia v0.53.11 accepts the exact metadata shape written for an IBC
+    /// voucher even though ordinary metadata validation rejects its base/unit
+    /// relationship. Other SDK releases use ordinary validation unchanged.
+    ///
+    /// # Errors
+    ///
+    /// Returns the ordinary metadata validation error unless the selected
+    /// release recognizes this exact IBC transfer metadata shape.
+    pub fn validate_genesis(
+        self,
+        sdk: SdkVersion,
+        rules: DenomRules,
+        units: impl IntoIterator<Item = Unit<'a>> + Clone,
+    ) -> Result<(), Error<'a>> {
+        match self.metadata.validate(rules, units.clone()) {
+            Ok(()) => Ok(()),
+            Err(_)
+                if sdk.accepts_ibc_transfer_metadata_in_genesis()
+                    && self.is_ibc_transfer_metadata(units) =>
+            {
+                Ok(())
+            }
+            Err(error) => Err(error),
+        }
+    }
+
+    fn is_ibc_transfer_metadata(self, units: impl IntoIterator<Item = Unit<'a>>) -> bool {
+        let mut units = units.into_iter();
+        let Some(unit) = units.next() else {
+            return false;
+        };
+        if units.next().is_some()
+            || unit.exponent != 0
+            || !unit.aliases.is_empty()
+            || !self.uri.is_empty()
+            || !self.uri_hash.is_empty()
+        {
+            return false;
+        }
+
+        let display = self.metadata.display;
+        let Some(path) = display
+            .strip_suffix(unit.denom)
+            .and_then(|s| s.strip_suffix('/'))
+        else {
+            return false;
+        };
+        if !valid_ibc_trace_path(path) {
+            return false;
+        }
+        let mut denom_parts = unit.denom.splitn(3, '/');
+        let _ = denom_parts.next();
+        if denom_parts.next().is_some_and(valid_ibc_channel_id) {
+            return false;
+        }
+
+        let digest = Sha256::digest(display.as_bytes());
+        self.metadata.base == alloc::format!("ibc/{digest:X}")
+            && self.description.strip_prefix("IBC token from ") == Some(display)
+            && self.metadata.name.strip_suffix(" IBC token") == Some(display)
+            && crate::unicode::go_uppercase(unit.denom.as_bytes()) == self.metadata.symbol
+    }
+}
+
+fn valid_ibc_trace_path(path: &str) -> bool {
+    let mut segments = path.split('/');
+    let mut pairs = 0;
+    while let Some(port) = segments.next() {
+        let Some(channel) = segments.next() else {
+            return false;
+        };
+        if !valid_ibc_port_id(port) || !valid_ibc_channel_id(channel) {
+            return false;
+        }
+        pairs += 1;
+    }
+    pairs > 0
+}
+
+fn valid_ibc_port_id(id: &str) -> bool {
+    (2..=128).contains(&id.len())
+        && id.chars().all(|c| {
+            c.is_ascii_alphanumeric()
+                || matches!(c, '.' | '_' | '+' | '-' | '#' | '[' | ']' | '<' | '>')
+        })
+}
+
+fn valid_ibc_channel_id(id: &str) -> bool {
+    let Some(number) = id.strip_prefix("channel-") else {
+        return false;
+    };
+    (1..=20).contains(&number.len())
+        && number.bytes().all(|byte| byte.is_ascii_digit())
+        && number.parse::<u64>().is_ok()
 }

@@ -215,6 +215,13 @@ impl SdkVersion {
     pub const fn commits_memory_stores(self) -> bool {
         matches!(self, Self::Celestia(CelestiaSdk::V0_46))
     }
+
+    /// Whether bank genesis accepts the exact metadata emitted for an
+    /// IBC voucher, even when ordinary bank metadata validation rejects it.
+    #[must_use]
+    pub const fn accepts_ibc_transfer_metadata_in_genesis(self) -> bool {
+        matches!(self, Self::Celestia(CelestiaSdk::V0_53_11))
+    }
 }
 
 impl From<CelestiaSdk> for SdkVersion {

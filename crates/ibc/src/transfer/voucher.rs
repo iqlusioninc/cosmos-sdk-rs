@@ -3,10 +3,9 @@
 //! Receipt, refund and return-to-source have different keeper paths.
 //! Only a receipt that mints a voucher performs this registration.
 
-mod upper;
-
 use crate::IbcGo;
 use alloc::{string::String, vec::Vec};
+pub use cosmos_sdk_types::unicode::go_uppercase as symbol;
 use prost::encoding::{WireType, encode_key, encode_varint};
 
 /// The transfer key includes its versioned prefix. The bank keeper takes
@@ -165,31 +164,4 @@ pub fn metadata_bytes(path: &str, base: &[u8], local: &str) -> Vec<u8> {
     field(5, &display, &mut out);
     field(6, symbol(base).as_bytes(), &mut out);
     out
-}
-
-fn to_upper(c: char) -> char {
-    if c.is_ascii() {
-        return c.to_ascii_uppercase();
-    }
-    let code = u32::from(c);
-    let i = upper::UPPER.partition_point(|&(_, end, _, _)| end < code);
-    if let Some(&(start, _, step, delta)) = upper::UPPER.get(i)
-        && code >= start
-        && (code - start) % step == 0
-    {
-        return char::from_u32(code.wrapping_add_signed(delta)).unwrap_or(c);
-    }
-    c
-}
-
-/// Apply Go's Unicode 15 simple uppercase mapping. Each invalid byte
-/// becomes a separate replacement character.
-#[must_use]
-pub fn symbol(base: &[u8]) -> String {
-    let mut result = String::with_capacity(base.len());
-    for chunk in base.utf8_chunks() {
-        result.extend(chunk.valid().chars().map(to_upper));
-        result.extend(chunk.invalid().iter().map(|_| char::REPLACEMENT_CHARACTER));
-    }
-    result
 }

@@ -19,4 +19,4 @@ for project in celestia osmosis gaia v12; do
     cmp "$root/crates/ibc/tests/vouchers-v$version.tsv" "$work/vouchers.tsv"
 done
 go run -p 2 -mod=readonly "$src/upper.go" > "$root/target/vouchers/upper.rs"
-cmp "$root/crates/ibc/src/transfer/voucher/upper.rs" "$root/target/vouchers/upper.rs"
+cmp "$root/crates/types/src/unicode_upper.rs" "$root/target/vouchers/upper.rs"

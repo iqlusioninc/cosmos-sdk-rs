@@ -13,6 +13,7 @@ pub mod metadata;
 pub mod time;
 pub mod tokenfactory;
 pub mod tx;
+pub mod unicode;
 
 use core::cmp::Ordering;
 
