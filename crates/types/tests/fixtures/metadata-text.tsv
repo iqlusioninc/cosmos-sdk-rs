@@ -1,0 +1,7 @@
+empty	[]
+name	[name:"Atom" ]
+ascii	[description:"ordinary token" denom_units:<denom:"uatom" > denom_units:<denom:"atom" exponent:6 > base:"uatom" display:"atom" name:"Atom" symbol:"ATOM" ]
+rich	[description:"line one\nline two; quote=\"x\"; slash=\\; tab=\t; caf\303\251" denom_units:<denom:"factory/alice/unit" aliases:"unit" aliases:"unit-alt" aliases:"micro-unit" > denom_units:<denom:"microunit" exponent:6 aliases:"micro" aliases:"small-unit" aliases:"nano-unit" > base:"factory/alice/unit" display:"factory/alice/unit" name:"Caf\303\251 \"unit\"" symbol:"\302\265<\316\251>" uri:"https://example.invalid/\316\274?x=1&y=2" uri_hash:"hash\tvalue" ]
+units	[denom_units:<> denom_units:<exponent:4294967295 aliases:"" aliases:"a" aliases:"" aliases:"a" > denom_units:<denom:"\303\274ber" aliases:"'" aliases:"\"" aliases:"\316\251" aliases:"\n" > ]
+controls	[description:"\000\001\007\010\t\n\013\014\r\033\037 ~\177" uri_hash:"\342\200\250\360\237\222\241" ]
+uri	[uri:"ipfs://root/a?x=1&y=2" ]

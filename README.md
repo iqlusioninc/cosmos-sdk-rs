@@ -1404,6 +1404,11 @@ exact metadata emitted by ibc-go for a received voucher. The exception is
 selected by `SdkVersion`, checks the trace, SHA-256 base, description, name,
 symbol, unit and URI fields, and applies only during genesis validation.
 
+`Record::compact_text` renders the bank's `Metadata.String()` event value.
+It preserves the order of units and aliases, escapes non-ASCII text byte by
+byte, and includes the trailing space used by Go. Event formatting runs
+independently of validation.
+
 Compare all 11 Go releases with
 `bash conformance/bank/metadata.sh /path/to/celestia-rs/conformance /path/to/osmosis-v33.0.0 /path/to/gaia-v29.2.1 /path/to/celestia-app-v12`.
 
