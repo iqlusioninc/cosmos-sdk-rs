@@ -1397,6 +1397,12 @@ always funds the community pool and rechecks metadata after payment. The
 standalone keeper funds the community pool when enabled. Without that
 capability it transfers the fee to the factory and burns it.
 
+`cosmos_sdk_types::tokenfactory::authority` checks the stored administrator
+for supply and metadata messages. Changing the administrator costs two
+authority reads on Osmosis and one in the standalone module. The standalone
+module checks its metadata capability before bank validation. Osmosis always
+runs bank validation. Both authorize the base denomination from that record.
+
 The application supplies the bank, permissions, account handling, events and
 rollback. Compare both Go keepers with
 `bash conformance/tokenfactory/check.sh /path/to/gaia-v29.2.1 /path/to/osmosis-v33.0.0`.

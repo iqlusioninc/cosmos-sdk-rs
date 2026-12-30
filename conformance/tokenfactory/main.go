@@ -149,6 +149,10 @@ func run(op, scenario string, enabled bool) {
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "authority" {
+		authorities()
+		return
+	}
 	if len(os.Args) > 1 && os.Args[1] == "create" {
 		registrations()
 		return
