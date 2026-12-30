@@ -1409,11 +1409,19 @@ allocating a concatenated buffer. Applications handle address presentation.
 `address::ModuleAccounts` pairs each chain's permissions with external
 transfer rules. Build and retain the blocked address set once per active
 module configuration. Gaia retains a retired module in that set.
-Osmosis accepts transfers to `protorev`. The historical Celestia releases
-that derived module addresses twice still need their application adapter.
+Osmosis accepts transfers to `protorev`. Its token factory still treats
+that address as a registered module. Use `registered_addresses` for that
+check and `blocked_addresses` for the ordinary bank recipient policy.
+
+Celestia v1 to v3 block every registered address, including governance.
+The v4 to v6 bank maps use the Bech32 encoding of each module address
+as another module name. `blocked_encoded_addresses_for` applies the
+chain prefix before removing the plain receiver addresses. The adapter
+selects the policy and active modules for the executing height.
 
 The [comparison](conformance/address/modules) reads the public address
-maps from the Celestia v11, Osmosis v33.0.0 and Gaia v29.2.1 Go apps.
+maps from the Celestia v1, v4, v5, v6 and v11 oracles and the Osmosis
+v33.0.0 and Gaia v29.2.1 Go applications.
 Each row records the raw address, registration flag and bank block flag.
 Literal hex keys in Osmosis's map are outside the Bech32 bank lookup.
 
