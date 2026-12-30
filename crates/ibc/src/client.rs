@@ -64,7 +64,8 @@ pub fn parse_identifier(id: &str) -> Result<(&str, u64), IdentifierError<'_>> {
         return Ok((id, 0));
     }
     let (kind, n) = split_identifier(id).ok_or(IdentifierError::Format(id))?;
-    let sequence = n.parse().map_err(|_| IdentifierError::Sequence(n))?;
+    let sequence = go_compat_strconv::parse_uint(n.as_bytes(), 10, 64)
+        .map_err(|_| IdentifierError::Sequence(n))?;
     Ok((kind, sequence))
 }
 

@@ -61,21 +61,15 @@ impl FromStr for Height {
     type Err = HeightError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        // ParseUint with base 10 accepts leading zeros but rejects a plus sign.
-        fn decimal(s: &str) -> Option<u64> {
-            if !s.as_bytes().first()?.is_ascii_digit() {
-                return None;
-            }
-            s.parse().ok()
-        }
-
         let (revision, height) = s.split_once('-').ok_or(HeightError::Format)?;
         if height.contains('-') {
             return Err(HeightError::Format);
         }
         Ok(Self::new(
-            decimal(revision).ok_or(HeightError::RevisionNumber)?,
-            decimal(height).ok_or(HeightError::RevisionHeight)?,
+            go_compat_strconv::parse_uint(revision.as_bytes(), 10, 64)
+                .map_err(|_| HeightError::RevisionNumber)?,
+            go_compat_strconv::parse_uint(height.as_bytes(), 10, 64)
+                .map_err(|_| HeightError::RevisionHeight)?,
         ))
     }
 }

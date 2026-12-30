@@ -205,11 +205,14 @@ signature verification stay in the application.
 ## Go JSON decoding and encoding
 
 The JSON codec, string diagnostics, Unicode casing, varint and hex
-decoders, integer scanner, duration codec and amd64 compiler conversions
+decoders, integer parsers, duration codec and amd64 compiler conversions
 live in [go-compat-rs](https://github.com/iqlusioninc/go-compat-rs).
 The SDK pins a single revision of the Go compatibility crates. IBC uses the
 signed conversion for numeric forwarding timeouts and the unsigned one for
-connection delay heights. The middleware version still determines whether
+connection delay heights. IBC heights and identifiers use base-10
+`strconv.ParseUint` semantics. Bank metadata validation and voucher trace
+parsing share the channel identifier rule, including its twenty-digit
+limit. The middleware version still determines whether
 to reject an out-of-range duration before conversion.
 
 `cosmos_sdk_json::decode` reads JSON using Go's `encoding/json` v1 rules.
