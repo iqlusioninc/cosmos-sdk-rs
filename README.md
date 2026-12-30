@@ -846,6 +846,13 @@ hooks before the debit and applies restrictions afterwards. Celestia
 v0.46 has no restriction step. The keeper credits the final recipient
 before creating a missing account, then emits transfer and message events.
 
+Call `bank::check_multi_send_counts` before validating the parties.
+Accumulate each side separately with `CoinTotals` and call
+`bank::check_multi_send_totals` after the last output. This preserves
+the v0.46 rules for multiple senders and mismatched denominations,
+including which amount mismatch ends the comparison first. The keeper
+retains responsibility for address checks and overflow recovery.
+
 `cosmos_sdk_coins::bank::multi_send` drives the single-input keeper in the
 order of the selected SDK. Osmosis runs every output's hooks before the
 debit. Celestia credits each output before looking up its account. Gaia's
