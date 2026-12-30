@@ -1137,6 +1137,13 @@ proof heights.
 
 ## Classic IBC
 
+`IbcGo::allows_inbound_packet_channel_state` checks the wire state for
+`RecvPacket` and `WriteAcknowledgement`. Version 8 also accepts flushing
+and flush-complete channels. Version 10 requires an open channel. Hosts
+still check channel ownership, sequence, upgrades and proof state.
+The [channel comparison](conformance/forward/channel) uses a real channel
+store and stops each operation at the first check after the state gate.
+
 The client ID format check is separate from parsing. `client::parse_identifier`
 accepts the localhost sentinel and checks that the sequence fits in a u64.
 Keep the original ID for store keys, including any leading zeroes.
