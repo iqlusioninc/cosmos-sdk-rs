@@ -19,8 +19,7 @@ use core::fmt;
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
 use cosmos_sdk_math::{Int, MathError};
 
-mod diagnostic;
-use diagnostic::quote;
+use go_compat_strings::quote_bytes;
 
 use crate::decode::{self, Kind, Value};
 
@@ -357,7 +356,7 @@ impl Read {
                     let detail = match error {
                         MathError::InvalidInt(_) => format!(
                             "math/big: cannot unmarshal {} into a *big.Int",
-                            quote(&text)
+                            quote_bytes(text.as_bytes())
                         ),
                         MathError::IntOutOfRange => format!("integer out of range: {text}"),
                         other => other.to_string(),
@@ -425,7 +424,7 @@ impl Read {
             (this, Kind::String(text), Type::QuotedUint64) => {
                 let wrong = || {
                     let kind = kind.name();
-                    let text = quote(text);
+                    let text = quote_bytes(text.as_bytes());
                     format!(
                         "json: invalid use of ,string struct tag, trying to unmarshal {text} \
                          into {kind}"

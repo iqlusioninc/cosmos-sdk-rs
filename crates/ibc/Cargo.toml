@@ -16,6 +16,7 @@ workspace = true
 sdk-math = ["dep:cosmos-sdk-math"]
 
 [dependencies]
+go-compat-gc.workspace = true
 prost = { version = "0.13", default-features = false }
 cosmos-sdk-math = { workspace = true, optional = true }
 base64 = {version = "0.22", default-features = false, features=["alloc"]}
