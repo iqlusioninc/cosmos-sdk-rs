@@ -1,4 +1,4 @@
-//! Module identities for the evidence, IBC, packet-forward and contract keepers.
+//! Module identities for the evidence, IBC, packet-forward, contract and token factory keepers.
 
 use crate::{CelestiaSdk, SdkVersion};
 
@@ -184,6 +184,48 @@ impl PacketForwardVersion {
             Self::UpstreamV8_2_0 => "v8.2.0",
             Self::CelestiaV8_2_1 => "v8.2.1-celestia",
             Self::UpstreamV10_6_0 => "v10.6.0",
+        }
+    }
+}
+
+/// Token factory keepers. Osmosis ships this keeper in the application
+/// module. Gaia imports a standalone module at its own release cadence.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum TokenFactoryVersion {
+    /// Standalone token factory with application-selected capabilities.
+    CosmosV0_53_5,
+    /// Osmosis v33, including the text account lookup before a burn.
+    OsmosisV33_0_0,
+}
+
+impl TokenFactoryVersion {
+    /// Exact releases with keeper comparisons.
+    pub const SUPPORTED: &'static [Self] = &[Self::CosmosV0_53_5, Self::OsmosisV33_0_0];
+
+    /// Resolve the effective Go module after replacement.
+    #[must_use]
+    pub fn from_module(module: &str, tag: &str) -> Option<Self> {
+        Self::SUPPORTED
+            .iter()
+            .copied()
+            .find(|v| v.module() == module && v.tag() == tag)
+    }
+
+    /// Module that supplies the keeper.
+    #[must_use]
+    pub const fn module(self) -> &'static str {
+        match self {
+            Self::CosmosV0_53_5 => "github.com/cosmos/tokenfactory",
+            Self::OsmosisV33_0_0 => "github.com/osmosis-labs/osmosis/v33",
+        }
+    }
+
+    /// Exact release tag.
+    #[must_use]
+    pub const fn tag(self) -> &'static str {
+        match self {
+            Self::CosmosV0_53_5 => "v0.53.5",
+            Self::OsmosisV33_0_0 => "v33.0.0",
         }
     }
 }

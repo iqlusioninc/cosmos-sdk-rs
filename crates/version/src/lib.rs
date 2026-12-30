@@ -7,7 +7,8 @@
 
 mod modules;
 pub use modules::{
-    EvidenceVersion, IbcVersion, ModuleVersions, PacketForwardVersion, WasmdVersion,
+    EvidenceVersion, IbcVersion, ModuleVersions, PacketForwardVersion, TokenFactoryVersion,
+    WasmdVersion,
 };
 
 /// SDK versions used by the Celestia release table. These names preserve
