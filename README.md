@@ -1026,6 +1026,15 @@ order. v8 checks the heights before the substitute status and v10 checks
 the status first. Each version stops at the first failure. The application
 then runs its light client's update and emits the recovery event.
 
+For a Tendermint client, `tendermint::status` reads the consensus timestamp
+only when the frozen height is zero. An absent consensus state or a
+timestamp at the expiry boundary gives `Expired`. Once the keeper admits a
+substitution, use `tendermint::RecoveryState::recovered` to compare the
+trust level, unbonding period, clock drift, proof specifications and
+upgrade path. A matching subject keeps its deprecated flags and takes
+the substitute's chain ID, latest height and trusting period. Copy the
+consensus state and processing metadata before saving the updated client.
+
 `IbcGo::packet_attributes` emits the five classic packet operations in
 keeper order. v8 includes the raw data and acknowledgement in addition
 to their hex encodings. `events::Value::Raw` keeps those bytes intact.

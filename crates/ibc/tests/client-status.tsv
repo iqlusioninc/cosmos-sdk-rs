@@ -1,0 +1,32 @@
+status	0-0	-1	Expired
+status	0-0	0	Active
+status	0-0	3599999999999	Active
+status	0-0	3600000000000	Expired
+status	0-0	3600000000001	Expired
+status	0-1	-1	Frozen
+status	0-1	0	Frozen
+status	0-1	3599999999999	Frozen
+status	0-1	3600000000000	Frozen
+status	0-1	3600000000001	Frozen
+status	1-0	-1	Frozen
+status	1-0	0	Frozen
+status	1-0	3599999999999	Frozen
+status	1-0	3600000000000	Frozen
+status	1-0	3600000000001	Frozen
+matching	identical	true
+matching	chain	true
+matching	frozen	true
+matching	latest	true
+matching	trusting	true
+matching	expiry-flag	true
+matching	misbehaviour-flag	true
+matching	trust-numerator	false
+matching	trust-denominator	false
+matching	unbonding	false
+matching	clock	false
+matching	proof-count	false
+matching	proof-order	false
+matching	upgrade-count	false
+matching	upgrade-order	false
+recovered	false	new-2	2-1	3600000000001	0-0	true	false
+recovered	true	new-2	2-1	3600000000001	0-0	true	false
