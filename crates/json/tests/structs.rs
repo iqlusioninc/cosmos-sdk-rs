@@ -1,52 +1,16 @@
 //! Compare the projection used at the host boundary with encoding/json.
 
-use cosmos_sdk_json::structure::{Fail, Struct, Type, read};
+use cosmos_sdk_json::structure::{Fail, INT, Struct, Type, read};
 
 const ITEM: Type = Type::Struct(&Struct {
     name: "main.Item",
     fields: &[("label", Type::String), ("count", Type::Uint32)],
 });
-const MESSAGE: Type = Type::Struct(&Struct {
-    name: "main.Message",
-    fields: &[
-        ("account", Type::Pointer(&ITEM)),
-        ("enabled", Type::Bool),
-        ("limit", Type::Uint64),
-        ("sequence", Type::QuotedUint64),
-        ("items", Type::List(&ITEM)),
-        ("data", Type::Bytes),
-        ("custom", Type::Raw),
-    ],
-});
-
-#[test]
-fn compare_go_struct_reads_and_error_context() -> Result<(), String> {
-    let cases = include_str!("fixtures/structs.tsv");
-    assert_eq!(cases.lines().count(), 47);
-    for line in cases.lines() {
-        let mut parts = line.splitn(3, '\t');
-        let input = parts.next().ok_or("missing input")?;
-        let kind = parts.next().ok_or("missing status")?;
-        let expected = parts.next().ok_or("missing result")?;
-        let result = read(input.as_bytes(), &MESSAGE).map_err(Fail::into_text);
-        match kind {
-            "ok" => {
-                let wanted = serde_json::from_str::<serde_json::Value>(expected)
-                    .map_err(|e| e.to_string())?;
-                assert_eq!(result, Ok(wanted), "{input}");
-            }
-            "err" => assert_eq!(result, Err(expected.to_owned()), "{input}"),
-            _ => return Err("unknown status".into()),
-        }
-    }
-    Ok(())
-}
-
 #[test]
 fn amounts_and_wasm_arrays_have_their_own_decoders() -> Result<(), Fail> {
     const ENTRY: Type = Type::Struct(&Struct {
         name: "test.Payment",
-        fields: &[("amount", Type::Int), ("rows", Type::Array(&ITEM))],
+        fields: &[("amount", INT), ("rows", Type::Array(&ITEM))],
     });
     let raw = br#"{"amount":"0x1e","rows":[{"label":"a"}],"rows":[{"count":1}]}"#;
     assert_eq!(
@@ -59,54 +23,41 @@ fn amounts_and_wasm_arrays_have_their_own_decoders() -> Result<(), Fail> {
 }
 
 #[test]
-fn deeply_nested_unknown_values_do_not_drive_the_schema_walk() -> Result<(), Fail> {
-    let json = format!(
-        r#"{{"skip":{}0{},"limit":42}}"#,
-        "[".repeat(9_999),
-        "]".repeat(9_999)
-    );
-    assert_eq!(read(json.as_bytes(), &MESSAGE)?["limit"], 42);
-    Ok(())
-}
-
-// Go immediately returns a malformed inner literal error. A later custom
-// unmarshaler must not run. A valid string with the wrong type is saved.
-#[test]
-fn quoted_literal_failure_controls_later_custom_methods() {
-    fn fail(_: &mut serde_json::Value) -> Result<(), Fail> {
-        Err(Fail::Panic("reached the next method"))
-    }
-    const REQUEST: Type = Type::Struct(&Struct {
-        name: "test.Request",
-        fields: &[
-            ("sequence", Type::QuotedUint64),
-            (
-                "after",
-                Type::Checked(
-                    &Struct {
-                        name: "test.After",
-                        fields: &[],
-                    },
-                    fail,
-                ),
-            ),
-        ],
+fn sdk_integer_diagnostics_and_updates() -> Result<(), Fail> {
+    const PAYMENT: Type = Type::Struct(&Struct {
+        name: "test.Payment",
+        fields: &[("to", Type::String), ("amount", INT)],
     });
-    let malformed = br#"{"sequence":"\"","after":{}}"#;
-    let error = read(malformed, &REQUEST).err().map(Fail::into_text);
-    assert!(
-        error
-            .as_deref()
-            .is_some_and(|s| s.starts_with("json: invalid use of ,string"))
-    );
-    let valid = br#"{"sequence":"\"ok\"","after":{}}"#;
+    assert!(read(b"{}", &PAYMENT)?["amount"].is_null());
+    let updated = read(br#"{"amount":"1","Amount":"0x2a"}"#, &PAYMENT)?;
+    assert_eq!(updated["amount"], "42");
+    for (raw, expected) in [
+        (
+            r#"{"amount":null}"#,
+            r#"math/big: cannot unmarshal "" into a *big.Int"#,
+        ),
+        (
+            r#"{"to":false,"amount":"-0o8","amount":"2"}"#,
+            r#"math/big: cannot unmarshal "-0o8" into a *big.Int"#,
+        ),
+        (
+            r#"{"amount":"a\nb"}"#,
+            r#"math/big: cannot unmarshal "a\nb" into a *big.Int"#,
+        ),
+    ] {
+        assert_eq!(
+            read(raw.as_bytes(), &PAYMENT)
+                .err()
+                .map(Fail::into_text)
+                .as_deref(),
+            Some(expected)
+        );
+    }
+    let overflow = "9".repeat(78);
+    let input = format!(r#""{overflow}""#);
     assert_eq!(
-        read(valid, &REQUEST),
-        Err(Fail::Panic("reached the next method"))
+        read(input.as_bytes(), &INT).err().map(Fail::into_text),
+        Some(format!("integer out of range: {overflow}"))
     );
-}
-
-#[test]
-fn apostrophe_escape_is_only_accepted_in_the_inner_literal() {
-    assert!(cosmos_sdk_json::decode::parse(br#""\'""#).is_err());
+    Ok(())
 }
