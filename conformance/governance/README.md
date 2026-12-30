@@ -95,3 +95,14 @@ A missing proposal has status zero. A dash means no one voted. The Go
 keeper also checks the new deadline, voting index and escrow when an
 expedited proposal converts to regular voting. The legacy keeper has no
 expedited flag and runs ten of the twenty cases.
+
+## Cancellation
+
+The `cancel` command calls the v1 message server with two depositors,
+two denominations and three destinations. The 66 rows record the stored
+proposer relative to the sender, proposal stage, ratio, route, ABCI code,
+keeper error and ordered transfers. Each run also checks the proposal,
+queue, voting index, votes, deposits and the cancellation response.
+The deposit case has already passed its deposit deadline. The voting
+cases run a nanosecond before, at and a nanosecond after voting ends.
+The v0.46 profile has no cancellation route and emits no rows.

@@ -875,6 +875,14 @@ deposit. The new deadline uses the original voting start. For proposals
 that never reached voting, `DepositDisposition::inactive` applies the
 configured burn policy or the v0.46 refund.
 
+The modern SDKs register `MsgCancelProposal`. Check the route with
+`SdkVersion::has_proposal_cancellation`, decode the signer and load the
+proposal before calling `check_cancellation`. The proposer can still cancel
+at the voting deadline. Apply `cancellation_payment` to each deposited
+coin separately and refund each depositor. Route only the nonzero totals
+with `ChargeDestination::resolve`. The distribution module address funds
+the community pool. An empty destination burns the charges.
+
 `DepositRule::Initial` checks all rounded minima on submission.
 `DepositRule::Each` checks for one payment that reaches its truncated
 minimum, including on the initial deposit. Both use the expedited minimum
