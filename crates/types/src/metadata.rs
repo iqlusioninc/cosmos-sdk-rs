@@ -1,5 +1,6 @@
-//! Bank metadata validation in SDK error order, including the Celestia v12
-//! IBC voucher exception during genesis import.
+//! Bank metadata validation, genesis exceptions and token factory event text.
+
+mod text;
 
 use alloc::{collections::BTreeSet, string::String};
 use core::fmt;
@@ -21,9 +22,9 @@ pub struct Metadata<'a> {
     pub display: &'a str,
 }
 
-/// Complete bank metadata needed by genesis validation.
+/// Complete bank metadata apart from the iterator of denomination units.
 #[derive(Clone, Copy, Debug)]
-pub struct GenesisMetadata<'a> {
+pub struct Record<'a> {
     /// The fields checked by ordinary bank metadata validation.
     pub metadata: Metadata<'a>,
     /// Longer description stored with the bank metadata.
@@ -33,6 +34,9 @@ pub struct GenesisMetadata<'a> {
     /// Hash of the URI contents.
     pub uri_hash: &'a str,
 }
+
+/// Backwards-compatible name for the full record used during genesis import.
+pub use Record as GenesisMetadata;
 
 /// One denomination unit in the original message order.
 #[derive(Clone, Copy, Debug)]
@@ -174,7 +178,7 @@ impl<'a> Metadata<'a> {
     }
 }
 
-impl<'a> GenesisMetadata<'a> {
+impl<'a> Record<'a> {
     /// Validate bank metadata during genesis import for the selected SDK.
     /// Celestia v0.53.11 accepts the exact metadata shape written for an IBC
     /// voucher even though ordinary metadata validation rejects its base/unit
