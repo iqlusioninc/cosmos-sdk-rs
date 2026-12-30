@@ -233,3 +233,19 @@ bytes, bank calls and the new metadata bytes. Byte columns use hex and
 `-` denotes no metadata write. The v8 and v10 keepers use different
 trace prefixes and protobuf messages. The script also regenerates the
 simple uppercase table from Go's Unicode 15.0.0 mappings.
+
+## Bank credits on receive and refund
+
+```sh
+bash conformance/ibc/credits/compare.sh /path/to/celestia-rs/conformance \
+  /path/to/osmosis-v33.0.0 /path/to/gaia-v29.2.1 /path/to/celestia-app-v12
+```
+
+Each application runs 18 isolated calls to `OnRecvPacket` or
+`OnTimeoutPacket`. The recording bank moves seven units and can fail
+a mint or a send. The blocked flag controls the response to an explicit
+`BlockedAddr` query. The bank double does not impose additional restrictions
+in its own send methods, so the table isolates the transfer keeper's
+decisions. Each row records the ordered bank calls, outcome, channel
+escrow balance and aggregate escrow in the transfer store. The refund
+case with a failed send requires the Go keeper's specific panic.
