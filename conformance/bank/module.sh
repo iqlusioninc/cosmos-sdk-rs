@@ -31,7 +31,15 @@ for project in "${sdk_projects[@]}"; do
             *) suffix="" ;;
         esac
         cmp validation.tsv "$root/crates/types/tests/fixtures/coins$suffix.tsv"
-        echo "$version produced 8 bank supply changes, 28 send checks and 31 coin checks"
+        mode=current
+        suffix=""
+        if [[ $project == legacy ]]; then
+            mode=legacy
+            suffix="-legacy"
+        fi
+        go run -p 3 -mod=readonly "$generator/multi/main.go" "$generator/multi/$mode.go" >multi.tsv
+        cmp multi.tsv "$root/crates/coins/tests/fixtures/multi$suffix.tsv"
+        echo "$version produced 8 supply changes, 28 send checks, 31 coin checks and 20 multi-send checks"
     )
 done
 for project in "${sdk_projects[@]}"; do

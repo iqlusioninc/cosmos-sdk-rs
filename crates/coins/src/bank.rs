@@ -10,6 +10,7 @@ mod multisend;
 mod send;
 mod settings;
 mod supply;
+mod totals;
 
 pub use authorization::{RemainingLimit, SendDecision, SpendError};
 pub use debit::{DebitError, debit_unlocked, spendable_coin};
@@ -17,6 +18,7 @@ pub use multisend::{MultiSendStep, RecipientText, multi_send};
 pub use send::{SendStep, send_coins};
 pub use settings::{SendParam, first_disabled, first_disabled_for};
 pub use supply::{SupplyChange, SupplyError, SupplyField, supply_of, supply_write};
+pub use totals::{MultiSendError, check_multi_send_counts, check_multi_send_totals};
 
 use core::fmt;
 use cosmos_sdk_math::{Int, MathError};

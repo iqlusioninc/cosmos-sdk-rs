@@ -89,3 +89,10 @@ per SDK. It compares the first validation error or recovered nil-amount
 panic. The v0.46 SDK recognizes duplicates anywhere in the sorted prefix.
 Osmosis accepts Unicode letters and decimal digits after the first byte.
 Other releases share the standard fixture.
+
+The command also runs the SDK's multi-send validator on 20 messages per
+version. Each TSV row records input rows, output rows and the first error,
+recovered panic or success. Cases cover count precedence, repeated
+denominations across outputs, large amounts, unequal sums and v0.46's
+pairwise comparison of sorted denominations. Each party has valid coins
+and an address so the fixtures isolate count and total checks.
