@@ -72,6 +72,19 @@ struct Scan<'a> {
     hit_end: bool,
 }
 
+/// Validate the whole inner literal passed to Go's unquoteBytes.
+/// Surrounding whitespace is part of that value.
+#[cfg(feature = "structs")]
+pub(crate) fn inner_string(s: &[u8]) -> bool {
+    let mut scan = Scan {
+        s,
+        i: 0,
+        depth: 0,
+        hit_end: false,
+    };
+    scan.next() == Ok(b'"') && scan.string::<true>().is_ok() && scan.i == s.len()
+}
+
 impl Scan<'_> {
     fn peek(&self) -> Option<u8> {
         self.s.get(self.i).copied()
@@ -134,7 +147,7 @@ impl Scan<'_> {
                         continue;
                     }
                 }
-                b'"' => self.string()?,
+                b'"' => self.string::<false>()?,
                 b'-' | b'0'..=b'9' => self.number(c)?,
                 b't' => self.literal(b"rue", "true")?,
                 b'f' => self.literal(b"alse", "false")?,
@@ -169,7 +182,7 @@ impl Scan<'_> {
         if c != b'"' {
             return Err(syntax(c, "looking for beginning of object key string"));
         }
-        self.string()?;
+        self.string::<false>()?;
         self.end_value(Ctx::ObjKey).map(|_| ())
     }
 
@@ -205,7 +218,7 @@ impl Scan<'_> {
 
     /// The rest of a string literal (any byte from 0x20 up is accepted,
     /// valid UTF-8 or not).
-    fn string(&mut self) -> Result<(), String> {
+    fn string<const INNER: bool>(&mut self) -> Result<(), String> {
         loop {
             let c = self.next()?;
             match c {
@@ -213,6 +226,9 @@ impl Scan<'_> {
                 b'\\' => {
                     let e = self.next_in("in string escape code")?;
                     match e {
+                        // Go unquoteBytes accepts an escaped apostrophe in the
+                        // already decoded string. Ordinary JSON does not.
+                        b'\'' if INNER => {}
                         b'b' | b'f' | b'n' | b'r' | b't' | b'\\' | b'/' | b'"' => {}
                         b'u' => {
                             for _ in 0..4 {

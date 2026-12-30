@@ -114,6 +114,8 @@ COSMOS_SDK_JSON_BYTES_CASES="$PWD/target/bytes.tsv" cargo test --locked -p cosmo
 Go's `json.Unmarshal` reads duplicate members into the same destination.
 These cases compare merged fields, slice reuse, nulls, raw bytes and
 diagnostics, including the first type error saved as decoding continues.
+Quoted integer cases also check when a malformed inner string must stop
+decoding immediately and when a mismatched field lets decoding continue.
 The recorder exports byte slices in base64 and nil item lists as empty
 lists to match the host projection.
 

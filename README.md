@@ -1445,6 +1445,14 @@ using `bash conformance/bank/genesis.sh` with the same four paths.
 
 ## Token factory
 
+Enable the `tokenfactory` feature of `cosmos-sdk-wasmd` for custom
+contract messages. `tokenfactory::decode` checks every known branch and
+selects the first populated binding in the Go plugin's order. The token
+factory module version controls metadata on creation, metadata updates
+and forced transfers. Hosts still check the sender and enabled operations,
+run the keeper and build the contract reply. The Go comparison covers
+both message schemas, duplicate fields and error text.
+
 The Hub and Osmosis share the `factory/{creator}/{subdenom}` format.
 `cosmos-sdk-types` applies byte limits at creation and the selected SDK's
 denomination rules to the complete string. Existing denominations split

@@ -17,7 +17,10 @@ use alloc::{
 use core::fmt;
 
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
-use cosmos_sdk_math::Int;
+use cosmos_sdk_math::{Int, MathError};
+
+mod diagnostic;
+use diagnostic::quote;
 
 use crate::decode::{self, Kind, Value};
 
@@ -348,7 +351,19 @@ impl Read {
             }
             Type::Int => {
                 let text = read_text(json, value)?;
-                let amount = Int::parse(&text).map_err(|e| Fail::Error(e.to_string().into()))?;
+                let amount = Int::parse(&text).map_err(|error| {
+                    // SDK UnmarshalJSON calls big.Int.UnmarshalText. The
+                    // constructor's diagnostic is different for both errors.
+                    let detail = match error {
+                        MathError::InvalidInt(_) => format!(
+                            "math/big: cannot unmarshal {} into a *big.Int",
+                            quote(&text)
+                        ),
+                        MathError::IntOutOfRange => format!("integer out of range: {text}"),
+                        other => other.to_string(),
+                    };
+                    Fail::Error(detail.into())
+                })?;
                 *self = Self::Plain(amount.to_string().into());
                 return Ok(());
             }
@@ -410,27 +425,21 @@ impl Read {
             (this, Kind::String(text), Type::QuotedUint64) => {
                 let wrong = || {
                     let kind = kind.name();
+                    let text = quote(text);
                     format!(
-                        "json: invalid use of ,string struct tag, trying to unmarshal {text:?} \
+                        "json: invalid use of ,string struct tag, trying to unmarshal {text} \
                          into {kind}"
                     )
                 };
                 match text.as_bytes().first() {
                     Some(b'-' | b'0'..=b'9') => this.read_number(text, kind, place),
                     _ if text == "null" => {}
-                    // Go sees a string in the string.
-                    Some(b'"')
-                        if matches!(
-                            decode::parse(text.as_bytes()),
-                            Ok(Value {
-                                kind: Kind::String(_),
-                                ..
-                            })
-                        ) =>
-                    {
+                    // A malformed inner string terminates literalStore,
+                    // even if decoding already saved another type error.
+                    Some(b'"') if decode::inner_string(text.as_bytes()) => {
                         place.wrong("string", &kind.name());
                     }
-                    None | Some(b'n' | b't' | b'f' | b'"') => place.save(wrong()),
+                    None | Some(b'n' | b't' | b'f') => place.save(wrong()),
                     Some(_) => return Err(Fail::Error(wrong().into())),
                 }
             }

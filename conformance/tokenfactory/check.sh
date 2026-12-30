@@ -23,6 +23,10 @@ for app in cosmos osmosis; do
             sed 's|github.com/cosmos/tokenfactory/|github.com/osmosis-labs/osmosis/v33/|g' "$src/$source" >"$work/$source"
         done
     fi
+    # The contract plugins decode different Go types from the same inputs.
+    (cd "$dir" && go run -mod=readonly -p 3 "$src/bindings/main.go" "$src/bindings/$app.go") >"$work/$app-bindings.tsv"
+    test "$(wc -l <"$work/$app-bindings.tsv")" -eq 47
+    diff -u "$root/crates/wasmd/tests/fixtures/tokenfactory/$app.tsv" "$work/$app-bindings.tsv"
     cp "$src/$app.go" "$work/release.go"
     (cd "$dir" && go build -mod=readonly -p 3 -o "$work/$app" "$work/main.go" "$work/create.go" "$work/authority.go" "$work/force.go" "$work/release.go")
     "$work/$app" >"$work/$app.tsv"

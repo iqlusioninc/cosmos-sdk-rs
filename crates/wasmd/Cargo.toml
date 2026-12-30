@@ -11,12 +11,21 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+# Opt into the SDK integer adapter only for hosts with a custom factory plugin.
+tokenfactory = ["cosmos-sdk-json/structs", "dep:cosmos-sdk-math"]
+
 [dependencies]
+cosmos-sdk-math = { workspace = true, optional = true }
 cosmos-sdk-json.workspace = true
 cosmos-sdk-types.workspace = true
 cosmos-sdk-version.workspace = true
 hex = { version = "0.4", default-features = false, features = ["alloc"] }
 serde = { version = "1", default-features = false, features = ["alloc", "derive"] }
+
+[[test]]
+name = "tokenfactory"
+required-features = ["tokenfactory"]
 
 [dev-dependencies]
 cosmos-sdk-store.workspace = true

@@ -22,6 +22,17 @@ null	ok	{"account":null,"custom":null,"data":null,"enabled":false,"items":[],"li
 {"account":{"count":null},"items":"bad"}	err	json: cannot unmarshal string into Go struct field Message.items of type []main.Item
 {"enabled":2,"limit":"1"}	err	json: cannot unmarshal number into Go struct field Message.enabled of type bool
 {"account":{"count":"1"},"enabled":1}	err	json: cannot unmarshal string into Go struct field Item.account.count of type uint32
+{"enabled":2,"sequence":"\""}	err	json: invalid use of ,string struct tag, trying to unmarshal "\"" into uint64
+{"enabled":2,"sequence":"\"value\""}	err	json: cannot unmarshal number into Go struct field Message.enabled of type bool
+{"enabled":2,"sequence":"\"value\" "}	err	json: invalid use of ,string struct tag, trying to unmarshal "\"value\" " into uint64
+{"enabled":2,"sequence":"\"\\a\""}	err	json: invalid use of ,string struct tag, trying to unmarshal "\"\\a\"" into uint64
+{"enabled":2,"sequence":"\"\\'\""}	err	json: cannot unmarshal number into Go struct field Message.enabled of type bool
+{"enabled":2,"sequence":"\"unterminated"}	err	json: invalid use of ,string struct tag, trying to unmarshal "\"unterminated" into uint64
+{"enabled":2,"sequence":"\"\\uD800\""}	err	json: cannot unmarshal number into Go struct field Message.enabled of type bool
+{"enabled":2,"sequence":"nl"}	err	json: cannot unmarshal number into Go struct field Message.enabled of type bool
+{"enabled":2,"sequence":"false"}	err	json: cannot unmarshal number into Go struct field Message.enabled of type bool
+{"enabled":2,"sequence":"@"}	err	json: invalid use of ,string struct tag, trying to unmarshal "@" into uint64
+{"enabled":2,"sequence":"\"\u0007\""}	err	json: invalid use of ,string struct tag, trying to unmarshal "\"\a\"" into uint64
 {"sequence":"no"}	err	json: invalid use of ,string struct tag, trying to unmarshal "no" into uint64
 {"sequence":"-1"}	err	json: cannot unmarshal number -1 into Go struct field Message.sequence of type uint64
 {"sequence":1}	err	json: invalid use of ,string struct tag, trying to unmarshal unquoted value into uint64
