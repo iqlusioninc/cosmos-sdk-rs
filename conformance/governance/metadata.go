@@ -40,7 +40,7 @@ func metadataCases() {
 		if err := json.Unmarshal([]byte(raw), &doc); err == nil {
 			decoded = fmt.Sprintf("%x:%x", doc.Title, doc.Summary)
 		}
-		outcome := runSubmission(c, nil, raw)
+		outcome := runSubmission(c, nil, standardText(raw))
 		fmt.Printf("%x\t%s\t%s\n", raw, decoded, outcome)
 	}
 }

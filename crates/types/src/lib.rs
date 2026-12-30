@@ -7,6 +7,7 @@
 extern crate alloc;
 
 pub mod address;
+pub mod governance;
 pub mod time;
 pub mod tokenfactory;
 pub mod tx;

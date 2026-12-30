@@ -31,14 +31,16 @@ func (depositBank) SendCoinsFromAccountToModule(_ context.Context, _ sdk.AccAddr
 }
 
 func runDeposit(c contribution, visit func([]byte, []byte)) string {
-	return runSubmission(c, visit, "example")
+	return runSubmission(c, visit, standardText("example"))
 }
 
-func runSubmission(c contribution, visit func([]byte, []byte), raw string) string {
+func runSubmission(c contribution, visit func([]byte, []byte), text proposalText) string {
 	m := depositDB{db.NewMemDB()}
 	defer m.Close()
 	dc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
-	k := keeper.NewKeeper(dc, m, accounts{}, depositBank{}, nil, nil, nil, gov.DefaultConfig(), voter.String())
+	cfg := gov.DefaultConfig()
+	cfg.MaxMetadataLen = text.limit
+	k := keeper.NewKeeper(dc, m, accounts{}, depositBank{}, nil, nil, nil, cfg, voter.String())
 	ctx := sdk.Context{}.WithEventManager(sdk.NewEventManager()).WithBlockTime(now).WithGasMeter(storetypes.NewInfiniteGasMeter())
 	period, regular, fast := time.Hour, 2*time.Hour, 30*time.Minute
 	p := v1.Params{
@@ -54,8 +56,8 @@ func runSubmission(c contribution, visit func([]byte, []byte), raw string) strin
 	}
 	server := keeper.NewMsgServerImpl(k)
 	msg := &v1.MsgSubmitProposal{
-		InitialDeposit: amount(c.first), Proposer: voter.String(), Metadata: raw,
-		Title: "title", Summary: "summary", Expedited: c.expedited,
+		InitialDeposit: amount(c.first), Proposer: voter.String(), Metadata: text.metadata,
+		Title: text.title, Summary: text.summary, Expedited: c.expedited,
 	}
 	_, err := server.SubmitProposal(ctx, msg)
 	if err != nil {

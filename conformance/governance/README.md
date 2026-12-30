@@ -75,3 +75,8 @@ by a colon (or `-` on a decoding error), and the keeper outcome. The message
 uses `title` and `summary` for the two text fields when the SDK supports
 them. The v0.46 comparison also runs the message's `ValidateBasic` before
 calling the server.
+
+The `limits` command configures the keeper with zero (the SDK default),
+five or 10,200 bytes. The 30 rows record the configured maximum, metadata,
+title and summary byte counts, and the result of submission. This checks
+the order of simultaneous failures and the v0.46 metadata-only behavior.

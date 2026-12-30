@@ -43,17 +43,19 @@ func (depositBank) SendCoinsFromAccountToModule(_ sdk.Context, _ sdk.AccAddress,
 }
 
 func runDeposit(c contribution, visit func([]byte, []byte)) string {
-	return runSubmission(c, visit, "example")
+	return runSubmission(c, visit, standardText("example"))
 }
 
-func runSubmission(c contribution, visit func([]byte, []byte), raw string) string {
+func runSubmission(c contribution, visit func([]byte, []byte), text proposalText) string {
 	key := store.NewKVStoreKey("gov")
 	dc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
 	ctx := testutil.DefaultContext(key, store.NewTransientStoreKey("transient")).WithBlockTime(now)
-	k := keeper.NewKeeper(dc, key, depositParams{c: c}, accounts{}, depositBank{}, nil, v1beta1.NewRouter(), nil, gov.DefaultConfig())
+	cfg := gov.DefaultConfig()
+	cfg.MaxMetadataLen = text.limit
+	k := keeper.NewKeeper(dc, key, depositParams{c: c}, accounts{}, depositBank{}, nil, v1beta1.NewRouter(), nil, cfg)
 	k.SetProposalID(ctx, proposal)
 	server := keeper.NewMsgServerImpl(k)
-	msg := &v1.MsgSubmitProposal{InitialDeposit: amount(c.first), Proposer: voter.String(), Metadata: raw}
+	msg := &v1.MsgSubmitProposal{InitialDeposit: amount(c.first), Proposer: voter.String(), Metadata: text.metadata}
 	if err := msg.ValidateBasic(); err != nil {
 		return failure("first", err)
 	}
