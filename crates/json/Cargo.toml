@@ -13,10 +13,9 @@ workspace = true
 
 [features]
 # Optional host projections use the SDK integer type and serde_json values.
-structs = ["dep:base64", "dep:cosmos-sdk-math", "dep:serde_json", "dep:go-compat-strings"]
+structs = ["go-compat-json/structs", "dep:cosmos-sdk-math", "dep:serde_json", "dep:go-compat-strings"]
 
 [dependencies]
-base64 = { version = "0.22", default-features = false, features = ["alloc"], optional = true }
 cosmos-sdk-math = { workspace = true, optional = true }
 serde_json = { version = "1", default-features = false, features = ["alloc"], optional = true }
 cosmos-sdk-version.workspace = true

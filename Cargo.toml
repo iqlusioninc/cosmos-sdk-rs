@@ -25,11 +25,11 @@ module_name_repetitions = "allow"
 allow_attributes_without_reason = "deny"
 
 [workspace.dependencies]
-go-compat-big = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "ae15a3d348b4ae231b8231629f8e26a32b770d1b" }
-go-compat-gc = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "ae15a3d348b4ae231b8231629f8e26a32b770d1b" }
-go-compat-json = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "ae15a3d348b4ae231b8231629f8e26a32b770d1b" }
-go-compat-strings = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "ae15a3d348b4ae231b8231629f8e26a32b770d1b" }
-go-compat-time = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "ae15a3d348b4ae231b8231629f8e26a32b770d1b" }
+go-compat-big = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "833ed4b2dc18e884a12234547dc2987439d85dd7" }
+go-compat-gc = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "833ed4b2dc18e884a12234547dc2987439d85dd7" }
+go-compat-json = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "833ed4b2dc18e884a12234547dc2987439d85dd7" }
+go-compat-strings = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "833ed4b2dc18e884a12234547dc2987439d85dd7" }
+go-compat-time = { git = "https://github.com/iqlusioninc/go-compat-rs", rev = "833ed4b2dc18e884a12234547dc2987439d85dd7" }
 cosmos-sdk-types = { path = "crates/types" }
 cosmos-sdk-json = { path = "crates/json" }
 cosmos-sdk-math = { path = "crates/math" }

@@ -184,12 +184,12 @@ const METADATA: Type = Type::Struct(&Struct {
 const CHANGE_ADMIN: Fields = &[("denom", Type::String), ("new_admin_address", Type::String)];
 const MINT: Fields = &[
     ("denom", Type::String),
-    ("amount", Type::Int),
+    ("amount", structure::INT),
     ("mint_to_address", Type::String),
 ];
 const BURN: Fields = &[
     ("denom", Type::String),
-    ("amount", Type::Int),
+    ("amount", structure::INT),
     ("burn_from_address", Type::String),
 ];
 
@@ -235,7 +235,7 @@ const COSMOS: Type = Type::Struct(&Struct {
                 "types.ForceTransfer",
                 &[
                     ("denom", Type::String),
-                    ("amount", Type::Int),
+                    ("amount", structure::INT),
                     ("from_address", Type::String),
                     ("to_address", Type::String),
                 ]

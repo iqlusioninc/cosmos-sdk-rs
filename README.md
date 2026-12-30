@@ -206,7 +206,7 @@ signature verification stay in the application.
 
 The generic JSON implementation, string diagnostics, integer scanner, duration
 codec and amd64 compiler conversions live in [go-compat-rs](https://github.com/iqlusioninc/go-compat-rs).
-The SDK pins one revision and keeps the existing JSON API. IBC uses the
+The SDK pins a single revision of the Go compatibility crates. IBC uses the
 signed conversion for numeric forwarding timeouts and the unsigned one for
 connection delay heights. The middleware version still determines whether
 to reject an out-of-range duration before conversion.
@@ -228,6 +228,9 @@ With the optional `structs` feature, `structure::read` projects a document
 onto a fixed Go struct schema. It merges repeated pointer fields, reuses
 slice entries and preserves raw JSON bytes. Host adapters can apply custom
 checks and distinguish a Go method failure from a saved type error.
+Schemas that used `Type::Int` now use `cosmos_sdk_json::structure::INT`.
+This constant applies the SDK's amount rules through a `Type::TextMethod`
+callback. The generic Go decoder has no dependency on SDK numeric types.
 See [the Go comparisons](conformance/json/README.md) for examples.
 
 Use `cosmos_sdk_json::normalize` for Amino inline JSON and other fields
