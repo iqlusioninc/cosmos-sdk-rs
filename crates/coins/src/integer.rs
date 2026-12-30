@@ -1,9 +1,9 @@
-//! Addition of SDK integer coins stored in denomination order.
+//! Addition and subtraction of SDK integer coins stored in denomination order.
 
 use cosmos_sdk_math::{Int, MathError};
 use std::fmt;
 
-/// Failure of the SDK's Coins.Add operation.
+/// Failure adding or subtracting SDK coins.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AddError {
     /// The receiver has a descending pair.
@@ -40,21 +40,45 @@ pub fn add<C>(
     parts: impl Fn(&C) -> (&str, &Int),
     mut make: impl FnMut(String, Int) -> C,
 ) -> Result<Vec<C>, AddError> {
-    let sorted = |coins: &[C]| {
-        coins
-            .windows(2)
-            .all(|pair| parts(&pair[0]).0 <= parts(&pair[1]).0)
-    };
-    if !sorted(left) {
+    merge(
+        left.iter().map(&parts),
+        right.iter().map(&parts),
+        Int::checked_add,
+        |d, n| make(d.to_owned(), n),
+    )
+}
+
+/// Compute `Coins.SafeSub` on a stored balance and an already normalized
+/// payment. The caller handles `NewCoins` sorting and validation of the
+/// payment. The result includes negative amounts and omits zeroes.
+/// The output constructor can borrow the original denominations.
+///
+/// # Errors
+/// Check both input orders before arithmetic. Sum every balance for a
+/// denomination before subtracting any payment for that denomination.
+pub fn subtract<'a, C>(
+    balance: impl Iterator<Item = (&'a str, &'a Int)> + Clone,
+    payment: impl Iterator<Item = (&'a str, &'a Int)> + Clone,
+    make: impl FnMut(&'a str, Int) -> C,
+) -> Result<Vec<C>, AddError> {
+    merge(balance, payment, Int::checked_sub, make)
+}
+
+fn merge<'a, C>(
+    left: impl Iterator<Item = (&'a str, &'a Int)> + Clone,
+    right: impl Iterator<Item = (&'a str, &'a Int)> + Clone,
+    combine: fn(&Int, &Int) -> Result<Int, MathError>,
+    mut make: impl FnMut(&'a str, Int) -> C,
+) -> Result<Vec<C>, AddError> {
+    if !left.clone().map(|(d, _)| d).is_sorted() {
         return Err(AddError::ReceiverOrder);
     }
-    if !sorted(right) {
+    if !right.clone().map(|(d, _)| d).is_sorted() {
         return Err(AddError::ArgumentOrder);
     }
-
     let mut output = Vec::new();
-    let mut a = left.iter().map(&parts).peekable();
-    let mut b = right.iter().map(&parts).peekable();
+    let mut a = left.peekable();
+    let mut b = right.peekable();
     // Consume at least one coin per iteration, even when a sum cancels.
     loop {
         let denom = match (a.peek().copied(), b.peek().copied()) {
@@ -63,13 +87,14 @@ pub fn add<C>(
             (None, None) => return Ok(output),
         };
         let mut sum = Int::zero();
-        for entries in [&mut a, &mut b] {
-            while let Some((_, amount)) = entries.next_if(|(d, _)| *d == denom) {
-                sum = sum.checked_add(amount).map_err(AddError::Arithmetic)?;
-            }
+        while let Some((_, amount)) = a.next_if(|(d, _)| *d == denom) {
+            sum = sum.checked_add(amount).map_err(AddError::Arithmetic)?;
+        }
+        while let Some((_, amount)) = b.next_if(|(d, _)| *d == denom) {
+            sum = combine(&sum, amount).map_err(AddError::Arithmetic)?;
         }
         if !sum.is_zero() {
-            output.push(make(denom.to_owned(), sum));
+            output.push(make(denom, sum));
         }
     }
 }
