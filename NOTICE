@@ -15,5 +15,10 @@ reader, adjacent block verifier, RPC client, block gas accounting, vote tracking
 iqlusioninc/gaia-rs and iqlusioninc/osmosis-rs
 (Copyright 2026 iqlusion, Apache-2.0 OR MIT).
 
+The CometBFT v0.38 consensus, execution, P2P and RPC implementations,
+tests and reference fixtures come from iqlusioninc/gaia-rs at
+33e756ae64c07b23456d830d0a9d005322ff5670
+(Copyright 2026 iqlusion, Apache-2.0 OR MIT).
+
 Behavior follows the Go Cosmos SDK and the Celestia and Osmosis forks.
 The supported module versions are listed in README.md.

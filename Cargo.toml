@@ -1,6 +1,28 @@
 [workspace]
 resolver = "3"
-members = ["crates/version", "crates/ibc", "crates/wasmd", "crates/capability", "crates/signing", "crates/json", "crates/gas", "crates/types", "crates/math", "crates/coins", "crates/proofs", "crates/query", "crates/comet", "crates/store", "crates/slashing", "crates/snapshots", "crates/restore"]
+members = [
+    "crates/version",
+    "crates/ibc",
+    "crates/wasmd",
+    "crates/capability",
+    "crates/signing",
+    "crates/json",
+    "crates/gas",
+    "crates/types",
+    "crates/math",
+    "crates/coins",
+    "crates/proofs",
+    "crates/query",
+    "crates/comet",
+    "crates/comet-consensus",
+    "crates/comet-execution",
+    "crates/comet-network",
+    "crates/comet-rpc",
+    "crates/store",
+    "crates/slashing",
+    "crates/snapshots",
+    "crates/restore",
+]
 
 [workspace.package]
 version = "0.1.0"
@@ -42,3 +64,41 @@ cosmos-sdk-store = { path = "crates/store" }
 cosmos-sdk-proofs = { path = "crates/proofs" }
 cosmos-sdk-query = { path = "crates/query" }
 cosmos-sdk-snapshots = { path = "crates/snapshots" }
+
+# CometBFT v0.38 node. Use the same protocol types as the checkpoint verifier.
+cosmos-sdk-comet = { path = "crates/comet" }
+cosmos-sdk-comet-consensus = { path = "crates/comet-consensus" }
+cosmos-sdk-comet-execution = { path = "crates/comet-execution" }
+cosmos-sdk-comet-network = { path = "crates/comet-network" }
+axum = { version = "=0.7.9", default-features = false, features = ["http1", "tokio", "ws"] }
+base64 = "0.23"
+blocksync = { git = "https://github.com/celestiaorg/celestia-rs", rev = "72a72f81466eddf1e15832c422040ae2e82bb297" }
+celestia-core-proto = { git = "https://github.com/celestiaorg/celestia-rs", rev = "72a72f81466eddf1e15832c422040ae2e82bb297" }
+consensus = { git = "https://github.com/celestiaorg/celestia-rs", rev = "72a72f81466eddf1e15832c422040ae2e82bb297" }
+crypto = { git = "https://github.com/celestiaorg/celestia-rs", rev = "72a72f81466eddf1e15832c422040ae2e82bb297" }
+ctypes = { git = "https://github.com/celestiaorg/celestia-rs", rev = "72a72f81466eddf1e15832c422040ae2e82bb297" }
+evidence = { git = "https://github.com/celestiaorg/celestia-rs", rev = "72a72f81466eddf1e15832c422040ae2e82bb297" }
+flate2 = "1"
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+hash = { git = "https://github.com/celestiaorg/celestia-rs", rev = "72a72f81466eddf1e15832c422040ae2e82bb297" }
+hex = "0.4"
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["http1", "server", "service", "tokio"] }
+iavl = { git = "https://github.com/celestiaorg/celestia-rs", rev = "72a72f81466eddf1e15832c422040ae2e82bb297" }
+kvdb = { git = "https://github.com/celestiaorg/celestia-rs", rev = "72a72f81466eddf1e15832c422040ae2e82bb297" }
+light = { git = "https://github.com/celestiaorg/celestia-rs", rev = "72a72f81466eddf1e15832c422040ae2e82bb297" }
+multistore = { git = "https://github.com/celestiaorg/celestia-rs", rev = "72a72f81466eddf1e15832c422040ae2e82bb297" }
+mempool = { git = "https://github.com/celestiaorg/celestia-rs", rev = "72a72f81466eddf1e15832c422040ae2e82bb297" }
+nodestore = { git = "https://github.com/celestiaorg/celestia-rs", rev = "72a72f81466eddf1e15832c422040ae2e82bb297" }
+p2p = { git = "https://github.com/celestiaorg/celestia-rs", rev = "72a72f81466eddf1e15832c422040ae2e82bb297" }
+privval = { git = "https://github.com/celestiaorg/celestia-rs", rev = "72a72f81466eddf1e15832c422040ae2e82bb297" }
+prost = { git = "https://github.com/celestiaorg/celestia-rs", rev = "72a72f81466eddf1e15832c422040ae2e82bb297", package = "prost-gostr" }
+rand = "0.10"
+rpc = { git = "https://github.com/celestiaorg/celestia-rs", rev = "72a72f81466eddf1e15832c422040ae2e82bb297", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+thiserror = "2"
+tokio = { version = "1", features = ["net", "rt-multi-thread"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }

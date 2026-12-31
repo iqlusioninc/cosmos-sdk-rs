@@ -4,7 +4,7 @@ Shared Rust libraries for [Celestia](https://github.com/celestiaorg/celestia-rs)
 [Gaia](https://github.com/iqlusioninc/gaia-rs) and
 [Osmosis](https://github.com/iqlusioninc/osmosis-rs). The crates cover release identity, coin validation,
 fixed-point arithmetic, validator rewards, missed votes, bank writes, store keys, gas accounting,
-direct and Amino sign documents, adjacent block verification, commitment proofs and snapshot imports.
+direct and Amino sign documents, CometBFT consensus, adjacent block verification, commitment proofs and snapshot imports.
 
 Each application selects the effective SDK module from the executing Go
 binary, including any replacement in its `go.mod`. Chain upgrades, the app
@@ -1068,6 +1068,55 @@ the prefix. The keeper's legacy value decoder separately preserves its
 empty and overlong input behavior. Applications decide which IBC modules
 must own each capability and when to invalidate in-memory indexes.
 
+## Running a CometBFT node
+
+Gaia and Osmosis use the same implementation of the upstream CometBFT
+v0.38 protocol. Applications can also use the checkpoint verifier alone.
+The crates depend on the protocol and storage libraries in celestia-rs
+and have no dependency on either application or its Wasm runtime.
+
+| Crate | Responsibility |
+| --- | --- |
+| [`cosmos-sdk-comet-consensus`](crates/comet-consensus) | Runs the proposal, prevote and precommit rounds. The runner supplies timeouts, the signer, a write-ahead log and crash recovery. |
+| [`cosmos-sdk-comet-execution`](crates/comet-execution) | Validates blocks, drives ABCI, manages the block and consensus stores, and replays missing heights during restart. |
+| [`cosmos-sdk-comet-network`](crates/comet-network) | Connects peers, synchronizes blocks, exchanges votes and proposals, and handles the mempool and evidence. |
+| [`cosmos-sdk-comet-rpc`](crates/comet-rpc) | Handles HTTP and WebSocket requests, subscriptions and indexing for the running node. |
+
+Each chain implements `Application` and supplies its own signing keys,
+network identity, transaction checks, ABCI queries and genesis or snapshot
+state. During `finalize_block`, `BlockContext` supplies the actual block
+and the previous and current validator sets for that height, including
+when replaying after a crash. Each node sets `Config::node_version` to
+the software name and release advertised to its peers. The upstream
+transaction root, timestamp rules and block limits are specific to this
+protocol. Celestia keeps its data availability rules and block format.
+
+The offline tests compare rounds, restarts, execution, mempool behavior
+and RPC answers against CometBFT v0.38.27 recordings. To exercise the
+network over loopback, run the following from the SDK root with a checkout
+of [CometBFT v0.38.27](https://github.com/cometbft/cometbft/tree/v0.38.27)
+at `../cometbft`. The fixture creates disposable keys. Use a fresh run
+directory and keep its contents private.
+
+```sh
+root=$PWD
+cargo build --locked -p cosmos-sdk-comet-network --example validator
+(
+  cd ../cometbft &&
+  GOWORK=off go build -mod=readonly -o "$root/target/go-validator" \
+    "$root/crates/comet-network/testdata/validator.go"
+)
+bash crates/comet-network/testdata/mixed.sh \
+  target/debug/examples/validator target/go-validator target/mixed
+```
+
+The example runs a small test application. Two Go and two Rust
+validators must agree after individual restarts and a loss of quorum.
+`discovery.sh` and `evidence.sh` take the same three arguments and
+exercise peer discovery and evidence propagation with disposable nodes.
+The application repositories have their own mixed tests for Hub and
+Osmosis transactions.
+
 ## Reading authenticated state
 
 `cosmos-sdk-comet` follows consecutive signed headers from an independent
@@ -1078,7 +1127,7 @@ results and consensus parameters before changing its trusted height.
 Events remain diagnostic. The adapter uses the standard CometBFT
 transaction data root used by Gaia and Osmosis. Celestia's data
 availability root and its block encoding stay with its own verifier.
-Only this adapter needs the pinned `ctypes` and `light` crates.
+The verifier and node crates use the same pinned `ctypes` revision.
 
 For block sync, `Follower::trusted_block` returns the last signed header and
 validator set. Replay can borrow the current set through
