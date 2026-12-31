@@ -1114,8 +1114,11 @@ The example runs a small test application. Two Go and two Rust
 validators must agree after individual restarts and a loss of quorum.
 `discovery.sh` and `evidence.sh` take the same three arguments and
 exercise peer discovery and evidence propagation with disposable nodes.
-The application repositories have their own mixed tests for Hub and
-Osmosis transactions.
+CI runs all three scenarios with the pinned CometBFT checkout. To run the
+same suite locally, use `bash conformance/comet/network.sh ../cometbft`. It
+uses loopback ports 29650–29655, 29660–29662 and 29670–29672 and removes
+the generated keys and node state when it exits. The application
+repositories have their own mixed tests for Hub and Osmosis transactions.
 
 ## Reading authenticated state
 

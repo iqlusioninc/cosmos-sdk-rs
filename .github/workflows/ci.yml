@@ -42,5 +42,18 @@ jobs:
       - run: cargo clippy --locked --workspace --all-features --all-targets -- -D warnings
       - run: cargo test --locked --workspace --all-features
       - run: cargo doc --locked --workspace --all-features --no-deps
+      - name: Check out the CometBFT v0.38 reference
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: cometbft/cometbft
+          ref: 5c01e19cd89342a8f9687000be177786f1014b2a # v0.38.27
+          path: target/cometbft
+          persist-credentials: false
+      - name: Compare Go and Rust validators on loopback
+        timeout-minutes: 10
+        env:
+          GOTOOLCHAIN: go1.26.10
+          GOMAXPROCS: "4"
+        run: bash conformance/comet/network.sh target/cometbft
       - run: rustup toolchain install 1.88.0 --profile minimal
       - run: cargo +1.88.0 test --locked --workspace --all-features

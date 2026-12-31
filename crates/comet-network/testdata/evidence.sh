@@ -5,9 +5,10 @@
 #
 #   evidence.sh <examples/validator> <Go's validator> <new directory>
 set -u
+umask 077
 rust=$1 go=$2 dir=$3
 mkdir "$dir" || exit 1
-trap 'kill "${pids[@]}" 2>/dev/null' EXIT
+trap 'kill "${pids[@]}" 2>/dev/null; wait' EXIT
 check() { # name, port, the validators' program, the other's
     local d=$dir/$1 port=$2
     mkdir "$d" "$d/more"
@@ -25,10 +26,14 @@ check() { # name, port, the validators' program, the other's
         -accuse "$d/1/priv_validator_key.json" > "$d/2.out" 2> "$d/2.err" & pids+=($!)
     for _ in $(seq 30); do
         kill -0 "${pids[@]}" 2>/dev/null || break
-        # Also the next block must be the same, as its hash depends on the evidence.
+        # The next block depends on the evidence. Wait for all three nodes
+        # before comparing so a missing or delayed validator cannot pass.
         height=$(grep -a -m1 ^evidence "$d/0.out" | cut -d' ' -f2)
-        if [ -n "$height" ] && grep -aqh "^executed $((height + 1)) " "$d/2.out"; then
-            [ "$(grep -ah "^executed $height " "$d"/?.out | sort -u | wc -l)" = 1 ] || break
+        if [ -n "$height" ] && [ "$(grep -al "^executed $((height + 1)) " "$d"/?.out | wc -l)" -eq 3 ]; then
+            for h in "$height" "$((height + 1))"; do
+                [ "$(grep -al "^executed $h " "$d"/?.out | wc -l)" -eq 3 ] || break 2
+                [ "$(grep -ah "^executed $h " "$d"/?.out | sort -u | wc -l)" -eq 1 ] || break 2
+            done
             echo "$1: $(grep -a ^accused "$d/2.out"), and $(grep -a -m1 ^evidence "$d/0.out")"
             return
         fi

@@ -6,6 +6,7 @@
 #
 #   discovery.sh <examples/validator> <Go's validator> <new directory>
 set -u
+umask 077
 rust=$1 go=$2 dir=$3
 mkdir "$dir" "$dir/more" || exit 1
 mapfile -t ids < <("$rust" -home "$dir" -init 4)
@@ -17,7 +18,7 @@ for i in 0 1; do
     cp "$dir/$((1 + 2 * i))"/{genesis,priv_validator_key,priv_validator_state}.json "$dir/$((4 + i))"
 done
 declare -A pids
-trap 'kill "${pids[@]}" 2>/dev/null' EXIT
+trap 'kill "${pids[@]}" 2>/dev/null; wait' EXIT
 address() { echo "${ids[$1]}@127.0.0.1:$((29650 + $1))"; }
 start() { # node, seeds, further arguments
     local i=$1 seeds=$2 program=$rust
