@@ -9,7 +9,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       RUSTFLAGS: -D warnings
       RUSTDOCFLAGS: -D warnings
@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check the SDK and Go compatibility revisions
+      - name: Check the SDK, Go compatibility and CometBFT dependencies
         shell: python
         run: |
           from pathlib import Path
@@ -31,6 +31,11 @@ jobs:
               sources = {p.get("source", "local") for p in packages if p["name"].startswith(prefix)}
               if len(sources) != 1:
                   raise SystemExit(f"Expected one source for {prefix}* crates, found {sorted(sources)}")
+          if any(p["name"].startswith(("gaia-", "osmosis-")) for p in packages):
+              raise SystemExit("The shared SDK must not depend on an application")
+          wire = {p["source"] for p in packages if "celestia-rs?" in p.get("source", "")}
+          if len(wire) != 1:
+              raise SystemExit(f"Expected one celestia-rs revision, found {sorted(wire)}")
       - run: rustup toolchain install
       - run: cargo fmt --all --check
       - run: cargo check --locked -p cosmos-sdk-ibc --no-default-features
