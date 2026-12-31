@@ -5,6 +5,7 @@
 #
 #   mixed.sh <examples/validator> <Go's validator> <new directory> [seconds per phase]
 set -u
+umask 077
 rust=$1 go=$2 dir=$3 seconds=${4:-10}
 mkdir "$dir" || exit 1
 mapfile -t ids < <("$rust" -home "$dir" -init 4)
@@ -37,17 +38,41 @@ heights() {
     for i in 0 1 2 3; do echo -n "$(grep -a ^executed "$dir/$i.out" | tail -1 | cut -d' ' -f2) "; done
     echo "$1"
 }
+# Compare committed heights as well as hashes. Agreement on a short
+# prefix alone would let a stalled network pass the test.
+tip() { awk '/^executed / && $2 > h { h = $2 } END { print h+0 }' "$dir"/?.out; }
+advance() {
+    local goal=$(( $(tip) + 3 )) i ready
+    sleep "$seconds"
+    for _ in $(seq 30); do
+        ready=true
+        for i in "${!pids[@]}"; do
+            kill -0 "${pids[$i]}" 2>/dev/null || { echo "node $i exited"; exit 1; }
+            grep -aq "^executed $goal " "$dir/$i.out" || ready=false
+        done
+        if "$ready"; then heights "$1"; return; fi
+        sleep 1
+    done
+    heights "did not reach $goal: $1"
+    exit 1
+}
 start 0 -faulty
 start 1
 start 2 -faulty
 start 3
-sleep "$seconds"; heights "all"
-crash 1; sleep "$seconds"; heights "without 1, in Rust"
-start 1; sleep "$seconds"; heights "1 is back"
-crash 3; sleep "$seconds"; heights "without 3, in Go"
-start 3; sleep "$seconds"; heights "3 is back"
-crash 0; crash 1; sleep 3; heights "without both in Rust, so none can agree"
-start 0; start 1; sleep "$seconds"; heights "they are back"
+advance "all"
+crash 1; advance "without 1, in Rust"
+start 1; advance "1 is back"
+crash 3; advance "without 3, in Go"
+start 3; advance "3 is back"
+crash 0; crash 1
+# Let a commit already in flight finish, then require the height to stay fixed.
+sleep 2
+paused=$(tip)
+sleep 3
+heights "without both in Rust, so none can agree"
+[ "$(tip)" = "$paused" ] || { echo "network advanced without quorum"; exit 1; }
+start 0; start 1; advance "they are back"
 # Stop writers before reading the Rust block stores and the final logs.
 stop
 trap - EXIT
